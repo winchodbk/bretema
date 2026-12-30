@@ -1,0 +1,86 @@
+/** Mapas del monte al Alén. Datos puros. */
+import { at, carve, chest, glint, type Prowler } from './dungeons';
+import { TILE, type MapDef, type Prop } from './village';
+
+const px = (tx: number, ty: number) => ({ x: tx * TILE, y: ty * TILE });
+const land = (grid: string[], rest: Omit<MapDef, 'grid' | 'w' | 'h' | 'waterline' | 'npcs'> & Partial<MapDef>): MapDef => ({ grid, w: grid[0].length * TILE, h: grid.length * TILE, waterline: 99 * TILE, npcs: [], ...rest });
+const prop = (id: string, kind: Prop['kind'], x: number, y: number, solid?: [number, number]): Prop => ({ id, kind, x, y, solid });
+const ronda = (look: string, fight: string, from: { x: number; y: number }, to: { x: number; y: number }): Prowler => ({ look, fight, from, to });
+
+/** Monte de noche. El soto del centro lo rodea la Estadea. */
+export const MONTE_MAP = land(carve(62, 36, [
+  [2, 26, 10, 6, '.'], [11, 28, 8, 3, ','], [18, 22, 9, 10, '.'], [21, 16, 3, 7, '.'], [14, 9, 12, 8, '.'], [16, 11, 5, 3, 'w'], [26, 24, 7, 3, ','],
+  [32, 11, 14, 18, '.'], [35, 14, 8, 12, 'T'], [45, 13, 6, 3, ','], [50, 8, 9, 11, '.'],
+], 'T'), {
+  start: px(4, 29), dark: 84,
+  props: [prop('lavadoiro', 'rock', 342, 230, [10, 7]), prop('pena', 'rock', 60, 440, [10, 7]), prop('lousa', 'altar', 420, 388, [8, 7]), prop('pena2', 'rock', 900, 160, [10, 7])],
+  loot: [chest('o-pan', 15, 14, { item: ['pan', 3] }), glint('o-ondas', 25, 22, { item: ['ondas', 1] }), glint('o-mel', 3, 31, { item: ['mel', 1] }), chest('o-ferrada', 57, 16, { gear: 'ferrada' })],
+});
+export const MONTE_RONDA = [ronda('tardo', 'tardos', at(21, 24), at(24, 29)), ronda('tardo', 'brezal', at(22, 12), at(16, 15))];
+/** Vuelta de la procesión: el centro del corredor que rodea el soto. */
+export const ESTADEA_LOOP = [{ x: 536, y: 200 }, { x: 712, y: 200 }, { x: 712, y: 440 }, { x: 536, y: 440 }];
+
+/** Orilla del río: el puente cruza el agua hacia el sur. */
+export const PONTE_MAP = land(carve(40, 28, [
+  [3, 4, 12, 7, '.'], [14, 6, 7, 3, ','], [20, 4, 14, 9, '.'], [26, 4, 3, 9, ','], [6, 12, 28, 6, ':'], [0, 18, 40, 10, '~'], [26, 13, 3, 15, '='], [25, 15, 1, 13, '#'], [29, 15, 1, 13, '#'],
+], 'T'), {
+  waterline: 18 * TILE, start: px(7, 9), dark: 100,
+  props: [prop('lareira', 'hearth', 128, 120, [11, 8]), prop('arco', 'cave', 376, 250, [16, 8]), prop('pena', 'rock', 200, 250, [10, 7]), prop('barca', 'currach', 140, 262, [22, 12])],
+  loot: [chest('p-pelello', 32, 6, { gear: 'pelello' }), glint('p-pan', 31, 16, { item: ['pan', 2] })],
+});
+export const PONTE_RONDA = [ronda('afogado', 'riada', at(14, 14), at(20, 15))];
+
+const stumps: Prop[] = [[60, 250], [130, 268], [220, 252], [268, 300], [300, 246], [360, 224], [420, 260], [452, 216], [506, 250], [380, 316], [84, 340], [470, 330]].map(([x, y], i) => prop(`tocon${i}`, 'stump', x, y, [10, 8]));
+/** Campo de tocones; al este, el campamento; al sur, el otro extremo del puente. */
+export const FRAGA_MAP = land(carve(64, 34, [
+  [2, 13, 32, 12, '.'], [4, 3, 17, 11, '.'], [33, 14, 8, 4, ','], [40, 5, 21, 17, '#'], [41, 6, 19, 15, '.'], [40, 14, 1, 4, ','], [41, 15, 12, 2, ','], [2, 24, 36, 3, ':'],
+  [0, 27, 64, 7, '~'], [8, 22, 3, 12, '='], [7, 25, 1, 9, '#'], [11, 25, 1, 9, '#'],
+], 'T'), {
+  waterline: 27 * TILE, start: { x: 152, y: 368 },
+  props: [...stumps, prop('carballo', 'oak', 184, 124, [38, 26]), prop('tenda1', 'tent', 712, 150, [28, 12]), prop('tenda2', 'tent', 712, 312, [28, 12]), prop('tenda3', 'tent', 800, 316, [28, 12]),
+    prop('gaiola', 'pen', 884, 160, [42, 30]), prop('pendon', 'pennon', 820, 214, [4, 5]), prop('fogo', 'hearth', 776, 246, [11, 8])],
+  loot: [chest('g-buxo', 6, 5, { gear: 'buxo' }), chest('g-loriga', 58, 19, { gear: 'loriga' }), glint('g-ondas', 30, 23, { item: ['ondas', 1] }), glint('g-mel', 19, 6, { item: ['mel', 2] }), chest('g-pan', 32, 14, { item: ['pan', 3] })],
+});
+export const FRAGA_RONDA = [ronda('lexionario', 'patrulla', at(24, 16), at(30, 20)), ronda('sagitario', 'leva', at(44, 18), at(47, 13))];
+
+/** Por dentro del Pico: la piedra que se mueve, la guarida y la losa del nudo. */
+export const PICO_MAP = land(carve(58, 48, [
+  [3, 38, 11, 7], [14, 41, 4, 2], [17, 37, 13, 8], [30, 38, 4, 2], [33, 35, 11, 7], [21, 30, 3, 8], [17, 22, 13, 9], [10, 24, 8, 3], [4, 20, 7, 9], [30, 25, 6, 3], [35, 20, 13, 11], [41, 15, 3, 6],
+  [34, 5, 17, 11], [28, 8, 7, 3], [12, 3, 17, 13], [5, 21, 3, 2, 'w'],
+]), {
+  start: px(6, 42), dark: 62,
+  props: [prop('entrada', 'light', 3 * TILE + 8, 42 * TILE), prop('abalar', 'rocker', 15 * TILE + 8, 43 * TILE - 1, [18, 34]), prop('muda', 'net', 24 * TILE, 26 * TILE), prop('losa', 'seal', 20 * TILE + 8, 9 * TILE, [22, 14]),
+    prop('touro1', 'bull', 17 * TILE - 8, 7 * TILE + 8, [20, 8]), prop('touro2', 'bull', 16 * TILE, 11 * TILE, [20, 8]), prop('saida', 'light', 20 * TILE, 3 * TILE + 8)],
+  loot: [chest('c-cairo', 41, 37, { gear: 'cairo' }), chest('c-hedra', 5, 26, { gear: 'hedra' }), glint('c-ondas', 35, 40, { item: ['ondas', 1] }), glint('c-mel', 18, 29, { item: ['mel', 2] }), chest('c-pan', 46, 21, { item: ['pan', 3] })],
+});
+export const PICO_RONDA = [ronda('cobra', 'cobras', at(26, 39), at(27, 43)), ronda('cobra', 'galeria', at(19, 24), at(28, 28))];
+
+const huts: Prop[] = [[130, 200], [250, 170], [120, 320], [700, 170], [660, 300], [560, 480], [690, 520], [330, 470], [200, 520]].map(([x, y], i) => prop(`casa${i}`, 'hut', x, y, [27, 24]));
+/** El castro de Lupa, de noche. La casa grande está cosida con dos hilos. */
+export const CASTRO_MAP = land(carve(54, 40, [
+  [3, 3, 48, 34, '#'], [4, 4, 46, 32, '.'], [4, 24, 46, 1, '#'], [25, 24, 4, 1, ','], [25, 14, 4, 21, ','], [6, 29, 42, 2, ','], [8, 15, 36, 2, ','],
+  [18, 4, 18, 8, '#'], [19, 5, 16, 6, '_'], [26, 11, 2, 1, '_'], [36, 17, 1, 7, '#'], [15, 17, 1, 4, '#'],
+], 'T'), {
+  start: px(6, 34), dark: 74,
+  props: [...huts, prop('porta', 'web', 27 * TILE, 12 * TILE - 1, [16, 16]), prop('fio1', 'thread', 96, 150, [6, 6]), prop('fio2', 'thread', 760, 440, [6, 6]), prop('aljibe', 'vat', 72, 560, [18, 14]), prop('fogo', 'hearth', 432, 300, [11, 8]), prop('ara', 'altar', 520, 230, [8, 7])],
+  loot: [chest('l-lua', 47, 6, { gear: 'lua' }), chest('l-pan', 6, 20, { item: ['pan', 3] }), glint('l-ondas', 46, 34, { item: ['ondas', 1] }), glint('l-mel', 13, 32, { item: ['mel', 2] })],
+});
+export const CASTRO_RONDA = [ronda('vixia', 'garda', at(16, 30), at(24, 30)), ronda('vixia', 'ronda', at(20, 15), at(10, 16)), ronda('sombra', 'ronda', at(38, 29), at(45, 30))];
+
+/** Bosque de Libredón: arriba la tumba, abajo la grieta. */
+export const LIBREDON_MAP = land(carve(34, 24, [[6, 5, 20, 7, '.'], [8, 11, 14, 8, '.'], [13, 8, 3, 9, ',']], 'T'), {
+  start: px(19, 17), dark: 96,
+  props: [prop('tumba', 'tomb', 360, 130, [24, 12]), prop('greta', 'crack', 170, 262)],
+  loot: [glint('b-ondas', 21, 18, { item: ['ondas', 1] })],
+});
+
+/** El Alén: tres luces apagadas y, arriba, el paso cosido. */
+export const ALEN_MAP = land(carve(56, 42, [
+  [3, 31, 11, 8], [13, 34, 9, 3], [21, 27, 14, 12], [34, 31, 8, 3], [41, 27, 11, 11], [26, 21, 4, 7], [20, 13, 16, 9], [12, 15, 9, 3], [3, 11, 10, 11], [35, 15, 8, 3], [42, 11, 11, 11], [27, 8, 2, 6], [20, 1, 16, 8],
+  [23, 36, 4, 2, 'w'], [46, 14, 3, 2, 'w'],
+]), {
+  start: px(5, 36), deep: true,
+  props: [prop('luz1', 'lamp', 7 * TILE, 14 * TILE, [5, 5]), prop('luz2', 'lamp', 49 * TILE, 30 * TILE, [5, 5]), prop('luz3', 'lamp', 50 * TILE, 13 * TILE, [5, 5]), prop('paso', 'web', 28 * TILE, 11 * TILE, [16, 14]), prop('velas', 'light', 45 * TILE, 35 * TILE), prop('saida', 'light', 4 * TILE, 32 * TILE)],
+  loot: [chest('z-pan', 33, 36, { item: ['pan', 3] }), glint('z-ondas', 9, 20, { item: ['ondas', 1] }), chest('z-mel', 22, 14, { item: ['mel', 3] })],
+});
+export const ALEN_RONDA = [ronda('esquecido', 'esquecidos', at(24, 29), at(32, 32)), ronda('raigame', 'raigames', at(23, 17), at(33, 20))];

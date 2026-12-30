@@ -1,0 +1,53 @@
+import { title } from '../ui/capitals';
+import { C, cursor, panel, text } from '../ui/draw';
+import { audio } from '../audio/audio';
+import type { Input } from '../ui/input';
+import { AW } from './backdrop';
+import type { Scene } from './scene';
+import { Shore } from './stage';
+
+export interface Choice { label: string; go: () => void }
+
+export class TitleScene implements Scene {
+  private stage = new Shore();
+  private index = 0;
+  private t = 0;
+  constructor(private input: Input, private choices: Choice[], private note = 'O que non contan os libros') {}
+
+  private get row(): number { return this.choices.length > 7 ? 10 : 12; }
+  private get box(): number { return Math.min(115, 166 - this.choices.length * this.row - 12); }
+  private top(i: number): number { return this.box + 7 + i * this.row; }
+
+  update(dt: number): void {
+    this.t += dt;
+    audio.play('aldea');
+    const was = this.index;
+    this.stage.update(dt);
+    const { keys, mouse } = this.input, n = this.choices.length;
+    const over = this.choices.findIndex((_, i) => mouse.x > 80 && mouse.x < 240 && mouse.y >= this.top(i) - 1 && mouse.y < this.top(i) + this.row - 1);
+    if (over >= 0 && (mouse.moved || mouse.clicked)) this.index = over;
+    for (const k of keys) {
+      if (k === 'up') this.index = (this.index + n - 1) % n;
+      if (k === 'down') this.index = (this.index + 1) % n;
+    }
+    if (this.index !== was) audio.sfx('move');
+    if (keys.includes('ok') || (mouse.clicked && over >= 0)) {
+      audio.sfx('ok');
+      this.choices[this.index].go();
+    }
+  }
+
+  draw(g: CanvasRenderingContext2D): void {
+    this.stage.back(g);
+    this.stage.front(g);
+    title(g, 'Brétema', AW / 2, this.box < 74 ? 30 : 56, { large: true });
+    text(g, this.note, AW / 2, this.box < 74 ? 47 : 74, { align: 'center', outline: true });
+    panel(g, 80, this.box, 160, this.choices.length * this.row + 12);
+    this.choices.forEach((c, i) => {
+      const y = this.top(i), on = i === this.index;
+      if (on) cursor(g, 88 + (Math.floor(this.t * 3) % 2), y + 4);
+      text(g, c.label, 98, y + 8, { color: on ? C.gold : C.text });
+    });
+    text(g, `Flechas y Enter, o el ratón   M: ${audio.muted ? 'con' : 'sin'} sonido`, AW / 2, 176, { align: 'center', color: C.dim, outline: true });
+  }
+}
