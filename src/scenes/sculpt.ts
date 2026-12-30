@@ -17,8 +17,28 @@ export function rich(r: Ramp): readonly string[] {
   return q;
 }
 const L = [-0.5, -0.66, 0.56];
-/** Tono según la luz que recibe, de -1 a 1. */
-export const pick = (ramp: Ramp, l: number): string => rich(ramp)[l > 0.8 ? 5 : l > 0.42 ? 4 : l > 0.08 ? 3 : l > -0.34 ? 2 : 1];
+/** Trama de 4×4: decide qué punto cae a un lado u otro de un escalón de luz. */
+const WEAVE = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((n) => (n + 0.5) / 16 - 0.5);
+const FINE = new Map<Ramp, string[]>();
+/** Nueve tonos: los cinco de `rich` y el medio de cada dos. */
+function fine(ramp: Ramp): string[] {
+  let f = FINE.get(ramp);
+  if (!f) {
+    const q = rich(ramp);
+    f = [];
+    for (let i = 1; i < 6; i++) { f.push(q[i]); if (i < 5) f.push(mix(q[i], q[i + 1], 0.5)); }
+    f.forEach((c, i) => { if (!DARKER.has(c)) DARKER.set(c, f![Math.max(0, i - 2)]); });
+    FINE.set(ramp, f);
+  }
+  return f;
+}
+/** Tono según la luz que recibe, de -1 a 1. El paso de uno a otro se trama. */
+export const pick = (ramp: Ramp, l: number, x = 0, y = 0): string => fine(ramp)[Math.max(0, Math.min(8, Math.round((l + 0.52) * 5.6 + WEAVE[(y & 3) * 4 + (x & 3)] * 0.9)))];
+/** Oscurece un color cualquiera, recordando los ya hechos. */
+const darker = (c: string): string => { let d = DARKER.get(c); if (!d) DARKER.set(c, (d = mix(c, '#0b0f14', 0.28))); return d; };
+const SOFT = new Map<string, string>();
+/** Línea entre dos piezas: solo un poco más honda que lo que tapa. */
+const seam = (under: string, line: string): string => { const k = under + line; let c = SOFT.get(k); if (!c) SOFT.set(k, (c = mix(under, line, 0.42))); return c; };
 
 export interface Skin {
   /** Más luz o más sombra. */
@@ -69,6 +89,8 @@ function packed(c: string): number {
 export class Sculpt {
   private px = new Map<number, string>();
   private now = new Map<number, string>();
+  /** Puntos que no se suavizan: los ojos. */
+  private crisp = new Map<number, string>();
   constructor(readonly w: number, readonly h: number) {}
 
   private put(c: string, x: number, y: number): void { if (x >= 0 && y >= 0 && x < this.w && y < this.h) this.now.set(y * this.w + x, c); }
@@ -82,7 +104,7 @@ export class Sculpt {
     return this;
   }
   stamp(rows: readonly string[], x: number, y: number, colors: Record<string, string>): this {
-    rows.forEach((r, j) => [...r].forEach((c, i) => { if (c !== '.') this.dot(colors[c], x + i, y + j); }));
+    rows.forEach((r, j) => [...r].forEach((c, i) => { if (c !== '.') { this.dot(colors[c], x + i, y + j); this.crisp.set(Math.round(y + j) * this.w + Math.round(x + i), colors[c]); } }));
     return this;
   }
 
@@ -91,12 +113,12 @@ export class Sculpt {
     const w = this.w, c = line === null ? null : typeof line === 'string' ? line : rich(line)[0];
     if (cast) for (const k of this.now.keys()) for (let d = 1; d <= cast + 1; d++) {
       const n = k + w * d, under = this.px.get(n);
-      if (under && !this.now.has(n) && DARKER.has(under) && !this.shadowed.has(n)) { this.px.set(n, DARKER.get(under)!); this.shadowed.add(n); }
+      if (under && !this.now.has(n) && !this.shadowed.has(n)) { this.px.set(n, darker(under)); this.shadowed.add(n); }
     }
     this.shadowed.clear();
     if (c) for (const k of this.now.keys()) {
       const x = k % w;
-      for (const n of [x > 0 ? k - 1 : -1, x < w - 1 ? k + 1 : -1, k - w, k + w]) if (n >= 0 && n < w * this.h && !this.now.has(n)) this.px.set(n, c);
+      for (const n of [x > 0 ? k - 1 : -1, x < w - 1 ? k + 1 : -1, k - w, k + w]) if (n >= 0 && n < w * this.h && !this.now.has(n)) { const under = this.px.get(n); this.px.set(n, under ? seam(under, c) : c); }
     }
     for (const [k, v] of this.now) this.px.set(k, v);
     this.now.clear();
@@ -122,7 +144,7 @@ export class Sculpt {
       for (const [i, j, d] of near) if (!at(x + i, y + j)) { best = d; nx = i; ny = j; break; }
       const d = Math.sqrt(best), tilt = d > R ? 0 : 1 - (d - 1) / R, m = Math.hypot(nx, ny) || 1, X = x + x0, Y = y + y0;
       const l = (nx / m) * tilt * L[0] + (ny / m) * tilt * L[1] + Math.sqrt(Math.max(0, 1 - tilt * tilt)) * L[2] + (o.bias ?? 0) + (o.relief?.(X, Y) ?? 0);
-      this.put(pick(o.hem && !at(x, y + o.hem.n) ? o.hem.ramp : ramp, l), X, Y);
+      this.put(pick(o.hem && !at(x, y + o.hem.n) ? o.hem.ramp : ramp, l, X, Y), X, Y);
     }
     return this;
   }
@@ -138,7 +160,7 @@ export class Sculpt {
         const nx = (x + 0.5 - ax - (bx - ax) * t) / r, ny = (y + 0.5 - ay - (by - ay) * t) / r, d = nx * nx + ny * ny;
         if (d < best) { best = d; l = nx * L[0] + ny * L[1] + Math.sqrt(1 - d) * L[2]; }
       }
-      if (best < 1) this.put(pick(ramp, l + bias + 0.1), x, y);
+      if (best < 1) this.put(pick(ramp, l + bias + 0.1, x, y), x, y);
     }
     return this;
   }
@@ -162,6 +184,15 @@ export class Sculpt {
     const [c, g] = canvas(this.w, this.h);
     const img = g.createImageData(this.w, this.h), d = new Uint32Array(img.data.buffer);
     for (const [k, color] of this.px) d[k] = packed(color);
+    // Cada punto interior toma algo de sus vecinos: las piezas se funden. El contorno y los ojos quedan nítidos.
+    const from = d.slice(), w = this.w;
+    for (const k of this.px.keys()) {
+      const a = from[k - 1], b = from[k + 1], u = from[k - w], v = from[k + w];
+      if (!a || !b || !u || !v || this.crisp.get(k) === this.px.get(k)) continue;
+      let out = 0xff000000;
+      for (const s of [0, 8, 16]) out |= Math.round(((from[k] >> s) & 255) * 0.68 + (((a >> s) & 255) + ((b >> s) & 255) + ((u >> s) & 255) + ((v >> s) & 255)) * 0.08) << s;
+      d[k] = out >>> 0;
+    }
     g.putImageData(img, 0, 0);
     return dense(c);
   }

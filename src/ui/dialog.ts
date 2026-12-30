@@ -21,7 +21,7 @@ export class Dialog {
     this.t += dt * 52;
     if (this.t < l.text.length && Math.floor(this.t / 3) !== before) audio.sfx('text');
     if (input.keys.includes('back')) return true;
-    if (!input.keys.includes('ok')) return false;
+    if (!input.keys.includes('ok') && !input.mouse.clicked) return false;
     if (this.t < l.text.length) this.t = 1e6;
     else {
       this.i++;

@@ -1,20 +1,23 @@
 import '@fontsource/press-start-2p/latin-400.css';
-import { CHARACTERS } from './data/characters';
 import { FURNAS, MAMOA } from './data/dungeons';
-import { GEAR } from './data/gear';
 import * as L from './data/lands';
-import { award, levels, xpAt } from './data/progress';
+import { award, levels, purse } from './data/progress';
+import { ahead, past, STORY, type RegionId } from './data/regions';
+import type { StageId } from './data/stages';
 import { SALGADOIRO, VILLAGE, type MapDef } from './data/village';
 import { startMonte, startPonte } from './map/act1';
-import { startCastro, startFraga, startPico } from './map/act2';
-import { startAlen, startCasa, startLibredon } from './map/act3';
+import { startAlxibe, startCastro, startEnterro, startFraga, startPico } from './map/act2';
+import { startAlen, startCampo, startCasa, startLibredon, startTumba } from './map/act3';
 import type { Chapter, Fight } from './map/common';
 import { startFurnas, startMamoa } from './map/dungeon';
+import { errand } from './map/errands';
+import { ROAM } from './map/roam';
 import { FIGHTS, type FightDef } from './map/fights';
 import { MapScene } from './map/map';
 import { startPrologue } from './map/prologue';
 import { startSalgadoiro } from './map/salgadoiro';
-import { dismiss, load, fielded, members, newWorld, recruit, save, type Checkpoint, type World } from './save';
+import { BENCH, dismiss, load, fielded, members, newWorld, recruit, save, visit, type Checkpoint, type World } from './save';
+import { AtlasScene } from './scenes/atlas';
 import { AH as H, AW as W } from './scenes/backdrop';
 import { BattleScene } from './scenes/battle';
 import { FieldStage } from './scenes/field';
@@ -22,8 +25,9 @@ import { bayer, canvas, INK } from './scenes/pixels';
 import type { Scene } from './scenes/scene';
 import { BridgeStage } from './scenes/stage';
 import { TitleScene } from './scenes/title';
-import { NUMBER_FONT } from './ui/draw';
+import { hints, NUMBER_FONT } from './ui/draw';
 import { Input } from './ui/input';
+import { attachPad } from './ui/pad';
 
 const el = document.querySelector<HTMLCanvasElement>('#game')!;
 const g = el.getContext('2d')!;
@@ -37,11 +41,14 @@ const [mid, wide] = canvas(1, 1);
 /** Ampliación siempre entera en píxeles físicos: ningún píxel sale más grande que otro. */
 function resize(): void {
   const dpr = devicePixelRatio || 1;
-  const n = Math.max(1, Math.floor(Math.min((innerWidth * dpr) / W, (innerHeight * dpr) / H)));
-  el.width = W * n;
-  el.height = H * n;
-  mid.width = n % 2 ? el.width * 2 : 1;
-  mid.height = n % 2 ? el.height * 2 : 1;
+  const fit = Math.min((innerWidth * dpr) / W, (innerHeight * dpr) / H);
+  // En un móvil de pie manda el ancho: ahí se aprovecha entero, repartiendo los píxeles que no caben justos.
+  const whole = !(hints.touch && innerHeight > innerWidth), n = whole ? Math.max(1, Math.floor(fit)) : fit;
+  el.width = Math.round(W * n);
+  el.height = Math.round(H * n);
+  const k = !whole ? W * 2 * Math.ceil(n / 2 + 0.5) : n % 2 ? el.width * 2 : 1;
+  mid.width = k;
+  mid.height = k > 1 ? (k * H) / W : 1;
   el.style.width = `${el.width / dpr}px`;
   el.style.height = `${el.height / dpr}px`;
 }
@@ -52,6 +59,8 @@ const input = new Input(el, (x, y) => {
   const r = el.getBoundingClientRect();
   return [((x - r.left) / r.width) * W, ((y - r.top) / r.height) * H];
 });
+
+attachPad(input, resize);
 
 // ?seed=123 repite siempre el mismo combate; útil para depurar.
 const fixed = new URLSearchParams(location.search).get('seed');
@@ -74,54 +83,44 @@ const LANDS: { def: MapDef; start: Chapter; at: Checkpoint[] }[] = [
   { def: L.PONTE_MAP, start: startPonte, at: ['ponte', 'sello'] },
   { def: L.FRAGA_MAP, start: startFraga, at: ['fraga', 'decurion'] },
   { def: L.PICO_MAP, start: startPico, at: ['pico', 'serpe'] },
+  { def: L.SOUTO_MAP, start: startEnterro, at: ['enterro'] },
+  { def: L.ALXIBE_MAP, start: startAlxibe, at: ['alxibe'] },
   { def: L.CASTRO_MAP, start: startCastro, at: ['castro', 'lupa'] },
   { def: L.LIBREDON_MAP, start: startLibredon, at: ['libredon', 'fin'] },
   { def: L.ALEN_MAP, start: startAlen, at: ['alen', 'ente'] },
   { def: { ...VILLAGE, loot: [] }, start: startCasa, at: ['casa'] },
+  { def: L.SOUTO_MAP, start: startTumba, at: ['tumba'] },
+  { def: L.CAMPO_MAP, start: startCampo, at: ['campo'] },
 ];
-
-/** Partida ya avanzada, para empezar por cualquier capítulo. No se guarda. */
-function skipTo(at: Checkpoint, level: number, ids: string[], owned: string[] = []): World {
-  const w = newWorld(Object.fromEntries(ids.map((id) => [id, Math.max(xpAt(level), xpAt(CHARACTERS[id].joins))])));
-  Object.assign(w, { at, items: { pan: 6, mel: 4, ondas: 2 }, owned: [...owned], trial: true });
-  // Cada pieza, a quien mejor le va.
-  for (const g of owned) {
-    const { slot, who } = GEAR[g], id = who.find((x) => ids.includes(x) && !w.worn[x]?.[slot]);
-    if (id) (w.worn[id] ??= {})[slot] = g;
-  }
-  return w;
-}
-const FOUR = ['breixo', 'eira', 'cernu', 'sabela'], SIX = ['breixo', 'xabarin', 'cernu', 'sabela', 'eira', 'pincheroto'], LAST = SIX.map((id) => (id === 'cernu' ? 'artai' : id));
-const EARLY = ['bronce', 'acivro', 'oso', 'acibeche', 'sago', 'capelo', 'lino'], LATE = ['falcata', 'lua', 'cairo', 'ferrada', 'buxo', 'loriga', 'pelello', 'hedra', 'lino', 'coroza'];
 
 function toTitle(): void {
   const w = load();
   go(() => new TitleScene(input, [
-    ...(w ? [{ label: 'Continuar', go: () => toStory(w.at, load()!) }] : []),
+    ...(w ? [{ label: 'Continuar', go: () => { const mine = load()!; if (mine.where) toRegion(mine.where, mine); else toStory(mine.at, mine); } }] : []),
     { label: 'Nueva partida', go: toPrologue },
     { label: 'Elegir capítulo', go: toChapters },
   ]));
 }
 
 function toChapters(): void {
-  const jump = (label: string, at: Checkpoint, level: number, ids: string[], owned?: string[]) => ({ label, go: () => toStory(at, skipTo(at, level, ids, owned)) });
+  const jump = (label: string, at: Checkpoint, stage: StageId) => ({ label, go: () => toStory(at, visit(at, stage, load())) });
   go(() => new TitleScene(input, [
     { label: 'Prólogo: A sombra da barca', go: () => toPrologue(true) },
-    jump('O Salgadoiro', 'salgadoiro', 2, ['breixo']),
-    jump('O monte', 'monte', 6, FOUR, EARLY),
-    jump('A ponte', 'ponte', 7, SIX.slice(0, 5), EARLY),
-    jump('A fraga talada', 'fraga', 8, SIX.slice(0, 5), [...EARLY, 'ferrada', 'pelello']),
-    jump('O Pico Sacro', 'pico', 10, SIX, ['falcata', ...EARLY.slice(1), 'ferrada', 'pelello', 'buxo', 'loriga']),
-    jump('Castro Lupario', 'castro', 12, LAST, ['teixo', ...LATE.filter((g) => g !== 'lua')]),
-    jump('Libredón e o Alén', 'libredon', 14, LAST, ['teixo', 'manto', ...LATE]),
+    jump('O Salgadoiro', 'salgadoiro', 'salgadoiro'),
+    jump('O monte', 'monte', 'monte'),
+    jump('A ponte', 'ponte', 'ponte'),
+    jump('A fraga talada', 'fraga', 'fraga'),
+    jump('O Pico Sacro', 'pico', 'pico'),
+    jump('Castro Lupario', 'alxibe', 'castro'),
+    jump('Libredón e o Alén', 'libredon', 'libredon'),
     { label: 'Volver', go: toTitle },
-  ], 'Se juegan sueltos: no guardan partida'));
+  ], load() ? 'Con tu grupo, si ya llegaste. No guardan partida' : 'Se juegan sueltos: no guardan partida'));
 }
 
 /** Combate de la historia: usa y gasta lo que lleva el grupo, y al ganar vuelve al mapa. */
 function storyFight(map: MapScene, w: World, id: Fight, won: () => void): void {
   const f: FightDef = FIGHTS[id], row = members(w);
-  const encounter = { ...f.encounter, party: fielded(w, f.encounter.party, f.encounter.guests) };
+  const encounter = { ...f.encounter, party: map.roaming ? row : fielded(w, f.encounter.party, f.encounter.guests) };
   go(() => new BattleScene(input, {
     encounter, stage: f.ground === 'ponte' ? new BridgeStage() : new FieldStage(f.ground, encounter.enemies),
     song: f.boss ? 'jefe' : 'combate', intro: [], outro: [], seed, defeat: { title: f.title, sub: f.sub },
@@ -132,14 +131,23 @@ function storyFight(map: MapScene, w: World, id: Fight, won: () => void): void {
       w.items = items;
       if (f.boss) w.order = [...order, ...row.filter((x) => !order.includes(x))];
     },
-    award: (ids, n) => award(w.xp, ids, n),
+    award: (ids, n, field) => {
+      // Quien entra en plena pelea se une aquí, con su nivel.
+      for (const x of ids) recruit(w, x);
+      return award(w.xp, ids, n, (x) => (field.includes(x) ? 1 : BENCH));
+    },
+    coins: purse(encounter),
     onWin: () => go(() => {
+      w.coins += purse(encounter);
       won();
+      map.persist?.();
       return map;
     }),
   }));
 }
 
+/** Guarda sin mover el punto de la historia: al cambiar de equipo, comprar, abrir un cofre o ganar un combate. */
+const persist = (w: World) => (w.trial ? undefined : () => save(w));
 /** Guarda, salvo en los capítulos sueltos. */
 const keep = (w: World) => (at: Checkpoint): void => {
   w.at = at;
@@ -148,25 +156,62 @@ const keep = (w: World) => (at: Checkpoint): void => {
 
 function toPrologue(trial = false): void {
   go(() => {
-    const w = newWorld(), map = new MapScene(input, undefined, w);
+    const w = newWorld(), map = new MapScene(input, undefined, w, 'aldea');
     if (trial) w.trial = true;
     startPrologue(map, (id, won) => storyFight(map, w, id, won), () => toStory('salgadoiro', w));
     return map;
   });
 }
 
+/** Ganchos de un mapa cualquiera de la historia. */
+const hooks = (map: MapScene, w: World, here: RegionId) => ({
+  fight: (id: Fight, won: () => void) => storyFight(map, w, id, won),
+  save: keep(w),
+  go: (next?: Checkpoint) => (next ? onward(here, next, w) : toTitle()),
+  recruit: (id: string) => recruit(w, id),
+  dismiss: (id: string) => dismiss(w, id),
+  atlas: () => toAtlas(here, w),
+});
+
+/** Escenas que siguen a la anterior sin pasar por el mapa. */
+const STRAIGHT: Checkpoint[] = ['enterro', 'castro', 'alen', 'fin', 'casa', 'tumba', 'campo'];
+function onward(from: RegionId, next: Checkpoint, w: World): void {
+  if (STRAIGHT.includes(next)) return toStory(next, w);
+  keep(w)(next);
+  toAtlas(from, w);
+}
+function toAtlas(from: RegionId, w: World): void {
+  go(() => new AtlasScene(input, w, from, { enter: (id) => toRegion(id, w), persist: persist(w) }));
+}
+/** Un sitio del mapa: la historia, si sigue ahí; si no, de paseo. */
+function toRegion(id: RegionId, w: World): void {
+  const free = ROAM[id];
+  if (ahead(w.at)?.id === id || !free) return toStory(w.at, w);
+  go(() => {
+    const map = new MapScene(input, free.def, w, id);
+    w.where = id;
+    map.roaming = true;
+    map.persist = persist(w);
+    free.run(map, hooks(map, w, id));
+    errand(id, map, (f, won) => storyFight(map, w, f, won));
+    map.persist?.();
+    return map;
+  });
+}
+
 function toStory(at: Checkpoint, w: World): void {
+  w.where = undefined;
   const land = LANDS.find((l) => l.at.includes(at));
   if (!land) return toSalgadoiro(at, w);
   go(() => {
-    const map = new MapScene(input, land.def, w);
-    land.start(map, at, {
-      fight: (id, won) => storyFight(map, w, id, won),
-      save: keep(w),
-      go: (next) => (next ? toStory(next, w) : toTitle()),
-      recruit: (id) => recruit(w, id),
-      dismiss: (id) => dismiss(w, id),
-    });
+    const map = new MapScene(input, land.def, w, land.at[0]);
+    map.persist = persist(w);
+    const here = ahead(at)?.id ?? 'libredon', { atlas, ...rest } = hooks(map, w, here);
+    // Tras bajar al Alén ya no se sale de la historia.
+    land.start(map, at, past(at, 'alen') ? rest : { atlas, ...rest });
+    // El Alén tiene el suyo; el entierro y el final, ninguno.
+    if (at === 'alen' || at === 'ente') errand('alen', map, (id, won) => storyFight(map, w, id, won));
+    else if (!past(at, 'fin')) errand(here, map, (id, won) => storyFight(map, w, id, won));
     return map;
   });
 }
@@ -174,7 +219,8 @@ function toStory(at: Checkpoint, w: World): void {
 function toSalgadoiro(from: Checkpoint, w: World): void {
   go(() => {
     recruit(w, 'cernu');
-    const map = new MapScene(input, SALGADOIRO, w);
+    const map = new MapScene(input, SALGADOIRO, w, 'salgadoiro');
+    map.persist = persist(w);
     startSalgadoiro(map, from, {
       save: (at) => {
         // Quien se une aunque no llegara a pelear.
@@ -182,7 +228,7 @@ function toSalgadoiro(from: Checkpoint, w: World): void {
         if (at === 'monte') recruit(w, 'sabela');
         keep(w)(at);
       },
-      end: () => toStory('monte', w),
+      end: () => toAtlas('salgadoiro', w),
       enter: (where) => toDungeon(where, w),
       fight: (id, won) => storyFight(map, w, id, won),
     });
@@ -192,10 +238,12 @@ function toSalgadoiro(from: Checkpoint, w: World): void {
 
 function toDungeon(where: 'mamoa' | 'furna', w: World): void {
   go(() => {
-    const map = new MapScene(input, where === 'mamoa' ? MAMOA : FURNAS, w);
+    const map = new MapScene(input, where === 'mamoa' ? MAMOA : FURNAS, w, where);
+    map.persist = persist(w);
     const fight = (id: Fight, won: () => void) => storyFight(map, w, id, won);
     if (where === 'mamoa') startMamoa(map, fight, (through) => toSalgadoiro(through ? 'eira' : 'mamoa', w));
     else startFurnas(map, fight, (through) => toSalgadoiro(through ? 'caturo' : 'furna', w));
+    errand(where, map, fight);
     return map;
   });
 }
@@ -219,7 +267,7 @@ function draw(): void {
 }
 
 // Para inspeccionar el juego desde la consola en desarrollo.
-if (import.meta.env.DEV) Object.assign(window, { game, input, step: update, toStory, skipTo });
+if (import.meta.env.DEV) Object.assign(window, { game, input, step: update, toStory, toRegion, toAtlas, skipTo: (at: Checkpoint, stage: StageId) => visit(at, stage, null), STORY });
 
 let last = 0;
 function frame(now: number): void {

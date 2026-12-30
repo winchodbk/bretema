@@ -18,6 +18,10 @@ import { members, type World } from '../save';
 import { dress } from '../scenes/people';
 import type { Input } from '../ui/input';
 import { PartySheet } from '../ui/party';
+import { ShopSheet } from '../ui/shop';
+import { stall, type ShopId } from '../data/shops';
+import { Minimap, type Mark } from './minimap';
+import { soulGround, soulTint } from './souls';
 import { measure } from '../ui/pixelfont';
 import { paintGround, paintLadenBoat, paintLitter, paintProp, paintRock, paintTree, paintWall, TREE } from './scenery';
 import { WALK, walkSheet, type WalkSheet } from './walkers';
@@ -46,6 +50,8 @@ export class MapScene implements Scene {
   readonly touch = new Map<string, () => Script>();
   /** Escenas que saltan al cruzar una línea hacia el este, una sola vez y en orden. */
   readonly zones: { x: number; run: () => Script }[] = [];
+  /** De paseo, fuera de la historia: pelea todo el grupo. */
+  roaming = false;
   song: SongId = 'aldea';
   /** 0 = despejado, 1 = no se ve a tres pasos. */
   fog = 0.25;
@@ -58,12 +64,28 @@ export class MapScene implements Scene {
   wolves: { x: number; y: number }[] = [];
   /** Tendido en el agua, sin pie. */
   adrift: { id: string; x: number; y: number } | null = null;
-  private lying: HTMLCanvasElement | null = null;
+  /** Tendido en tierra. */
+  fallen: { id: string; x: number; y: number } | null = null;
+  /** Luces sueltas que flotan sobre la noche. */
+  orbs: { x: number; y: number; r: number; color: 'fire' | 'seal' | 'blue' }[] = [];
+  private lying: Record<string, HTMLCanvasElement> = {};
   /** Puntos examinables que no son ni vecinos ni objetos del mapa. */
   spots: { id: string; x: number; y: number; half: number }[] = [];
-  private sheet: PartySheet | null = null;
+  private sheet: PartySheet | ShopSheet | null = null;
+  /** Guarda la partida sin mover el punto de la historia. */
+  persist?: () => void;
+  /** Sitios donde alguien se planta y no deja pasar: lo dice y se vuelve atrás. */
+  bars: { x: number; y: number; w: number; h: number; lines: Line[]; when?: () => boolean }[] = [];
+  private mini: Minimap;
+  private whistled = false;
   /** Rondan el mapa y pelean al tocar al grupo. Con `calm` no persiguen, atraviesan lo que haya y siguen su vuelta tras el encuentro. */
-  prowlers: { a: Actor; path: { x: number; y: number }[]; run: () => Script; calm?: number }[] = [];
+  prowlers: { a: Actor; path: { x: number; y: number }[]; run: () => Script; calm?: number; sight?: number; speed?: number; keep?: boolean }[] = [];
+  /** Encargo en marcha, debajo del objetivo. */
+  errand = '';
+  /** Quien tiene algo que pedir: se ve en el plano y con una marca encima. */
+  calls: { x: number; y: number }[] = [];
+  /** Lo que pasa mientras se pasea. */
+  ticks: ((dt: number) => void)[] = [];
   /** Salidas y sitios donde pasa algo al pisarlos. `r`: a qué distancia. `once`: solo la primera vez. */
   doors: { x: number; y: number; r?: number; once?: boolean; run: () => Script }[] = [];
   /** Temblor que queda, en segundos. */
@@ -107,14 +129,14 @@ export class MapScene implements Scene {
   private motes: Motes;
   private mist = [makeFog(384, 60, R.slate[4], 0.5, 13), makeFog(384, 60, R.slate[4], 0.5, 17)];
 
-  constructor(private input: Input, private def: MapDef = VILLAGE, readonly world: World | null = null) {
+  constructor(private input: Input, private def: MapDef = VILLAGE, readonly world: World | null = null, id = '') {
     if (world) dress(world.worn);
     this.rocks = [1, 2, 3, 4].map((n) => [paintRock(n, false, !!def.dark, !!(def.dark || def.deep)), paintRock(n + 5, true, !!def.dark)]);
     if (def.dark) {
       const [c, g] = canvas(AW, AH);
       this.night = { c, g, spots: new Map() };
     }
-    this.ground = paintGround(def);
+    this.ground = this.land();
     const wild = def.grid.some((r) => r.includes('T'));
     this.motes = def.deep ? new Motes('soul', 40) : def.dark ? new Motes(wild ? 'fly' : 'dust', wild ? 22 : 34) : new Motes('leaf', 13);
     this.player = this.add('breixo', def.start.x, def.start.y);
@@ -122,7 +144,34 @@ export class MapScene implements Scene {
     for (const p of def.props) this.props[p.kind] ??= paintProp(p.kind);
     this.props.chest = paintProp('chest');
     this.props.stoneboat = paintProp('stoneboat');
+    if (def.deep) {
+      this.rocks = this.rocks.map((r) => r.map((c, i) => soulTint(c, i ? 0.6 : 0, i ? 3.4 : 0.5)));
+      for (const k of Object.keys(this.props)) this.props[k] = { ...this.props[k], img: soulTint(this.props[k].img, 0.4, 6) };
+    }
+    if (def.stall) this.openStall(def.stall);
+    if (def.way) this.prop({ id: 'milladoiro', kind: 'milladoiro', ...def.way, solid: [11, 9] });
+    this.mini = new Minimap(def, id && world ? world.seen : null, id);
     this.snap();
+  }
+
+  /** El suelo pintado; el del Alén, ya con sus tonos y con el borde de cada camino marcado. */
+  private land(): HTMLCanvasElement { return this.def.deep ? soulGround(this.def, paintGround(this.def)) : paintGround(this.def); }
+
+  /** El puesto del Afiador: carro, farol y él delante. */
+  private openStall({ x, y, shop }: NonNullable<MapDef['stall']>): void {
+    this.prop({ id: 'stall', kind: 'stall', x, y, solid: [36, 14] });
+    this.add('afiador', x + 4, y + 7, 'down');
+    this.lights.push({ x: x + 36, y: y - 36, r: 62 });
+    const visit = function* (this: MapScene): Script {
+      const flags = this.world!.flags, been = `afiador-${shop}`;
+      if (!flags.includes(been)) {
+        flags.push(been);
+        yield this.say(stall(shop as ShopId).hello);
+      }
+      this.sheet = new ShopSheet(this.world!, shop as ShopId);
+    }.bind(this);
+    this.touch.set('stall', visit);
+    this.touch.set('afiador', visit);
   }
 
   // ───────────── Guion ─────────────
@@ -142,7 +191,8 @@ export class MapScene implements Scene {
   /** Cambia unas casillas, y con ellas el suelo pintado. */
   redraw(grid: readonly string[]): void {
     this.def = { ...this.def, grid };
-    this.ground = paintGround(this.def);
+    this.ground = this.land();
+    this.mini.redraw(this.def);
   }
 
   /** Pregunta con opciones; lo elegido queda en `answer`. */
@@ -184,6 +234,15 @@ export class MapScene implements Scene {
     this.next();
   }
 
+  /** Se hace de noche, salvo en torno a estas luces. */
+  nightfall(dark: number, ...lights: { x: number; y: number; r: number }[]): void {
+    this.def = { ...this.def, dark };
+    const [c, g] = canvas(AW, AH);
+    this.night = { c, g, spots: new Map() };
+    this.motes = new Motes('fly', 22);
+    this.lights = lights;
+  }
+
   private next(): void {
     const r = this.script!.next();
     if (r.done) this.script = this.task = null;
@@ -217,7 +276,7 @@ export class MapScene implements Scene {
     }
     if (gear && !w.owned.includes(gear)) {
       w.owned.push(gear);
-      lines.push({ text: `Encuentras ${GEAR[gear].name}. ${GEAR[gear].desc}` }, { text: 'Puedes ponértelo desde la ficha del grupo, con Esc.' });
+      lines.push({ text: `Encuentras ${GEAR[gear].name}. ${GEAR[gear].desc}` }, { text: 'Puedes ponértelo desde la ficha del grupo.' });
     }
     audio.sfx('found');
     return this.say(lines);
@@ -226,6 +285,7 @@ export class MapScene implements Scene {
   private *open(l: Loot): Script {
     this.world!.flags.push(l.id);
     yield this.give(l);
+    this.persist?.();
   }
 
   wait(s: number): Task { return (dt) => (s -= dt) <= 0; }
@@ -270,13 +330,16 @@ export class MapScene implements Scene {
     this.card = { title: name, sub, t: 0 };
     return (dt) => {
       this.card!.t += dt;
-      if (this.card!.t < seconds && !this.input.keys.includes('ok')) return false;
+      if (this.card!.t < seconds && !this.input.keys.includes('ok') && !(this.input.mouse.clicked && this.card!.t > 0.5)) return false;
       this.card = null;
       return true;
     };
   }
 
   // ───────────── Actualización ─────────────
+
+  /** ¿Se puede estar aquí de pie? */
+  free(x: number, y: number): boolean { return !blocked(x, y, this.solids(), this.def, this.flood); }
 
   private solids(): Prop[] {
     const list: Prop[] = [...this.actors.values()].filter((a) => a !== this.player && !a.hidden && !this.prowlers.some((o) => o.a === a)).map((a) => ({ id: a.id, kind: 'rock', x: a.x, y: a.y, solid: [5, 6] }));
@@ -319,6 +382,7 @@ export class MapScene implements Scene {
       if (this.task(dt)) this.next();
     } else {
       this.control(dt);
+      if (!this.script && !this.sheet) for (const f of this.ticks) f(dt);
       if (!this.script && !this.sheet && this.prowl(dt)) return;
       const door = !this.script && !this.sheet && this.doors.find((d) => Math.hypot(d.x - this.player.x, d.y - this.player.y) < (d.r ?? 11));
       if (door) {
@@ -331,6 +395,9 @@ export class MapScene implements Scene {
       }
     }
     this.track();
+    this.mini.reveal(this.player.x, this.player.y);
+    if (this.input.map) this.mini.hidden = !this.mini.hidden;
+    this.whistle();
     // Se dibuja un paso por fotograma, antes de que haga falta.
     ['breixo', ...this.company].some((id) => (this.sheets[id] ??= walkSheet(id)).warm());
     const f = this.look ?? this.player, k = Math.min(1, dt * 5);
@@ -343,20 +410,28 @@ export class MapScene implements Scene {
     this.sheet = null;
     dress(this.world!.worn);
     for (const id of Object.keys(this.world!.xp)) if (this.sheets[id]) this.sheets[id] = walkSheet(id);
+    this.persist?.();
+  }
+
+  /** Al Afiador se le oye el chifre antes de verlo. */
+  private whistle(): void {
+    const s = this.def.stall, d = s ? Math.hypot(s.x - this.player.x, s.y - this.player.y) : 1e9;
+    if (!this.whistled && d < 190 && !this.script) { this.whistled = true; audio.sfx('chifre'); }
+    if (d > 420) this.whistled = false;
   }
 
   /** Ronda y persecución. Devuelve true si alguien alcanza al grupo. */
   private prowl(dt: number): boolean {
     const p = this.player, solids = this.solids();
     for (const o of this.prowlers) {
-      const a = o.a, d = Math.hypot(p.x - a.x, p.y - a.y), chase = !o.calm && d < 64;
+      const a = o.a, d = Math.hypot(p.x - a.x, p.y - a.y), chase = !o.calm && d < (o.sight ?? 64);
       if (d < 13) {
         p.walk = 0;
-        if (!o.calm) this.prowlers = this.prowlers.filter((x) => x !== o);
+        if (!o.calm && !o.keep) this.prowlers = this.prowlers.filter((x) => x !== o);
         this.play(o.run());
         return true;
       }
-      const to = chase ? p : o.path[1], dx = to.x - a.x, dy = to.y - a.y, n = Math.hypot(dx, dy) || 1, s = (o.calm ?? (chase ? 44 : 20)) * dt;
+      const to = chase ? p : o.path[1], dx = to.x - a.x, dy = to.y - a.y, n = Math.hypot(dx, dy) || 1, s = (o.calm ?? (chase ? o.speed ?? 44 : (o.speed ?? 40) / 2)) * dt;
       if (!chase && n < 3) o.path.push(o.path.shift()!);
       const nx = a.x + (dx / n) * s, ny = a.y + (dy / n) * s, x0 = a.x, y0 = a.y;
       if (o.calm || !blocked(nx, a.y, solids, this.def, this.flood)) a.x = nx;
@@ -469,6 +544,17 @@ export class MapScene implements Scene {
     }
     if (Math.abs(dx) !== Math.abs(dy)) p.dir = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : dy < 0 ? 'up' : 'down';
     const s = SPEED * dt, nx = p.x + (dx / d) * s, ny = p.y + (dy / d) * s, solids = this.solids();
+    const bar = this.bars.find((b) => nx > b.x && nx < b.x + b.w && ny > b.y && ny < b.y + b.h && (!b.when || b.when()));
+    if (bar) {
+      const bx = p.x - (dx / d) * 10, by = p.y - (dy / d) * 10, dir = p.dir;
+      p.walk = 0;
+      this.play((function* (this: MapScene): Script {
+        yield this.say(bar.lines);
+        if (!blocked(bx, by, solids, this.def, this.flood)) yield this.walk(p, bx, by, 60);
+        p.dir = dir;
+      }).call(this));
+      return;
+    }
     // Cada eje por separado, para resbalar por las paredes.
     if (!blocked(nx, p.y, solids, this.def, this.flood)) p.x = nx;
     if (!blocked(p.x, ny, solids, this.def, this.flood)) p.y = ny;
@@ -531,6 +617,7 @@ export class MapScene implements Scene {
       put(a.img, p.x, p.y, a.ox, a.oy, p.solid ? p.y : 0);
       if (p.kind === 'hut' && !this.night) items.push({ y: p.y + 0.1, draw: () => this.drawSmoke(g, p.x - ox, p.y - 72 - oy) });
       if (p.kind === 'lamp' && this.lights.some((l) => l.x === p.x)) items.push({ y: p.y + 0.1, draw: () => this.drawFlame(g, p.x - ox, p.y - 17 - oy) });
+      if (p.kind === 'stall') items.push({ y: p.y + 0.1, draw: () => this.drawSparks(g, p.x + 34 - ox, p.y - 18 - oy) });
       if (p.kind === 'hearth') items.push({ y: p.y + 0.1, draw: () => this.drawFire(g, p.x - ox, p.y - 8 - oy) });
     }
     for (const l of this.loot) {
@@ -548,11 +635,16 @@ export class MapScene implements Scene {
     });
     for (const a of figures) {
       items.push({ y: a.y - 0.5, draw: () => this.drawShadow(g, Math.round(a.x) - ox, Math.round(a.y) - oy, 6) });
-      put(this.sheets[a.id].frame(a.dir, a.walk), a.x, a.y, WALK.x, WALK.y);
+      const img = this.sheets[a.id].frame(a.dir, a.walk);
+      put(this.departed(a) ? this.soul(img) : img, a.x, a.y, WALK.x, WALK.y);
     }
     if (this.adrift) {
-      const { id, x, y } = this.adrift, img = (this.lying ??= heroSheet(id).fallen);
+      const { id, x, y } = this.adrift, img = (this.lying[id] ??= heroSheet(id).fallen);
       put(img, x, y + Math.sin(this.t * 1.3) * 1.5, img.width / density(img) / 2, img.height / density(img) / 2, y);
+    }
+    if (this.fallen) {
+      const { id, x, y } = this.fallen, img = (this.lying[id] ??= heroSheet(id).fallen);
+      put(img, x, y, img.width / density(img) / 2, img.height / density(img) / 2, y);
     }
     this.wolves.forEach((w, i) => put(this.wolf.pose[Math.floor(this.t * 4 + i) % 2 ? 'idle0' : 'idle1'], w.x, w.y, WOLF.x, WOLF.y));
     if (this.vision > 0.3 && !this.def.deep && this.sheets.medamo) for (let i = 0; i < 26; i++) {
@@ -567,11 +659,13 @@ export class MapScene implements Scene {
     if (!this.motes.glows) this.motes.draw(g, ox, oy);
     if (this.night) this.drawNight(g, ox, oy);
     if (this.motes.glows) this.motes.draw(g, ox, oy);
+    this.orbs.forEach((o, i) => this.drawOrb(g, o, i, ox, oy));
+    if (!this.task) for (const c of this.calls) this.drawCall(g, Math.round(c.x) - ox, Math.round(c.y) - oy);
     const near = !this.task && this.target();
     if (near && near.loot?.kind !== 'glint') this.drawPrompt(g, Math.round(this.player.x) - ox, Math.round(this.player.y) - 36 - oy);
 
     if (this.vision > 0) this.drawVision(g);
-    else if (!this.night) {
+    else if (!this.night && !this.def.deep) {
       const rows = Math.round(this.fog * 7);
       for (let i = 0; i < rows; i++) drawFog(g, this.mist[i % 2], AH - 34 - i * 26 - (oy % 26) * 0.4, this.t * (6 + i * 2) + ox + i * 90);
       this.rain.draw(g);
@@ -581,10 +675,37 @@ export class MapScene implements Scene {
       panel(g, 2, 2, measure(this.goal) + 14, 17);
       text(g, this.goal, 9, 14);
     }
-    if (this.world && !this.task) text(g, 'Esc: grupo', AW - 5, 12, { align: 'right', color: C.dim, outline: true });
+    if (this.errand && !this.task) {
+      const y = this.goal ? 20 : 2;
+      panel(g, 2, y, measure(this.errand) + 14, 17, true);
+      text(g, this.errand, 9, y + 12, { color: C.gold });
+    }
+    const map = this.mini.hidden ? 0 : Math.min(36, this.def.grid.length) + 8;
+    if (map && !this.task) this.mini.draw(g, AW - 5, 5, this.player, this.marks(), this.t);
+    if (this.world && !this.task) text(g, 'Esc: grupo', AW - 5, 12 + map, { align: 'right', color: C.dim, outline: true });
     this.dialog?.draw(g);
     if (this.question) this.drawQuestion(g, this.question);
     if (this.card) this.drawCard(g, this.card);
+  }
+
+  /** En el Alén solo tienen color los vivos, Cernu y quien está trabajando. */
+  private departed(a: Actor): boolean { return !!this.def.deep && a !== this.player && !['cernu', 'afiador'].includes(a.id) && (a.id === 'breixo' || !(a.id in this.world!.xp)); }
+  private souls = new WeakMap<HTMLCanvasElement, HTMLCanvasElement>();
+  private soul(img: HTMLCanvasElement): HTMLCanvasElement {
+    let c = this.souls.get(img);
+    if (!c) this.souls.set(img, (c = soulTint(img, 2, 7)));
+    return c;
+  }
+
+  /** Lo que se señala en el plano: el puesto, los cofres y las salidas. */
+  private marks(): Mark[] {
+    return [
+      ...this.loot.filter((l) => l.kind === 'chest').map((l) => ({ x: l.x, y: l.y, color: R.bronze[2] })),
+      ...this.def.props.filter((o) => o.kind === 'light' || o.kind === 'cave' || o.kind === 'dolmen').map((o) => ({ x: o.x, y: o.y, color: R.blue[3] })),
+      ...this.calls.map((c) => ({ x: c.x, y: c.y, color: R.bronze[3], blink: true })),
+      ...(this.def.way ? [{ x: this.def.way.x, y: this.def.way.y, color: R.red[3] }] : []),
+      ...(this.def.stall ? [{ x: this.def.stall.x, y: this.def.stall.y, color: R.fire[3], blink: true }] : []),
+    ];
   }
 
   private drawQuestion(g: G, q: NonNullable<MapScene['question']>): void {
@@ -715,6 +836,29 @@ export class MapScene implements Scene {
     for (let i = 0; i < 6; i++) { const k = (this.t * 0.6 + i / 6) % 1; if (k < 0.85) r(R.fire[k < 0.4 ? 3 : k < 0.65 ? 2 : 1], Math.round(Math.sin(this.t * 2 + i * 2.4) * (2 + k * 6)), Math.round(-9 - k * 24), 1, 1); }
   }
 
+  /** Una luz que flota y respira. */
+  private drawOrb(g: G, o: MapScene['orbs'][number], i: number, ox: number, oy: number): void {
+    const ramp = o.color === 'seal' ? R.seal : o.color === 'blue' ? [R.blue[0], R.blue[1], R.blue[2], R.blue[3], R.cloth[4]] : R.fire;
+    const x = Math.round(o.x - ox + Math.sin(this.t * 0.9 + i * 1.7) * 3), y = Math.round(o.y - oy + Math.sin(this.t * 1.3 + i * 2.1) * 3), r = o.r + (Math.sin(this.t * 3 + i) > 0.6 ? 1 : 0);
+    if (x < -r || y < -r || x > AW + r || y > AH + r) return;
+    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+      const k = 1 - Math.hypot(dx, dy) / r;
+      if (k <= 0 || k * 1.5 < bayer(x + dx, y + dy)) continue;
+      g.fillStyle = ramp[Math.min(4, Math.floor(k * 5.5))];
+      g.fillRect(x + dx, y + dy, 1, 1);
+    }
+  }
+
+  /** La rueda del Afiador: un chorro de chispas a ratos, y el farol que se mece. */
+  private drawSparks(g: G, x: number, y: number): void {
+    if (this.t % 2.6 > 1.5) return;
+    for (let i = 0; i < 12; i++) {
+      const k = (this.t * 1.9 + i / 12) % 1, dx = k * (12 + (i % 4) * 5), dy = -k * (10 + (i % 3) * 6) + k * k * 26;
+      g.fillStyle = R.fire[k < 0.35 ? 4 : k < 0.65 ? 3 : 2];
+      g.fillRect(Math.round(x + dx), Math.round(y + dy), 1, 1);
+    }
+  }
+
   private drawFlame(g: G, x: number, y: number): void {
     const f = Math.floor(this.t * 8) % 3;
     [[R.fire[1], -2, -3, 4, 4], [R.fire[2], -1, -5 - (f % 2), 3, 5], [R.fire[3], -1 + (f > 1 ? 1 : 0), -4, 1, 4]].forEach(([c, dx, dy, w, h]) => { g.fillStyle = c as string; g.fillRect(x + (dx as number), y + (dy as number), w as number, h as number); });
@@ -723,6 +867,16 @@ export class MapScene implements Scene {
   private drawShadow(g: G, x: number, y: number, r: number): void {
     g.fillStyle = INK;
     for (let dy = -2; dy <= 2; dy++) for (let dx = -r; dx <= r; dx++) if ((dx / r) ** 2 + (dy / 2.6) ** 2 < 1 && bayer(x + dx, y + dy) < 0.6) g.fillRect(x + dx, y + dy, 1, 1);
+  }
+
+  /** Alguien tiene algo que pedir: una hoja doblada que flota sobre su cabeza. */
+  private drawCall(g: G, x: number, y: number): void {
+    const py = y - 40 + Math.round(Math.sin(this.t * 3) * 1.5), r = (c: string, dx: number, dy: number, w: number, h: number) => { g.fillStyle = c; g.fillRect(x + dx, py + dy, w, h); };
+    r(INK, -4, -5, 9, 9);
+    r(R.bronze[3], -3, -4, 7, 7);
+    r(R.bronze[2], -3, 2, 7, 1);
+    r(INK, 0, -3, 1, 3);
+    r(INK, 0, 1, 1, 1);
   }
 
   private drawPrompt(g: G, x: number, y: number): void {
@@ -737,15 +891,20 @@ export class MapScene implements Scene {
     for (const dx of [-2, 0, 2]) g.fillRect(x + dx, py - 1, 1, 1);
   }
 
-  /** El Alén: la misma escena, reducida a los tonos del sello. */
+  private veil: Uint32Array | null = null;
+  /** El otro lado visto un momento: la misma escena, reducida a los tonos del sello. */
   private drawVision(g: G): void {
-    const img = g.getImageData(0, 0, AW * 2, AH * 2), d = img.data, ramp = [INK, R.slate[0], ...R.seal].map(rgb);
-    for (let y = 0, i = 0; y < AH * 2; y++) for (let x = 0; x < AW * 2; x++, i += 4) {
-      const b = bayer(x >> 1, y >> 1);
-      if (b > this.vision) continue;
-      const l = (d[i] * 0.3 + d[i + 1] * 0.55 + d[i + 2] * 0.15) / 255, wave = Math.sin(y * 0.06 - this.t * 2.4 + Math.sin(x * 0.015)) * 0.06;
-      const k = Math.max(0, Math.min(ramp.length - 1, Math.floor((l * 1.15 + wave) * ramp.length + b - 0.5)));
-      [d[i], d[i + 1], d[i + 2]] = ramp[k];
+    const ramp = (this.veil ??= new Uint32Array([INK, R.slate[0], ...R.seal].map((c) => { const [r, gg, b] = rgb(c); return (255 << 24) | (b << 16) | (gg << 8) | r; })));
+    const W = AW * 2, H = AH * 2, img = g.getImageData(0, 0, W, H), d = new Uint32Array(img.data.buffer), n = ramp.length, row = new Float32Array(4);
+    for (let y = 0, i = 0; y < H; y++) {
+      const shift = 0.06 * Math.sin(y * 0.06 - this.t * 2.4) * n - 0.5;
+      for (let x = 0; x < 4; x++) row[x] = bayer(x, y >> 1);
+      for (let x = 0; x < W; x++, i++) {
+        const b = row[(x >> 1) & 3];
+        if (b > this.vision) continue;
+        const c = d[i], l = ((c & 255) * 0.3 + ((c >> 8) & 255) * 0.55 + ((c >> 16) & 255) * 0.15) * (1.15 / 255), k = (l * n + shift + b) | 0;
+        d[i] = ramp[k < 0 ? 0 : k >= n ? n - 1 : k];
+      }
     }
     g.putImageData(img, 0, 0);
   }

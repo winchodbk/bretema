@@ -1,6 +1,7 @@
 /** Lo que comparten los guiones de todos los capítulos. */
 import type { Line } from '../data/script';
 import type { Prowler } from '../data/dungeons';
+import { audio } from '../audio/audio';
 import { members, type Checkpoint } from '../save';
 import type { FIGHTS } from './fights';
 import type { Actor, MapScene, Script } from './map';
@@ -24,6 +25,8 @@ export interface Hooks {
   go: (at?: Checkpoint) => void;
   recruit: (id: string) => void;
   dismiss: (id: string) => void;
+  /** Abre el mapa de Iria. */
+  atlas?: () => void;
 }
 export type Chapter = (m: MapScene, from: Checkpoint, h: Hooks) => void;
 
@@ -40,9 +43,9 @@ export function director(m: MapScene, h: Hooks) {
       p.dir = dir;
       m.low = true;
       const ids = members(m.world!).filter((id) => id !== 'breixo' && !skip.includes(id));
-      const spin = ([x, y]: [number, number]): [number, number] => (dir === 'right' ? [x, y] : dir === 'left' ? [-x, y] : dir === 'up' ? [y, -x] : [y, x]);
+      const spot = (i: number) => BEHIND[Math.min(i, BEHIND.length - 1)], spin = ([x, y]: [number, number]): [number, number] => (dir === 'right' ? [x, y] : dir === 'left' ? [-x, y] : dir === 'up' ? [y, -x] : [y, x]);
       const who = ids.map((id) => m.callOut(id, dir));
-      yield m.all(...who.map((a, i) => { const [x, y] = spin(BEHIND[i]); return m.walk(a, p.x + x, p.y + y, 60); }));
+      yield m.all(...who.map((a, i) => { const [x, y] = spin(spot(i)); return m.walk(a, p.x + x, p.y + y, 60); }));
       for (const a of who) a.dir = dir;
       return Object.fromEntries(who.map((a) => [a.id, a]));
     },
@@ -70,10 +73,32 @@ export function director(m: MapScene, h: Hooks) {
     },
     examine(list: Record<string, Line[]>): void { for (const [id, lines] of Object.entries(list)) m.touch.set(id, chat(lines)); },
     lit(...ids: { x: number; y: number }[]): void { for (const l of ids) m.lights.push({ x: l.x, y: l.y, r: 44 }); },
+    /** Escena de llegada: solo la primera vez que se pisa el sitio. */
+    intro(at: string, goal: string, scene: () => Script, after?: () => void): void {
+      if (flags.includes(`visto-${at}`)) { m.goal = goal; after?.(); return; }
+      m.play((function* (): Script {
+        yield* scene();
+        if (goal) m.goal = goal;
+        flags.push(`visto-${at}`);
+        m.persist?.();
+      })());
+    },
+    /** Sale por donde diga, y el guion se queda ahí. */
+    *exit(go: () => void): Script {
+      go();
+      yield () => false;
+    },
     *leave(at?: Checkpoint): Script {
       h.go(at);
       yield () => false;
     },
   };
+  if (h.atlas) m.touch.set('milladoiro', function* () {
+    yield m.ask('Un milladoiro: cada caminante deja una piedra.', 'Abrir el mapa', 'Seguir aquí');
+    if (m.answer) return;
+    audio.sfx('pedra');
+    h.atlas!();
+    yield () => false;
+  });
   return kit;
 }

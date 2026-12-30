@@ -2,17 +2,44 @@
 <html lang="es">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0b0f14" />
     <title>Brétema</title>
     <link rel="icon" href="data:," />
     <style>
-      html, body { margin: 0; height: 100%; background: #0b0f14; overflow: hidden; }
-      body { display: grid; place-items: center; }
-      canvas { display: block; image-rendering: pixelated; }
+      html, body { margin: 0; height: 100%; background: #0b0f14; overflow: hidden; overscroll-behavior: none; }
+      body { display: grid; place-items: center; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+      canvas { display: block; image-rendering: pixelated; touch-action: none; }
+      #pad { display: none; }
+      .touch #pad { display: block; }
+      #pad > * { position: fixed; touch-action: none; -webkit-tap-highlight-color: transparent; }
+      #pad .stick, #pad button { border: 2px solid #8f6228; background: #1f2a3399; color: #ece3c6; border-radius: 50%; box-sizing: border-box; padding: 0; }
+      #pad .stick { width: 128px; height: 128px; left: max(10px, env(safe-area-inset-left)); bottom: max(14px, env(safe-area-inset-bottom)); display: grid; place-items: center; }
+      #pad .stick i { width: 52px; height: 52px; border-radius: 50%; background: #c9933ecc; border: 2px solid #f0cc6c; box-sizing: border-box; pointer-events: none; }
+      #pad button { font: 16px 'Press Start 2P', monospace; }
+      #pad [data-key] { width: 72px; height: 72px; }
+      #pad [data-key].on { background: #c9933ecc; }
+      #pad .a { right: max(12px, env(safe-area-inset-right)); bottom: calc(max(14px, env(safe-area-inset-bottom)) + 58px); }
+      #pad .b { right: calc(max(12px, env(safe-area-inset-right)) + 66px); bottom: max(14px, env(safe-area-inset-bottom)); }
+      #pad .full { width: 34px; height: 34px; left: max(8px, env(safe-area-inset-left)); top: max(8px, env(safe-area-inset-top)); font-size: 12px; opacity: 0.7; }
+      @media (orientation: portrait) {
+        .touch { place-items: start center; }
+        .touch canvas { margin-top: max(52px, env(safe-area-inset-top)); }
+        #pad .stick { width: 156px; height: 156px; left: 22px; bottom: 13vh; }
+        #pad [data-key] { width: 84px; height: 84px; }
+        #pad .a { right: 20px; bottom: calc(13vh + 78px); }
+        #pad .b { right: 104px; bottom: calc(13vh - 6px); }
+      }
     </style>
   </head>
   <body>
-    <canvas id="game" aria-label="Brétema, un juego de rol por turnos. Se juega con flechas, Enter y Escape, o con el ratón."></canvas>
+    <canvas id="game" aria-label="Brétema, un juego de rol por turnos. Se juega con flechas, Enter y Escape, con el ratón, o con los mandos de pantalla en el móvil."></canvas>
+    <div id="pad" aria-hidden="true">
+      <button class="full" type="button" aria-label="Pantalla completa"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="#ece3c6" stroke-width="2"><path d="M1 6V1h5M10 1h5v5M15 10v5h-5M6 15H1v-5" /></svg></button>
+      <div class="stick"><i></i></div>
+      <button class="b" type="button" data-key="back">B</button>
+      <button class="a" type="button" data-key="ok">A</button>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

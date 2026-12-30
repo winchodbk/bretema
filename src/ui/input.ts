@@ -7,9 +7,11 @@ const MAP: Record<string, Key> = {
   Enter: 'ok', NumpadEnter: 'ok', Space: 'ok', KeyZ: 'ok', Escape: 'back', Backspace: 'back', KeyX: 'back',
 };
 
-/** Teclado y ratón. Las coordenadas del ratón llegan ya en unidades del juego. */
+/** Teclado, ratón y mandos de pantalla. Las coordenadas del ratón llegan ya en unidades del juego. */
 export class Input {
   keys: Key[] = [];
+  /** Se ha pedido enseñar u ocultar el plano. */
+  map = false;
   /** Teclas pulsadas ahora mismo, para andar. */
   held = new Set<Key>();
   mouse = { x: -1, y: -1, moved: false, clicked: false, down: false };
@@ -19,20 +21,14 @@ export class Input {
     addEventListener('keydown', (e) => {
       audio.unlock();
       if (e.code === 'KeyM' && !e.repeat) audio.toggle();
+      if (e.code === 'Tab') { e.preventDefault(); this.map ||= !e.repeat; }
       const k = MAP[e.code];
       if (!k || e.ctrlKey || e.metaKey || e.altKey) return;
       e.preventDefault();
-      this.held.add(k);
-      if (k === 'ok') {
-        if (e.repeat) return;
-        this.okSince ??= performance.now();
-      }
-      this.keys.push(k);
+      if (k === 'ok' && e.repeat) return;
+      this.press(k);
     });
-    addEventListener('keyup', (e) => {
-      this.held.delete(MAP[e.code]);
-      if (MAP[e.code] === 'ok') this.okSince = null;
-    });
+    addEventListener('keyup', (e) => this.lift(MAP[e.code]));
     addEventListener('blur', () => this.release());
     const at = (e: PointerEvent) => ([this.mouse.x, this.mouse.y] = toGame(e.clientX, e.clientY));
     canvas.addEventListener('pointermove', (e) => { at(e); this.mouse.moved = true; });
@@ -42,8 +38,18 @@ export class Input {
       if (e.button === 2) this.keys.push('back');
       else { this.mouse.clicked = this.mouse.down = true; this.okSince = performance.now(); }
     });
-    addEventListener('pointerup', () => { this.okSince = null; this.mouse.down = false; });
+    for (const type of ['pointerup', 'pointercancel']) addEventListener(type, () => { this.okSince = null; this.mouse.down = false; });
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+  }
+
+  press(k: Key): void {
+    this.held.add(k);
+    if (k === 'ok') this.okSince ??= performance.now();
+    this.keys.push(k);
+  }
+  lift(k: Key): void {
+    this.held.delete(k);
+    if (k === 'ok') this.okSince = null;
   }
 
   private release(): void {
@@ -59,6 +65,6 @@ export class Input {
 
   endFrame(): void {
     this.keys = [];
-    this.mouse.moved = this.mouse.clicked = false;
+    this.map = this.mouse.moved = this.mouse.clicked = false;
   }
 }

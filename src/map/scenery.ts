@@ -417,6 +417,80 @@ export function paintProp(kind: PropKind): Art {
       p.ball(13, 55, 11, 3.5, [INK, R.seal[0]]);
       return art(p, 13, 56, false);
     }
+    case 'stall': {
+      // Carro del Afiador: toldo a rayas, rueda de afilar, farol y género colgado.
+      const p = new Paint(84, 74), red = [R.red[0], R.red[1], R.red[2], R.red[3]], white = [R.cloth[1], R.cloth[2], R.cloth[3], R.cloth[4]];
+      for (const x of [10, 70]) p.line(R.wood[3], x, 20, x, 64, 2).line(R.wood[1], x + 2, 20, x + 2, 64);
+      p.px(R.wood[1], 8, 44, 66, 16).px(R.wood[3], 6, 42, 70, 3).px(R.wood[3], 6, 42, 70, 1);
+      for (let x = 12; x < 72; x += 10) p.px(R.wood[0], x, 46, 1, 14);
+      p.px(R.wood[0], 12, 22, 58, 20);
+      for (let i = 0; i < 6; i++) {
+        const x = 7 + i * 12, c = i % 2 ? white : red;
+        for (let y = 4; y < 24; y++) p.px(c[y < 7 ? 3 : y < 16 ? 2 : 1], x - (y > 20 ? 1 : 0) + Math.round((10 - y) * (2.5 - i) * -0.05), y, 12, 1);
+        p.ball(x + 6, 24, 6, 3.4, c);
+      }
+      p.px(R.bronze[3], 8, 3, 70, 1).px(R.bronze[1], 8, 24, 0, 0);
+      // Género: cuchillos, una tela, una olla.
+      for (const [x, h] of [[18, 9], [23, 7], [28, 10]]) p.px(R.slate[6], x, 28, 2, h).px(R.wood[3], x, 27, 2, 2);
+      p.px(R.blue[2], 36, 28, 9, 12).px(R.blue[3], 36, 28, 3, 12).ball(54, 36, 5, 5, R.bronze).px(R.bronze[3], 50, 31, 8, 1);
+      p.ball(18, 40, 3, 3, R.moss.slice(1, 5)).ball(25, 40, 3, 3, red);
+      // Rueda de afilar, delante y bien grande.
+      p.ball(66, 54, 11, 11, R.slate.slice(2, 7)).ball(66, 54, 7.5, 7.5, R.slate.slice(1, 5)).ball(66, 54, 2, 2, R.bronze);
+      p.line(R.wood[2], 58, 68, 66, 54, 2).line(R.wood[2], 74, 68, 66, 54, 2);
+      p.ball(20, 62, 7, 7, R.wood).ball(20, 62, 4.5, 4.5, [R.wood[0], R.wood[1]]).ball(20, 62, 1.6, 1.6, R.bronze);
+      // Farol
+      p.line(R.wood[3], 78, 18, 78, 26).px(R.bronze[1], 75, 26, 7, 9).px(R.fire[3], 76, 27, 5, 7).px(R.fire[4], 78, 28, 2, 4).px(R.bronze[3], 75, 25, 7, 1);
+      return art(p, 42, 70);
+    }
+    case 'table': {
+      // Mesa larga con comida para todos.
+      const p = new Paint(150, 40);
+      p.px(R.wood[0], 4, 22, 142, 5).px(R.wood[2], 2, 10, 146, 13).px(R.wood[3], 2, 10, 146, 2).px(R.wood[1], 2, 21, 146, 2);
+      for (const x of [10, 74, 136]) p.px(R.wood[1], x, 27, 4, 10);
+      p.px(R.cloth[2], 14, 10, 122, 11).px(R.cloth[3], 14, 10, 122, 3).px(R.red[2], 14, 19, 122, 1);
+      for (let i = 0; i < 9; i++) {
+        const x = 20 + i * 14, k = i % 4;
+        if (k === 0) p.ball(x, 13, 6, 4, [R.wood[1], R.bronze[1], R.bronze[2], R.bronze[3]]).px(R.wood[1], x - 2, 11, 4, 1);
+        if (k === 1) p.ball(x, 14, 5, 3, R.slate.slice(3, 7)).px(R.red[2], x - 3, 12, 6, 2).px(R.red[3], x - 2, 12, 2, 1);
+        if (k === 2) p.px(R.bronze[1], x - 2, 6, 5, 9).px(R.bronze[3], x - 2, 6, 1, 9).px(R.bronze[2], x - 3, 5, 7, 2);
+        if (k === 3) p.ball(x, 14, 6, 3, R.cloth.slice(1, 5)).px(R.moss[3], x - 3, 12, 3, 2).px(R.slate[5], x, 12, 4, 2);
+      }
+      return art(p, 75, 37);
+    }
+    case 'chestnut': {
+      // Castaño viejo: tronco ancho y retorcido, copa enorme y erizos entre la hoja.
+      const p = new Paint(150, 132), rnd = seeded(9), ramp = R.moss;
+      trunk(p, 75, 126, 66, 22, 3, 9);
+      p.line(R.wood[1], 72, 86, 42, 60, 5).line(R.wood[0], 80, 86, 112, 58, 5).line(R.wood[2], 72, 84, 44, 59, 2).line(R.wood[1], 76, 80, 76, 48, 4);
+      const at: [number, number, number, number][] = [[28, 62, 20, -0.18], [122, 62, 20, -0.2], [52, 72, 18, -0.2], [98, 72, 18, -0.22], [75, 66, 20, -0.16], [20, 44, 18, -0.08], [130, 44, 18, -0.12], [46, 44, 22, -0.04], [104, 44, 22, -0.08], [75, 40, 22, 0], [40, 24, 20, 0.02], [110, 24, 20, -0.02], [75, 18, 22, 0.05]];
+      at.forEach(([x, y, r, b], i) => leaves(p, x, y, r, r * 0.74, ramp, 300 + i, b));
+      for (let i = 0; i < 34; i++) { const x = 16 + rnd() * 118, y = 14 + rnd() * 62; p.px(R.bronze[i % 3 ? 2 : 3], x, y, 2, 2).px(R.bronze[1], x + 1, y + 2, 1, 1); }
+      return { img: p.finish(0, R.moss[0]), ox: 75, oy: 124 };
+    }
+    case 'milladoiro': {
+      // El montón de los caminantes: cada uno deja una piedra al pasar.
+      const p = new Paint(36, 46);
+      for (const [x, y, w] of [[7, 37, 6], [15, 39, 7], [24, 39, 7], [30, 37, 5], [11, 32, 6], [20, 33, 7], [27, 32, 5], [15, 26, 6], [23, 26, 5], [19, 20, 5], [18, 14.5, 4], [19, 10, 3]]) p.ball(x, y, w, w * 0.6, R.slate.slice(2, 7), ((x * 5) % 7) * 0.02 + 0.04);
+      p.px(R.moss[2], 8, 34, 5, 1).px(R.moss[3], 22, 36, 4, 1).px(R.moss[2], 14, 23, 4, 1);
+      // Una cinta que alguien ató, para que se vea de lejos.
+      p.line(R.wood[2], 19, 9, 23, 0).px(R.red[2], 23, 1, 7, 3).px(R.red[3], 23, 1, 6, 1).px(R.red[1], 28, 4, 4, 2);
+      return art(p, 18, 42);
+    }
+    case 'horn': {
+      // Cuerno de buey metido en una piedra hueca.
+      const p = new Paint(34, 40);
+      p.ball(16, 32, 11, 6, R.slate.slice(1, 6)).px(R.slate[2], 8, 19, 16, 14).px(R.slate[4], 8, 19, 16, 2).px(R.slate[3], 9, 21, 5, 11).px(INK, 13, 22, 6, 5);
+      p.limb([[16, 22], [21, 16], [22, 9], [17, 4]], 4.6, 1.2, R.cloth.slice(0, 5)).px(R.bronze[2], 18, 19, 6, 2).px(R.bronze[3], 18, 19, 4, 1);
+      p.px(R.seal[3], 10, 28, 2, 1).px(R.seal[2], 13, 29, 3, 1).px(R.moss[2], 7, 31, 5, 1);
+      return art(p, 16, 36);
+    }
+    case 'cairn': {
+      // La tumba de Cernu: piedras de río y un brote.
+      const p = new Paint(44, 40);
+      for (const [x, y, w] of [[8, 30, 7], [18, 32, 8], [30, 32, 8], [37, 29, 6], [13, 25, 7], [24, 26, 8], [33, 25, 6], [19, 20, 6], [27, 20, 6], [23, 15, 5]]) p.ball(x, y, w, w * 0.62, R.slate.slice(1, 7), ((x * 7) % 5) * 0.03);
+      p.px(R.moss[2], 10, 26, 6, 1).px(R.moss[3], 28, 29, 5, 1).line(R.moss[2], 23, 13, 23, 6).ball(20, 6, 3, 1.8, R.moss.slice(1, 5)).ball(26, 5, 3, 1.8, R.moss.slice(2, 6));
+      return art(p, 22, 36);
+    }
     case 'seal': {
       // Altar del Pico: una losa baja con el nudo grabado.
       const p = new Paint(48, 34);

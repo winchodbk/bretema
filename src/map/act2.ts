@@ -1,6 +1,6 @@
 /** Acto II: la fraga talada, el Pico Sacro y el castro de Lupa. */
-import { CASTRO as K, FRAGA as F, PICO as I } from '../data/acts';
-import { CASTRO_RONDA, FRAGA_MAP, FRAGA_RONDA, PICO_RONDA } from '../data/lands';
+import { ALXIBE as X, BARS, CASTRO as K, ENTERRO as B, FRAGA as F, PICO as I } from '../data/acts';
+import { ALXIBE_RONDA, CASTRO_RONDA, FRAGA_MAP, FRAGA_RONDA, PICO_RONDA } from '../data/lands';
 import { audio } from '../audio/audio';
 import { director, type Chapter } from './common';
 import type { Script } from './map';
@@ -11,6 +11,7 @@ export const startFraga: Chapter = (m, from, h) => {
   m.fog = 0.28;
   d.examine({ tenda1: F.tent, tenda2: F.tent, tenda3: F.tent, pendon: F.pennon, gaiola: F.pen });
   d.patrol(from === 'decurion' ? [] : FRAGA_RONDA);
+  m.bars.push({ x: 120, y: 396, w: 64, h: 60, lines: BARS.fraga });
   const met = () => 'pincheroto' in m.world!.xp;
   m.touch.set('carballo', function* () {
     if (met()) return void (yield m.say(F.oakAfter));
@@ -82,7 +83,8 @@ export const startFraga: Chapter = (m, from, h) => {
     yield m.showCard('Fin del capítulo', 'Los libros lo contarán como el primer milagro.', 60);
     yield* d.leave('pico');
   };
-  m.doors.push({ x: 756, y: 256, r: 40, once: true, run: camp });
+  // Toda la parte del fondo es suya: no se puede dar un rodeo.
+  m.zones.push({ x: 722, run: camp });
 
   if (from === 'decurion') return d.place(672, 246, 'right', 'La jaula está al fondo del campamento');
   /** Sin Pincheroto no se entra en el campamento. */
@@ -93,26 +95,26 @@ export const startFraga: Chapter = (m, from, h) => {
     }
     yield m.say(F.oakFirst);
     yield m.walk(p, 516, 256, 60);
-    m.goal = 'Busca el carballo, al oeste';
+    m.goal = 'Busca el roble grande, al oeste';
   } }, { x: 664, y: 248, r: 26, once: true, run: function* () {
     h.save('decurion');
     m.goal = 'La jaula está al fondo del campamento';
   } });
   h.save('fraga');
-  m.play((function* (): Script {
+  d.intro('fraga', 'Llega al campamento, al este', function* () {
     p.dir = 'up';
     yield m.showCard(F.title, F.sub, 3.6);
     yield* d.gather('up');
     yield m.say(F.opening);
     yield* d.fold();
-    m.goal = 'Llega al campamento, al este';
-  })());
+  });
 };
 
 export const startPico: Chapter = (m, from, h) => {
   const d = director(m, h), { p, flags } = d;
   m.song = 'cova';
-  m.lights = [{ x: 56, y: 672, r: 40 }, { x: 328, y: 128, r: 62 }];
+  m.lights.push({ x: 56, y: 672, r: 40 }, { x: 328, y: 128, r: 62 });
+  m.bars.push({ x: 40, y: 600, w: 20, h: 130, lines: BARS.pico });
   m.spots = [{ id: 'muda', x: 384, y: 416, half: 14 }];
   d.examine({ muda: I.skin });
   d.patrol(from === 'serpe' ? [] : PICO_RONDA);
@@ -163,29 +165,30 @@ export const startPico: Chapter = (m, from, h) => {
     yield m.say(I.hand);
     audio.play(null);
     m.song = 'alba';
-    yield m.walk(by.cernu, 328, 152, 22);
+    yield m.walk(by.cernu, 328, 154, 22);
     by.cernu.dir = 'up';
-    yield m.tween(0, 0.85, 2.4, (v) => { m.vision = v; });
+    m.lights.push({ x: 328, y: 146, r: 40 });
+    m.quake = 0.4;
     yield m.say(I.death);
-    yield m.tween(0.85, 0, 2, (v) => { m.vision = v; });
-    yield m.wait(1);
-    yield m.say(I.grief);
-    h.dismiss('cernu');
-    h.recruit('artai');
-    m.world!.owned.push('teixo');
-    (m.world!.worn.artai ??= {}).arma ??= 'teixo';
+    // Cae, y lo que era él se levanta y cruza.
     by.cernu.hidden = true;
-    h.save('castro');
-    yield* d.fold();
-    yield m.showCard('Amanece', 'Arriba, en la ladera', 3);
-    m.lights = [{ x: 280, y: 130, r: 150 }];
-    d.place(440, 156, 'left', '');
-    m.look = { x: 300, y: 130 };
-    const teo = m.add('teodoro', 306, 124, 'left'), ata = m.add('atanasio', 316, 180, 'left');
-    yield m.say(I.dawn);
-    void teo; void ata;
-    yield m.showCard('Fin del capítulo', 'Los libros dirán que los toros se amansaron solos.', 60);
-    yield* d.leave('castro');
+    m.fallen = { id: 'cernu', x: 330, y: 160 };
+    h.dismiss('cernu');
+    audio.sfx('dissolve');
+    yield m.wait(1);
+    yield m.say(I.fallen.slice(0, 1));
+    yield m.tween(0, 0.85, 1.6, (v) => { m.vision = v; });
+    const soul = m.add('cernu', 330, 158, 'right', 'alma');
+    yield m.wait(1);
+    yield m.say(I.fallen.slice(1));
+    yield m.walk(soul, 328, 112, 16);
+    soul.hidden = true;
+    yield m.tween(0.85, 0, 1.8, (v) => { m.vision = v; });
+    yield m.wait(0.8);
+    yield m.walk(p, 352, 160, 50);
+    yield m.say(I.grief);
+    h.save('enterro');
+    yield* d.leave('enterro');
   };
   m.doors.push({ x: 672, y: 214, r: 30, once: true, run: heart });
 
@@ -222,20 +225,86 @@ export const startPico: Chapter = (m, from, h) => {
   });
   h.save('pico');
   if (flags.includes('abalar')) { m.goal = 'Entra en el monte'; return; }
-  m.play((function* (): Script {
+  d.intro('pico', 'Busca la entrada', function* () {
     p.dir = 'right';
     yield m.showCard(I.title, I.sub, 3.6);
     yield* d.gather('right');
     yield m.say(I.opening);
     yield* d.fold();
-    m.goal = 'Busca la entrada';
+  });
+};
+
+/** El entierro de Cernu, y los del carro que pasan al día siguiente sin saber a quién rezan. */
+export const startEnterro: Chapter = (m, _from, h) => {
+  const d = director(m, h);
+  m.song = 'alba';
+  m.fog = 0.3;
+  d.place(240, 250, 'up', '');
+  h.save('enterro');
+  m.play((function* (): Script {
+    const boy = m.add('artai', 276, 238, 'left');
+    yield m.showCard(B.title, B.sub, 3.6);
+    // Primero la copa; luego se baja a la tumba.
+    m.look = { x: 240, y: 110 };
+    m.cut(240, 110);
+    yield m.wait(1.4);
+    m.look = { x: 240, y: 238 };
+    yield* d.gather('up', ['artai']);
+    yield m.say(B.opening);
+    yield m.wait(0.8);
+    yield m.say(B.vow);
+    h.recruit('artai');
+    if (!m.world!.owned.includes('teixo')) m.world!.owned.push('teixo');
+    (m.world!.worn.artai ??= {}).arma ??= 'teixo';
+    boy.hidden = true;
+    h.save('alxibe');
+    yield* d.fold();
+    yield m.showCard('Amanece', 'Los del carro suben a por los toros', 3);
+    m.fog = 0.1;
+    d.place(110, 176, 'right', '');
+    yield* d.gather('right');
+    m.prop({ id: 'touro1', kind: 'bull', x: 306, y: 226, solid: [20, 8] });
+    m.prop({ id: 'touro2', kind: 'bull', x: 350, y: 238, solid: [20, 8] });
+    m.look = { x: 250, y: 214 };
+    const teo = m.add('teodoro', 330, 262, 'left'), ata = m.add('atanasio', 352, 268, 'left');
+    yield m.say(B.dawn.slice(0, 2));
+    yield m.all(m.walk(teo, 262, 238, 30), m.walk(ata, 284, 246, 30));
+    teo.dir = ata.dir = 'left';
+    yield m.say(B.dawn.slice(2));
+    yield m.wait(1);
+    yield m.showCard('Fin del capítulo', 'Los libros dirán que los toros se amansaron solos.', 60);
+    yield* d.leave('alxibe');
   })());
+};
+
+/** El aljibe: por debajo del castro, hasta el patio. */
+export const startAlxibe: Chapter = (m, _from, h) => {
+  const d = director(m, h), { p } = d;
+  m.song = 'cova';
+  m.lights.push({ x: 40, y: 528, r: 36 }, { x: 336, y: 64, r: 40 });
+  d.patrol(ALXIBE_RONDA);
+  m.spots = [{ id: 'xoguetes', x: 112, y: 160, half: 14 }];
+  d.examine({ xoguetes: X.toys });
+  m.flood = 'm';
+  m.doors.push({ x: 336, y: 80, r: 14, once: true, run: function* () {
+    yield m.say(X.out);
+    h.save('castro');
+    yield* d.leave('castro');
+  } });
+  h.save('alxibe');
+  d.intro('alxibe', 'Busca la salida al patio del castro', function* () {
+    p.dir = 'right';
+    yield m.showCard(X.title, X.sub, 3.6);
+    yield* d.gather('right');
+    yield m.say(X.opening);
+    yield* d.fold();
+  });
 };
 
 export const startCastro: Chapter = (m, from, h) => {
   const d = director(m, h), { p, flags } = d;
   m.song = 'cova';
-  m.lights = [{ x: 432, y: 292, r: 56 }, { x: 432, y: 130, r: 60 }];
+  m.lights.push({ x: 432, y: 292, r: 56 }, { x: 432, y: 130, r: 60 });
   d.patrol(from === 'lupa' ? [] : CASTRO_RONDA);
   const queen = m.add('lupa', 432, 118, 'down');
   m.fixed.add('lupa');
@@ -266,7 +335,7 @@ export const startCastro: Chapter = (m, from, h) => {
     yield* d.battle('lupa');
     yield m.say(K.after);
     yield m.say(K.pact);
-    yield m.give({ gear: 'manto' });
+    yield m.give({ gear: 'purpura' });
     h.save('libredon');
     yield* d.fold();
     yield m.showCard('Amanece', 'Dos toros, un carro y dos hombres', 3);
@@ -289,12 +358,11 @@ export const startCastro: Chapter = (m, from, h) => {
 
   if (from === 'lupa') return d.place(432, 214, 'up', 'Entra en la casa grande');
   h.save('castro');
-  m.play((function* (): Script {
+  d.intro('castro', 'Busca los dos hilos y suéltalos', function* () {
     p.dir = 'up';
     yield m.showCard(K.title, K.sub, 3.6);
     yield* d.gather('up');
     yield m.say(K.opening);
     yield* d.fold();
-    m.goal = 'Busca los dos hilos y suéltalos';
-  })());
+  });
 };

@@ -25,11 +25,16 @@ function stamp(ch: string, color: string): HTMLCanvasElement {
   return c;
 }
 
+/** Con mandos de pantalla, los avisos hablan de A y B en vez de teclas. */
+export const hints = { touch: false };
+const KEYS = /\b(Enter|Esc)\b/g;
+
 const start = (x: number, w: number, a: Align = 'left') => Math.round(a === 'left' ? x : a === 'right' ? x - w : x - w / 2);
 const AROUND = [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, 1], [-1, 1], [1, -1]];
 
 /** Texto con la letra de píxel; `y` es la línea base. */
 export function text(g: G, s: string, x: number, y: number, o: TextOptions = {}): void {
+  if (hints.touch) s = s.replace(KEYS, (k) => (k === 'Esc' ? 'B' : 'A'));
   const run = (color: string, dx: number, dy: number) => {
     let cx = start(x, measure(s), o.align) + dx;
     for (const ch of s) {

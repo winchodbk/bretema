@@ -69,7 +69,7 @@ export class Battle {
     const party = order.map((id) => this.recruit(id));
     this.field = party.slice(0, FIELD_SIZE);
     this.reserve = party.slice(FIELD_SIZE);
-    this.enemies = encounter.enemies.map((id, i) => enemyUnit(ENEMIES[id], i, encounter.power));
+    this.enemies = encounter.enemies.map((id, i) => enemyUnit(ENEMIES[id], i, encounter.power, encounter.bulk));
     // Enemigos repetidos: A, B, C…
     for (const e of this.enemies) {
       const same = this.enemies.filter((x) => x.enemy === e.enemy);
@@ -169,6 +169,12 @@ export class Battle {
       if (c?.sourceId === u.id) this.clear(ally, 'cover', ev);
     }
     this.tick(u, ['defend', 'defUp', 'taunt'], ev);
+    if (u.regen.hp && u.hp < u.stats.hp) this.heal(u, Math.max(1, Math.round(u.stats.hp * u.regen.hp)), ev);
+    if (u.regen.mp && u.mp < u.stats.mp) {
+      const amount = Math.min(u.stats.mp - u.mp, Math.max(1, Math.round(u.stats.mp * u.regen.mp)));
+      u.mp += amount;
+      ev.push({ type: 'mp', target: u.id, amount, mp: u.mp });
+    }
     const poison = getStatus(u, 'poison');
     if (poison) {
       this.hurt(u, poison.value, { crit: false, affinity: null, poison: true }, ev);
@@ -291,6 +297,7 @@ export class Battle {
       target.t = this.now + delay(target);
       ev.push({ type: 'revive', unit: target.id, hp: target.hp });
     }
+    if (item.cleanse) for (const id of ['poison', 'blind'] as const) this.clear(target, id, ev);
     if (item.hp) this.heal(target, item.hp, ev);
     if (item.mp) {
       const amount = Math.min(item.mp, target.stats.mp - target.mp);
@@ -409,6 +416,7 @@ export class Battle {
 
   private inflict(u: Unit, t: Unit, s: Skill, ev: BattleEvent[]): void {
     const spec = s.status!;
+    if (t.immune.includes(spec.id)) return;
     const value = spec.id === 'poison' ? Math.max(1, Math.round(u.stats.atq * (spec.value ?? 0))) : spec.value ?? 0;
     // Reaplicar renueva; no se acumula.
     t.statuses = t.statuses.filter((x) => x.id !== spec.id);

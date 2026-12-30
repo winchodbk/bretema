@@ -2,15 +2,16 @@ import { describe, expect, it } from 'vitest';
 import { autoAction } from '../src/combat/autoplay';
 import { Battle, STAGGER_BOSS, type BattleEvent } from '../src/combat/battle';
 import { seeded } from '../src/combat/rng';
-import { ENEMIES } from '../src/data/enemies';
-import { CATURO, COLADA, ENTE, LATER, LAVADOIRO, O_QUE_SOSTEN, RESACA, REVOLTA, SOMBRAS, SERPE, TRASNOS, VIXIAS, XABARIN } from '../src/data/encounters';
+import { CATURO, AFOGADOS, COLADA, DECURION, ENTE, LATER, LUPA, MANADA, O_QUE_SOSTEN, OLLAPARO, PIOS, SIDE, SOMBRAS, SERPE, VIXIAS, VOLTA, XABARIN } from '../src/data/encounters';
 import { CHARACTERS } from '../src/data/characters';
-import { award, join, levelOf, levels, xpAt } from '../src/data/progress';
+import { dressed, STAGES, type Stage } from '../src/data/stages';
+import { stall } from '../src/data/shops';
+import { award, join, levelOf, reward, xpAt } from '../src/data/progress';
 import { SKILLS } from '../src/data/skills';
 import { CHORDS, hz, SONGS } from '../src/audio/songs';
 import { blocked, SALGADOIRO, type MapDef } from '../src/data/village';
 import { FURNAS, MAMOA } from '../src/data/dungeons';
-import { GEAR } from '../src/data/gear';
+import { GEAR, perks } from '../src/data/gear';
 import { choices, dismiss, fielded, members, newWorld, parse, recruit, wear } from '../src/save';
 import { OUTFITS } from '../src/scenes/people';
 import { statsAt } from '../src/combat/unit';
@@ -20,8 +21,13 @@ import * as A from '../src/data/acts';
 import * as L from '../src/data/lands';
 import type { Encounter } from '../src/data/types';
 import { FIGHTS } from '../src/map/fights';
+import { CARREGAL, XIABRE } from '../src/data/wilds';
+import { QUESTS } from '../src/data/quests';
 
-const MAPS: Record<string, MapDef> = { monte: L.MONTE_MAP, ponte: L.PONTE_MAP, fraga: L.FRAGA_MAP, pico: L.PICO_MAP, castro: L.CASTRO_MAP, libredon: L.LIBREDON_MAP, alen: L.ALEN_MAP };
+/** Lo que se gana con los encargos; el del Xiabre da una pieza u otra. */
+const PRIZES = [...QUESTS.map((q) => q.gear), 'cinto', 'cairolobo'];
+
+const MAPS: Record<string, MapDef> = { monte: L.MONTE_MAP, ponte: L.PONTE_MAP, fraga: L.FRAGA_MAP, pico: L.PICO_MAP, castro: L.CASTRO_MAP, alxibe: L.ALXIBE_MAP, libredon: L.LIBREDON_MAP, alen: L.ALEN_MAP };
 
 function until(b: Battle, id: string): BattleEvent[] {
   const all: BattleEvent[] = [];
@@ -52,20 +58,18 @@ describe('experiencia', () => {
     expect(p).toEqual({ eira: 500, sabela: xpAt(4) });
   });
   it('en combate solo se conocen las técnicas del nivel propio', () => {
-    const b = new Battle(CATURO, seeded(1), CATURO.party, { levels: { breixo: 1, eira: 5, cernu: 3 } });
+    const b = new Battle(CATURO, seeded(1), CATURO.party, { levels: { breixo: 1, eira: 6, cernu: 3 } });
     expect(b.party.map((u) => u.skills)).toEqual([['ferro'], ['man', 'gume', 'area'], ['lostrego', 'casca']]);
   });
-  it('la historia lleva a Caturo a nivel 5, o a 4 si se evita todo lo evitable', () => {
-    const p: Record<string, number> = { breixo: 0 };
-    award(p, ['breixo'], 24);
-    join(p, 'cernu');
-    award(p, ['breixo', 'cernu'], 40);
-    const xp = (e: { enemies: string[] }) => e.enemies.reduce((n, id) => n + ENEMIES[id].xp, 0), rest = { ...p };
-    for (const e of [TRASNOS, REVOLTA, SOMBRAS]) award(p, ['breixo', 'cernu'], xp(e));
-    for (const w of [p, rest]) award(w, ['breixo', 'cernu', 'eira'], xp(VIXIAS));
-    for (const e of [LAVADOIRO, RESACA, COLADA]) award(p, ['breixo', 'cernu', 'eira'], xp(e));
-    expect(levels(p)).toEqual({ breixo: 5, cernu: 5, eira: 5 });
-    expect(levels(rest)).toEqual({ breixo: 4, cernu: 4, eira: 4 });
+  it('peleando con quien sale al paso se llega a cada jefe con su nivel, y al final entre el 23 y el 25', () => {
+    const p: Record<string, number> = { breixo: 0 }, win = (e: Encounter) => award(p, ['breixo'], reward(e));
+    const often = (list: { fight: string }[]) => { for (const o of list) win(FIGHTS[o.fight as keyof typeof FIGHTS].encounter); };
+    const boss = (e: Encounter) => { expect(Math.abs(levelOf(p.breixo) - e.level), `${e.id}: nivel ${levelOf(p.breixo)}`).toBeLessThanOrEqual(1); win(e); };
+    win(VOLTA); win(AFOGADOS); win(MANADA); often(MAMOA.prowlers); win(VIXIAS); often(FURNAS.prowlers); win(PIOS); boss(CATURO);
+    often(L.MONTE_RONDA); boss(XABARIN); often(L.PONTE_RONDA); boss(O_QUE_SOSTEN); often(L.FRAGA_RONDA); boss(DECURION);
+    often(L.PICO_RONDA); win(OLLAPARO); boss(SERPE); often(L.ALXIBE_RONDA); often(L.CASTRO_RONDA); boss(LUPA); often(L.ALEN_RONDA); boss(ENTE);
+    expect(levelOf(p.breixo)).toBeGreaterThanOrEqual(23);
+    expect(levelOf(p.breixo)).toBeLessThanOrEqual(25);
   });
 });
 
@@ -149,7 +153,7 @@ describe('Caturo', () => {
   it('jugando bien se gana casi siempre', () => {
     let wins = 0;
     for (let s = 1; s <= 100; s++) {
-      const b = new Battle(CATURO, seeded(s));
+      const b = new Battle(CATURO, seeded(s), CATURO.party, { worn: dressed(STAGES.furna) });
       for (let i = 0; i < 500 && !b.result; i++) { b.advance(); if (b.actor) b.perform(b.actor.enemy ? b.enemyAction() : autoAction(b)); }
       if (b.result === 'victory') wins++;
     }
@@ -218,30 +222,38 @@ describe('mapas de los tres actos', () => {
       expect(new Set(d.grid.map((r) => r.length))).toEqual(new Set([d.w / 16]));
       expect(blocked(d.start.x, d.start.y, [], d)).toBe(false);
     }
-    for (const [d, list] of [[L.MONTE_MAP, L.MONTE_RONDA], [L.PONTE_MAP, L.PONTE_RONDA], [L.FRAGA_MAP, L.FRAGA_RONDA], [L.PICO_MAP, L.PICO_RONDA], [L.CASTRO_MAP, L.CASTRO_RONDA], [L.ALEN_MAP, L.ALEN_RONDA]] as const) {
+    for (const [d, list] of [[L.MONTE_MAP, L.MONTE_RONDA], [L.PONTE_MAP, L.PONTE_RONDA], [L.FRAGA_MAP, L.FRAGA_RONDA], [L.PICO_MAP, L.PICO_RONDA], [L.CASTRO_MAP, L.CASTRO_RONDA], [L.ALXIBE_MAP, L.ALXIBE_RONDA], [L.ALEN_MAP, L.ALEN_RONDA]] as const) {
       for (const o of list) for (const p of [o.from, o.to]) expect(blocked(p.x, p.y, [], d), `${o.fight} ${p.x},${p.y}`).toBe(false);
     }
   });
   it('todo lo que hay que tocar se alcanza, y los cofres también', () => {
-    const open: [MapDef, string[]][] = [[L.MONTE_MAP, []], [L.PONTE_MAP, []], [L.FRAGA_MAP, []], [L.PICO_MAP, ['abalar']], [L.CASTRO_MAP, ['porta']], [L.LIBREDON_MAP, []], [L.ALEN_MAP, ['paso']]];
+    const open: [MapDef, string[]][] = [[L.MONTE_MAP, []], [L.PONTE_MAP, []], [L.FRAGA_MAP, []], [L.PICO_MAP, ['abalar']], [L.CASTRO_MAP, ['porta']], [L.ALXIBE_MAP, []], [L.LIBREDON_MAP, []], [L.ALEN_MAP, ['paso']]];
     for (const [d, gone] of open) {
       const q = reach(d, ...gone);
       for (const l of loot(d, ...d.loot!.map((x) => x.id))) expect(far(q, l), l.id).toBeLessThan(20);
+      if (d.stall) near(q, { x: d.stall.x + 4, y: d.stall.y + 7 });
       for (const p of d.props) if (p.solid && !gone.includes(p.id)) expect(far(q, p), p.id).toBeLessThan(24);
     }
   });
   it('los puntos donde salta la historia están en el camino', () => {
     const m = reach(L.MONTE_MAP);
-    for (const p of [at(468, 406), at(760, 220), at(838, 216)]) near(m, p, 8);
+    for (const p of [at(468, 406), at(888, 330), at(880, 292)]) near(m, p, 8);
     for (const p of L.ESTADEA_LOOP) near(m, p, 8);
     const f = reach(L.FRAGA_MAP);
-    for (const p of [at(560, 256), at(664, 248), at(756, 256)]) near(f, p, 8);
+    for (const p of [at(560, 256), at(664, 248), at(724, 256)]) near(f, p, 8);
     const c = reach(L.PICO_MAP, 'abalar');
     for (const p of [at(672, 378), at(672, 294), at(672, 214)]) near(c, p, 8);
     near(reach(L.CASTRO_MAP, 'porta'), at(432, 168), 8);
     for (const p of [at(448, 136), at(448, 84)]) near(reach(L.ALEN_MAP, 'paso'), p, 8);
     near(reach(L.PONTE_MAP), at(376, 268), 8);
     near(reach(L.LIBREDON_MAP), at(170, 262), 8);
+  });
+  it('no hay atajos: la guarida, el claro del jabalí y la salida del aljibe quedan al final', () => {
+    // Pasos de 4 píxeles hasta un punto.
+    const steps = (d: MapDef, p: { x: number; y: number }, gone: string[] = []) => { const q = reach(d, ...gone); return q.findIndex(([x, y]) => Math.hypot(x - p.x, y - p.y) < 8) / q.length; };
+    expect(steps(L.PICO_MAP, at(672, 378), ['abalar'])).toBeGreaterThan(0.5);
+    expect(steps(L.MONTE_MAP, at(880, 292))).toBeGreaterThan(0.5);
+    expect(steps(L.ALXIBE_MAP, at(336, 80))).toBeGreaterThan(0.5);
   });
   it('la piedra, la puerta y el paso cierran de verdad', () => {
     expect(far(reach(L.PICO_MAP), at(300, 660))).toBeGreaterThan(20);
@@ -251,6 +263,9 @@ describe('mapas de los tres actos', () => {
     for (const id of ['luz1', 'luz2', 'luz3']) expect(far(reach(L.ALEN_MAP), prop(L.ALEN_MAP, id)), id).toBeLessThan(20);
   });
 });
+
+/** El equipo con que se suele llegar a ese nivel. */
+const stage = (level: number): Stage => Object.values(STAGES).filter((s) => s.level <= level).pop()!;
 
 describe('reglas de los jefes nuevos', () => {
   const one = (e: Encounter, id: string) => { const b = new Battle(e, seeded(3)); until(b, id); return b; };
@@ -279,22 +294,14 @@ describe('reglas de los jefes nuevos', () => {
     expect(a.statuses).toHaveLength(0);
   });
   it('jugando bien, sin parar nada, se gana casi siempre', () => {
-    for (const e of LATER) {
+    for (const e of [...LATER, ...SIDE]) {
       let wins = 0;
       for (let s = 1; s <= 30; s++) {
-        const b = new Battle(e, seeded(s));
+        const b = new Battle(e, seeded(s), e.party, { worn: dressed(stage(e.level)) });
         for (let i = 0; i < 700 && !b.result; i++) { b.advance(); if (b.actor) b.perform(b.actor.enemy ? b.enemyAction() : autoAction(b)); }
         if (b.result === 'victory') wins++;
       }
       expect(wins, e.id).toBeGreaterThanOrEqual(23);
-    }
-  });
-  it('la historia da los niveles previstos en cada jefe', () => {
-    const p: Record<string, number> = { breixo: xpAt(5) + 80 };
-    const gain = (e: Encounter) => award(p, ['breixo'], Math.round(e.enemies.reduce((n, id) => n + ENEMIES[id].xp, 0) * (e.power ?? 1)));
-    for (const e of LATER) {
-      if (e.enemies.some((id) => ENEMIES[id].boss)) expect(Math.abs(levelOf(p.breixo) - e.level), `${e.id}: nivel ${levelOf(p.breixo)}`).toBeLessThanOrEqual(1);
-      gain(e);
     }
   });
 });
@@ -305,38 +312,48 @@ describe('grupo', () => {
     for (const id of ['cernu', 'eira']) recruit(w, id);
     w.order = ['eira', 'cernu', 'breixo'];
     w.owned.push('acivro');
+    w.owned.push('dente');
     wear(w, 'cernu', 'arma', 'acivro');
+    wear(w, 'cernu', 'accesorio', 'dente');
     dismiss(w, 'cernu');
     recruit(w, 'artai');
     expect(members(w)).toEqual(['eira', 'breixo', 'artai']);
-    expect(choices(w, 'artai', 'arma')).toContain('acivro');
+    expect(w.owned).toEqual(['dente']);
+    expect(choices(w, 'artai', 'accesorio')).toEqual(['dente']);
   });
 });
 
 describe('equipo', () => {
   it('cada pieza cambia el dibujo y las cuentas, y está en algún sitio', () => {
-    const found = [SALGADOIRO, MAMOA, FURNAS, ...Object.values(MAPS)].flatMap((d) => d.loot!.map((l) => l.gear));
+    const found = [SALGADOIRO, MAMOA, FURNAS, CARREGAL, XIABRE, ...Object.values(MAPS)].flatMap((d) => d.loot!.map((l) => l.gear));
     for (const g of Object.values(GEAR)) {
-      expect(OUTFITS[g.id], g.id).toBeDefined();
-      expect(found.includes(g.id) || ['capelo', 'lino', 'falcata', 'teixo', 'manto'].includes(g.id), g.id).toBe(true);
-      const def = CHARACTERS[g.who[0]];
-      expect(statsAt(def, 5, { [g.slot]: g.id })).not.toEqual(statsAt(def, 5));
+      // Lo de Pincheroto se pinta aparte: no tiene cuerpo de persona.
+      if (g.slot !== 'accesorio' && g.who !== 'pincheroto') expect(OUTFITS[g.id], g.id).toBeDefined();
+      expect(!g.who, g.id).toBe(g.slot === 'accesorio');
+      expect(found.includes(g.id) || PRIZES.includes(g.id) || ['capelo', 'lino', 'falcata', 'teixo', 'purpura'].includes(g.id) || stall('alen').gear.includes(g.id), g.id).toBe(true);
+      const def = CHARACTERS[g.who ?? 'breixo'];
+      if (Object.keys(g.stats).length) expect(statsAt(def, 5, { [g.slot]: g.id })).not.toEqual(statsAt(def, 5));
+      else expect(perks(g), g.id).not.toBe('');
     }
   });
   it('una pieza solo la lleva uno', () => {
     const w = newWorld({ breixo: 0, eira: 0 });
-    w.owned.push('capelo', 'bronce');
-    wear(w, 'breixo', 'roupa', 'capelo');
-    expect(choices(w, 'eira', 'roupa')).toEqual([]);
+    w.owned.push('figa', 'bronce', 'oso');
+    wear(w, 'breixo', 'accesorio', 'figa');
+    expect(choices(w, 'eira', 'accesorio')).toEqual([]);
     expect(choices(w, 'breixo', 'arma')).toEqual(['bronce']);
-    wear(w, 'breixo', 'roupa');
-    expect(choices(w, 'eira', 'roupa')).toEqual(['capelo']);
+    expect(choices(w, 'eira', 'arma')).toEqual(['oso']);
+    wear(w, 'breixo', 'accesorio');
+    expect(choices(w, 'eira', 'accesorio')).toEqual(['figa']);
   });
   it('lee partidas antiguas y rechaza las rotas', () => {
     expect(parse('{"at":"eira","xp":{"breixo":64}}')).toMatchObject({ at: 'mamoa', xp: { breixo: 64 }, items: { pan: 3 } });
     for (const bad of [null, '{', '{"at":"x","xp":{}}', '{"at":"eira"}', '{"at":"eira","xp":{"a":"b"}}']) expect(parse(bad)).toBeNull();
     const w = { ...newWorld(), at: 'furna' as const, flags: ['manada'] };
     expect(parse(JSON.stringify(w))).toEqual(w);
+    // Una partida anterior al reparto de ropa: se queda lo que sigue valiendo.
+    const old = { ...w, owned: ['bronce', 'yanoexiste'], worn: { breixo: { arma: 'bronce' }, eira: { arma: 'bronce', roupa: 'sago' } } };
+    expect(parse(JSON.stringify(old))).toMatchObject({ owned: ['bronce'], worn: { breixo: { arma: 'bronce' }, eira: {} } });
   });
 });
 
@@ -374,7 +391,7 @@ it('los ritmos dejan tiempo para reaccionar y los amagos no se confunden con el 
   }
 });
 it('los rótulos nuevos se pueden tallar', () => {
-  for (const s of [CHAPTER_2.title, 'Victoria', 'Amanece', 'Fin del capítulo', 'La manada pasa', 'Salmuera', 'El agua se cierra', 'Los tres', 'Sal', 'Risas', 'A oscuras', 'Sin nombre', 'La colada', 'Resaca', 'A Mámoa', 'As Furnas', ...[A.MONTE, A.PONTE, A.FRAGA, A.PICO, A.CASTRO, A.ALEN].map((t) => t.title), A.ALEN.deep, ...Object.values(FIGHTS).map((f) => f.title), 'Fin del Acto Primero', 'Fin del Acto Segundo', 'Antes del alba', 'Fin', 'Breixo y Sabela', 'A aldea']) expect(canCarve(s), s).toBe(true);
+  for (const s of [CHAPTER_2.title, 'Victoria', 'Amanece', 'Fin del capítulo', 'La manada pasa', 'Salmuera', 'El agua se cierra', 'Los tres', 'Sal', 'Risas', 'A oscuras', 'Sin nombre', 'La colada', 'Resaca', 'A Mámoa', 'As Furnas', ...[A.MONTE, A.PONTE, A.FRAGA, A.PICO, A.CASTRO, A.ENTERRO, A.ALXIBE, A.ALEN].map((t) => t.title), A.ALEN.deep, A.ALEN.tomb.title, A.ALEN.field.title, 'Esa noche', 'Brétema', ...Object.values(FIGHTS).map((f) => f.title), 'Fin del Acto Primero', 'Fin del Acto Segundo', 'Antes del alba', 'Fin', 'Breixo y Sabela', 'A aldea']) expect(canCarve(s), s).toBe(true);
 });
 it('las canciones tienen drones y paso válidos', () => {
   for (const s of Object.values(SONGS)) {

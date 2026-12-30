@@ -9,8 +9,8 @@ export interface Entry {
   right?: string;
   desc: string;
   disabled?: boolean;
-  /** Unidad señalada mientras la entrada está seleccionada. */
-  points?: string;
+  /** Unidades señaladas mientras la entrada está seleccionada. */
+  points?: string[];
   /** Especial cargado: se pinta distinto. */
   hot?: boolean;
   pick: () => void;
@@ -27,7 +27,7 @@ export class TurnMenu {
     const entries: Entry[] = [
       ...(special ? [{
         label: special.name, desc: special.desc, hot: true,
-        pick: () => special.target === 'enemy' ? this.aim('enemy', (target) => ({ type: 'skill', skill: special.id, target })) : commit({ type: 'skill', skill: special.id }),
+        pick: () => this.aim(special.target, (target) => ({ type: 'skill', skill: special.id, target })),
       }] : []),
       { label: 'Atacar', desc: SKILLS.attack.desc, pick: () => this.aim('enemy', (target) => ({ type: 'skill', skill: 'attack', target })) },
       { label: 'Habilidades', desc: actor.skills.length ? 'Técnicas propias. Gastan MP.' : 'Todavía no conoce ninguna.', disabled: !actor.skills.length, pick: () => this.skills() },
@@ -78,7 +78,7 @@ export class TurnMenu {
       const item = ITEMS[id];
       return {
         label: item.name, right: `×${this.b.items[id]}`, desc: item.desc, disabled: !this.b.targets(item.target).length,
-        pick: () => this.aim(item.target, (target) => ({ type: 'item', item: id, target })),
+        pick: () => this.aim(item.target, (target) => ({ type: 'item', item: id, target: target! })),
       };
     }));
   }
@@ -90,12 +90,17 @@ export class TurnMenu {
     })));
   }
 
-  private aim(kind: TargetKind, make: (id: string) => Action): void {
+  private aim(kind: TargetKind, make: (id?: string) => Action): void {
     const list = this.b.targets(kind);
+    // Los de grupo no se eligen: se marcan todos y se confirma de una vez.
+    if (kind === 'enemies' || kind === 'allies') {
+      const foes = kind === 'enemies';
+      return this.open(foes ? 'Contra todos' : 'Para todos', [{ label: foes ? 'Todos los enemigos' : 'Todo el grupo', desc: foes ? 'Alcanza a todos a la vez.' : 'Llega a todos los que están en el campo.', points: list.map((u) => u.id), pick: () => this.commit(make()) }]);
+    }
     // Con un solo enemigo no hay nada que elegir.
-    if ((kind === 'enemy' || kind === 'enemies') && list.length === 1) return this.commit(make(list[0].id));
+    if (kind === 'enemy' && list.length === 1) return this.commit(make(list[0].id));
     this.open('¿A quién?', list.map((u) => ({
-      label: u.name, right: `${u.hp}/${u.stats.hp}`, points: u.id,
+      label: u.name, right: `${u.hp}/${u.stats.hp}`, points: [u.id],
       desc: this.b.reserve.includes(u) ? 'Está en la reserva.' : 'Elige objetivo.',
       pick: () => this.commit(make(u.id)),
     })));

@@ -140,6 +140,9 @@ export const SOUNDS = {
   charco: (k: Kit) => k.noise({ f: 900, to: 2400, q: 1.6, dur: 0.12, vol: 0.2, attack: 0.02 }).noise({ f: 380, dur: 0.05, vol: 0.2 }),
   // Combate a la vista: cuerna y dos golpes de bombo
   encontro: (k: Kit) => { k.corna(146.8, 0.34, 0.11); new Kit(k.ctx, k.out, k.t + 0.3).corna(220, 0.6, 0.12); return k.tone({ f: 105, to: 44, dur: 0.3, vol: 0.55, type: 'sine' }).tone({ f: 105, to: 44, dur: 0.4, vol: 0.6, at: 0.3, type: 'sine' }).noise({ f: 6000, q: 0.8, dur: 0.5, vol: 0.12, at: 0.3 }); },
+  coin: (k: Kit) => k.tone({ f: 2100, dur: 0.12, vol: 0.12 }).tone({ f: 2800, dur: 0.25, vol: 0.1, at: 0.06 }).tone({ f: 3530, dur: 0.2, vol: 0.05, at: 0.1 }),
+  // El chifre del afiador: una escala que sube, baja y se queda arriba
+  chifre: (k: Kit) => { [587, 659, 784, 880, 1047, 1175, 1047, 880, 784, 659, 587, 784, 1175].forEach((f, i) => new Kit(k.ctx, k.out, k.t + i * 0.07 + (i > 10 ? (i - 10) * 0.05 : 0)).frauta(f, i > 11 ? 0.8 : 0.07, 0.09)); return k; },
   abrir: (k: Kit) => k.noise({ f: 700, to: 1500, q: 5, dur: 0.16, vol: 0.35, attack: 0.05 }).tone({ f: 130, to: 90, dur: 0.12, vol: 0.3, at: 0.14, type: 'sine' }),
   // Defensa
   cue: (k: Kit) => k.noise({ f: 260, to: 1500, q: 2.5, dur: CUE, vol: 1.5, attack: CUE * 0.8 }),

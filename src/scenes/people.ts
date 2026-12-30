@@ -50,7 +50,13 @@ interface Look {
   /** Color del iris, si tiene ojos de persona. */
   iris?: string;
   cap?: Ramp;
+  hat?: Hat;
+  /** Color del pano de la cabeza. */
+  cloth?: Ramp;
 }
+interface Hat { kind: 'helm' | 'horns' | 'wreath' | 'candles' | 'hood' | 'wide' | 'point'; ramp?: Ramp; trim?: Ramp; plume?: boolean }
+/** Los que tapan el pelo de arriba. */
+const COVERS: Hat['kind'][] = ['helm', 'hood', 'wide', 'point'];
 
 const BLOND: Ramp = ['#58310f', '#9a6420', '#dfa945', '#ffe9a0'];
 const LOOKS: Record<string, Look> = {
@@ -79,36 +85,71 @@ const LOOKS: Record<string, Look> = {
   sagitario: { style: 'helm', hair: H.steel, top: H.leather, legs: H.crimson, trim: H.crimson, weapon: 'bow' },
   decurion: { plate: H.steel, style: 'helm', crest: H.white, hair: H.gold, top: H.steel, legs: H.crimson, trim: H.gold, cape: H.crimson, weapon: 'sword' },
   esquecido: { style: 'bald', hair: [R.seal[0], R.seal[0], R.seal[1], R.seal[2]], top: ['#0b0f14', INK, R.seal[0], R.seal[1]], legs: ['#0b0f14', INK, R.seal[0], R.seal[1]], trim: R.seal, robe: true, skin: [INK, R.seal[0], R.seal[1], R.seal[2]], eyes: R.seal[4] },
+  afiador: { iris: H.gold[1], style: 'crop', hair: H.brown, beard: true, top: H.gold, legs: H.crimson, trim: H.crimson, cape: H.crimson, hat: { kind: 'wide', ramp: H.crimson, trim: H.gold, plume: true } },
+  fundeiro: { style: 'crop', hair: H.brown, top: H.leather, legs: H.leather, trim: H.crimson, weapon: 'hook', hat: { kind: 'hood', ramp: H.leather, trim: H.crimson } },
+  chuchona: { style: 'loose', hair: ['#1a0d14', '#3b1a2b', '#6b2f49', '#a65a72'], top: ['#120b12', '#2a1622', '#4a2438', '#7d4258'], legs: ['#120b12', '#2a1622', '#4a2438', '#7d4258'], trim: H.crimson, robe: true, weapon: 'daggers', skin: [R.slate[3], R.slate[4], R.slate[5], R.cloth[3]], eyes: R.red[3], hat: { kind: 'hood', ramp: ['#120b12', '#2a1622', '#4a2438', '#7d4258'], trim: H.crimson } },
+  nubeiro: { iris: H.indigo[3], style: 'crop', beard: true, hair: H.white, top: H.slate, legs: H.slate, trim: H.gold, robe: true, cape: H.slate, weapon: 'staff', hat: { kind: 'wide', ramp: H.slate, trim: H.gold } },
+  sedento: { style: 'bald', hair: H.cream, top: ['#2a2018', '#584732', '#8b7450', '#c2aa7c'], legs: ['#2a2018', '#584732', '#8b7450', '#c2aa7c'], trim: R.seal, robe: true, skin: ['#4b3a2c', '#8a7258', '#b9a183', '#e0d0b4'], eyes: R.seal[4] },
+  ambata: { style: 'loose', hair: H.white, top: H.indigo, legs: H.indigo, trim: R.seal, robe: true, skin: [R.flesh[1], R.flesh[2], R.flesh[3], R.flesh[4]] },
+  cativo: { style: 'crop', hair: [R.slate[3], R.slate[4], R.slate[5], R.slate[6]], top: H.cream, legs: H.cream, trim: R.seal, child: true, skin: [R.slate[4], R.slate[5], R.slate[6], R.cloth[4]], eyes: R.seal[2] },
+  eburia: { iris: H.leather[2], style: 'plait', hair: H.copper, top: H.crimson, legs: H.leather, trim: H.gold, child: true },
+  ferreiro: { style: 'bald', hair: H.raven, beard: true, top: H.skin, legs: H.leather, trim: H.gold, bare: true, apron: H.leather },
+  panadeira: { iris: H.leather[2], style: 'scarf', hair: H.brown, top: H.leaf, legs: H.leaf, trim: H.gold, robe: true, apron: H.white },
+  nai: { iris: H.leaf[2], style: 'crop', bun: true, hair: H.copper, top: H.indigo, legs: H.indigo, trim: H.crimson, robe: true, apron: H.cream },
+  adega: { style: 'scarf', hair: R.moss.slice(0, 4), top: H.slate, legs: H.slate, trim: H.mossy, robe: true, skin: [R.flesh[0], R.flesh[1], R.flesh[2], R.flesh[3]] },
+  amaro: { style: 'long', hair: R.moss.slice(0, 4), beard: true, top: H.slate, legs: H.slate, trim: H.gold, robe: true, cape: H.mossy, weapon: 'staff', skin: [R.flesh[0], R.flesh[1], R.flesh[2], R.flesh[3]], eyes: R.seal[4], hat: { kind: 'horns', ramp: H.cream, trim: H.gold } },
+  minia: { iris: H.leather[2], style: 'scarf', hair: H.raven, top: H.leather, legs: H.leather, trim: H.cream, robe: true, cloth: H.leaf },
+  roi: { iris: H.gold[1], style: 'messy', hair: H.boar, top: H.cream, legs: H.leather, trim: H.leather },
+  paio: { iris: H.slate[2], style: 'bald', hair: H.white, top: H.boar, legs: H.boar, trim: H.cream, robe: true },
   atanasio: { style: 'crop', hair: H.brown, top: H.leather, legs: H.leather, trim: H.cream, robe: true },
 };
 
 /** Lo que cambia cada pieza de equipo en el dibujo. */
 export const OUTFITS: Record<string, Partial<Look>> = {
   bronce: { blade: H.gold },
-  acivro: { blade: H.mossy },
-  oso: { blade: H.cream },
-  acibeche: { blade: H.raven },
-  sago: { cape: H.indigo, trim: H.indigo },
-  coroza: { cape: H.sap, top: H.sap, trim: H.root },
-  capelo: { style: 'helm', hair: H.gold, crest: H.crimson },
-  lino: { top: H.white, legs: H.white, trim: H.gold },
-  ferrada: { blade: H.steel },
-  pelello: { cape: H.boar, top: H.boar },
-  buxo: { blade: H.crimson },
-  hedra: { cape: H.leaf },
-  lua: { blade: H.white },
-  cairo: { blade: H.sap },
-  loriga: { plate: H.steel, top: H.crimson, trim: H.crimson, legs: H.crimson },
   falcata: { blade: H.copper },
+  novena: { blade: R.water.slice(2, 6) },
+  sago: { cape: H.indigo, trim: H.indigo },
+  loriga: { plate: H.steel, top: H.crimson, legs: H.crimson },
+  manto: { cape: H.slate, top: H.slate, legs: H.boar, trim: H.cream },
+  capelo: { hat: { kind: 'helm', ramp: H.gold, trim: H.crimson } },
+  cascoferro: { hat: { kind: 'horns', ramp: H.steel, trim: H.cream } },
+  acivro: { blade: H.mossy },
+  liquen: { top: H.mossy, legs: H.mossy, trim: H.cream },
+  coroacarballo: { hat: { kind: 'wreath', ramp: H.mossy, trim: H.gold } },
+  acibeche: { blade: H.raven },
+  lua: { blade: H.white },
+  alba: { blade: H.crimson },
+  lino: { top: H.white, legs: H.white, trim: H.gold, apron: H.cream },
+  purpura: { top: H.crimson, legs: H.crimson, trim: H.gold, cape: H.crimson },
+  panotinto: { cloth: H.crimson },
+  coroaflores: { hat: { kind: 'wreath', ramp: H.leaf, trim: H.crimson } },
+  ferrada: { blade: H.steel },
+  xugo: { blade: H.copper },
+  menhir: { blade: H.slate },
+  pelello: { cape: H.boar },
+  coiraza: { plate: H.mossy, cape: H.leaf },
+  cornos: { hat: { kind: 'horns', trim: H.cream } },
+  onceveas: { hat: { kind: 'candles', ramp: H.cream, trim: H.gold } },
+  oso: { blade: H.cream },
+  cairo: { blade: H.sap },
+  vento: { blade: R.water.slice(2, 6) },
+  coroza: { cape: H.sap, top: H.sap, trim: H.root },
+  noite: { top: H.raven, legs: H.raven, trim: H.crimson, cape: H.raven },
+  carapucha: { hat: { kind: 'hood', ramp: H.leaf, trim: H.gold } },
+  plumas: { hat: { kind: 'wide', ramp: H.crimson, trim: H.white, plume: true } },
   teixo: { blade: H.leaf },
-  manto: { cape: H.crimson, trim: H.gold },
+  raiobaston: { blade: H.steel },
+  aprendiz: { top: H.indigo, legs: H.indigo, trim: H.gold, robe: true },
+  treboa: { top: H.slate, legs: H.slate, trim: H.steel, cape: H.raven },
+  pico: { hat: { kind: 'point', ramp: H.indigo, trim: H.gold } },
 };
 let worn: Record<string, Outfit> = {};
 /** Viste a los personajes. Las hojas que se dibujen después salen con esta ropa. */
 export function dress(w: Record<string, Outfit>): void { worn = w; }
 /** Distingue una hoja de otra según lo que lleva puesto. */
-export const outfitKey = (id: string): string => `${id}|${worn[id]?.arma ?? ''}|${worn[id]?.roupa ?? ''}`;
-const lookOf = (id: string): Look => Object.assign({}, LOOKS[id], OUTFITS[worn[id]?.arma ?? ''], OUTFITS[worn[id]?.roupa ?? '']);
+export const outfitKey = (id: string): string => `${id}|${worn[id]?.arma ?? ''}|${worn[id]?.roupa ?? ''}|${worn[id]?.sombreiro ?? ''}`;
+const lookOf = (id: string): Look => Object.assign({}, LOOKS[id], OUTFITS[worn[id]?.arma ?? ''], OUTFITS[worn[id]?.roupa ?? ''], OUTFITS[worn[id]?.sombreiro ?? '']);
 
 /** Poses en píxeles de figura, con el origen entre los pies. Mira a la izquierda: `front` es el lado que avanza. */
 interface Rig {
@@ -123,6 +164,8 @@ interface Rig {
   sway: number;
   /** De perfil, andando: hombros uno tras otro y no en tres cuartos. */
   profile?: boolean;
+  /** Andando: los brazos van estirados. De frente, de -1 a 1, cuál va delante. */
+  swing?: number;
   shut?: boolean;
 }
 const POSES: Record<PoseId, Rig> = {
@@ -142,13 +185,17 @@ const stride = (view: View, frame: number): Rig => {
   const foot = (q: number): Pt => { const p = ((q % 1) + 1) % 1; return p < 0.5 ? [-7 + p * 28, 0] : [7 - (p - 0.5) * 28, -3.6 * Math.sin((p - 0.5) * 2 * Math.PI)]; };
   if (view === 'left') {
     if (still) return { hip: [0, -20], chest: [0, -32], head: [-1, -45], footF: [-2, 0], footB: [3, 0], handF: [-1, -20], handB: [3, -20.5], sway: 0, profile: true };
-    const f = foot(ph), b = foot(ph + 0.5), y = Math.abs(f[0]) > 5 ? 1 : Math.abs(f[0]) < 2 ? -0.6 : 0, hand = (x: number): Pt => [-0.5 - x * 0.95, -20.4 + y - Math.abs(x) * 0.3];
-    return { hip: [0, -20 + y], chest: [-0.6, -32 + y], head: [-1.6, -45 + y], footF: f, footB: b, handF: hand(f[0]), handB: hand(b[0]), sway: 2 + y * 0.6, profile: true };
+    const f = foot(ph), b = foot(ph + 0.5), y = Math.abs(f[0]) > 5 ? 1 : Math.abs(f[0]) < 2 ? -0.6 : 0;
+    // El brazo entero es un péndulo que cuelga del hombro, al revés que el pie de su lado.
+    const hand = (x: number): Pt => { const a = (x / 7) * 0.62; return [0.4 - Math.sin(a) * 13.4, -34.2 + y + Math.cos(a) * 13.4]; };
+    return { hip: [0, -20 + y], chest: [-0.6, -32 + y], head: [-1.6, -45 + y], footF: f, footB: b, handF: hand(f[0]), handB: hand(b[0]), sway: 2 + y * 0.6, profile: true, swing: 0 };
   }
   if (still) return { hip: [0, -20], chest: [0, -32], head: [0, -45], footF: [-4, 0], footB: [4, 0], handF: [-9.6, -20.5], handB: [9.6, -20.5], sway: 0 };
   // De frente los pies apenas se separan: se nota en lo que se levantan y en el braceo.
   const s = Math.sin(ph * 2 * Math.PI), up = (v: number) => -3.4 * Math.max(0, v), y = Math.abs(s) > 0.8 ? -0.8 : 0;
-  return { hip: [0, -20 + y], chest: [0, -32 + y], head: [0, -45 + y], footF: [-4, up(s)], footB: [4, up(-s)], handF: [-9.6 + Math.max(0, -s) * 1.6, -20.5 + y - Math.max(0, -s) * 2.4], handB: [9.6 - Math.max(0, s) * 1.6, -20.5 + y - Math.max(0, s) * 2.4], sway: s };
+  // El que viene hacia quien mira baja y se cierra; el que se aleja, sube.
+  const arm = (k: number): Pt => { const near = s * k * (view === 'up' ? 1 : -1) * -1; return [k * (9.6 - Math.max(0, near) * 2.2 - Math.max(0, -near) * 0.8), -20.5 + y + near * 2.6]; };
+  return { hip: [0, -20 + y], chest: [0, -32 + y], head: [0, -45 + y], footF: [-4, up(s)], footB: [4, up(-s)], handF: arm(-1), handB: arm(1), sway: s, swing: s };
 };
 
 const add = (a: Pt, x: number, y: number): Pt => [a[0] + x, a[1] + y];
@@ -158,8 +205,8 @@ function joint(a: Pt, b: Pt, len: number, side: number): Pt {
   return [(a[0] + b[0]) / 2 + (dy / d) * k, (a[1] + b[1]) / 2 - (dx / d) * k];
 }
 
-/** La cabeza es pequeña: unas tres veces cabe en el cuerpo. Los peinados se miden a tamaño entero y se reducen aquí. */
-const HEAD = 0.82;
+/** Algo cabezones: dos cabezas y media de alto. Peinado, cara y cuerpo se miden sueltos y se ajustan aquí. */
+const HEAD = 0.98, FACE = 1.2, BODY = 0.88;
 const on = (o: Pt, x: number, y: number): Pt => [o[0] + x * HEAD, o[1] + y * HEAD];
 
 /**
@@ -167,23 +214,24 @@ const on = (o: Pt, x: number, y: number): Pt => [o[0] + x * HEAD, o[1] + y * HEA
  * El del lado lejano es apenas una raya en el borde de la cara. Ni nariz ni boca: a este tamaño solo ensucian.
  */
 const EYES = {
-  near: ['.KKKK', 'KKDGK', '.KIW.', '.KJW.'], far: ['K', 'K', 'K'],
-  one: ['.KKK', 'KPPK', 'WGIK', 'WIJ.'], two: ['KKK.', 'KPPK', 'KIGW', '.JIW'],
+  near: ['.KKKKK', 'KKPPWK', '.PGPW.', '.PIIW.', '.IJJW.', '..JJ..'], far: ['K', 'P', 'P', 'I'],
+  // De frente, entre ojo y ojo cabe otro ojo, y la pupila va centrada.
+  one: ['KKKK', 'KPPW', 'WGPW', 'WIIW', 'WJJW', '.JJ.'], two: ['KKKK', 'WPPK', 'WGPW', 'WIIW', 'WJJW', '.JJ.'],
 };
-const LID = ['....', '....', 'KKKK', '....'];
+const LID = ['.....', '.....', '.....', 'KKKKK', '.....'];
 
 function face(s: Sculpt, l: Look, view: View, o: Pt, shut = false): void {
   const skin = l.skin ?? H.skin, q = rich(skin), I = l.eyes ?? l.iris ?? H.leather[2];
   const c = l.eyes ? { K: q[1], P: I, D: I, G: I, I, W: I, J: I } : { K: '#120c14', P: mix(LINE, I, 0.25), D: mix(LINE, I, 0.55), G: '#a9a3b8', I, W: '#ffffff', J: mix(I, '#8fe0ff', 0.4) };
-  const at = (pts: Pt[]) => pts.map(([x, y]) => add(o, x, y));
+  const at = (pts: Pt[]) => pts.map(([x, y]) => add(o, x * FACE, y * FACE));
   if (view === 'left') {
     s.blob(at([[-6.4, -6], [-6.8, -1], [-6.6, 2.4], [-5.6, 4.6], [-3.8, 6.4], [-1.6, 6.6], [1.4, 5], [4, 2.4], [5.4, -1], [5, -6]]), skin, { bias: 0.42, round: 2 }).end(q[1]);
-    s.stamp(shut ? LID : EYES.near, o[0] - 3, o[1] - 1, c);
-    if (!shut) s.stamp(EYES.far, o[0] - 7, o[1], c);
+    s.stamp(shut ? LID : EYES.near, o[0] - 4, o[1] - 1, c);
+    if (!shut) s.stamp(EYES.far, o[0] - 8, o[1], c);
     if (l.style === 'bald') s.dot(q[2], o[0] - 3, o[1] - 3, 4, 1).dot(q[2], o[0] - 6, o[1] - 3, 2, 1);
   } else {
     s.blob(at([[-6.4, -6], [-6.8, 0], [-6, 3], [-3.8, 5.6], [-1.2, 7], [1.2, 7], [3.8, 5.6], [6, 3], [6.8, 0], [6.4, -6]]), skin, { bias: 0.42, round: 2 }).end(q[1]);
-    s.stamp(shut ? LID : EYES.one, o[0] - 5, o[1] - 1, c).stamp(shut ? LID : EYES.two, o[0] + 1, o[1] - 1, c);
+    s.stamp(shut ? LID : EYES.one, o[0] - 6, o[1] - 1, c).stamp(shut ? LID : EYES.two, o[0] + 2, o[1] - 1, c);
     if (l.style === 'bald') s.dot(q[2], o[0] - 6, o[1] - 3, 3, 1).dot(q[2], o[0] + 3, o[1] - 3, 3, 1);
   }
   s.end(null);
@@ -284,6 +332,60 @@ function plait(s: Sculpt, l: Look, from: Pt, n: number, w: number, lean: number)
   s.lock([x, y], [x + lean, y + 2.4], [x + lean * 1.6, y + 5], w * 0.9, l.hair).end(l.hair).limb([[x - w * 0.4, y - 0.6], [x + w * 0.4, y - 0.6]], [1.1, 1.1], l.trim, 0.2).end(l.trim);
 }
 
+function helmet(s: Sculpt, M: Ramp, rim: Ramp, view: View, o: Pt): void {
+  const at = (pts: Pt[]) => pts.map(([x, y]) => on(o, x, y)), side = view === 'left';
+  s.blob(at(view === 'up' ? [[-10.5, 4], [-11, -6], [-7, -12], [0, -14.5], [7, -12], [11, -6], [10.5, 4], [0, 6]] : side ? [[-10.5, -3], [-9.5, -9], [-4, -13.5], [3, -14], [9.5, -10.5], [12, -3], [12, 5], [6, 4], [5, -3]] : [[-11, -3], [-10, -9], [-5, -13.5], [0, -14.5], [5, -13.5], [10, -9], [11, -3], [0, -4]]), M, { relief: (_, y) => (Math.abs(y - o[1] + 5) < 1 ? -0.4 : 0) }).end(M, 2);
+  // Visera, carrilleras y cubrenuca.
+  if (view !== 'up') s.limb([on(o, side ? -11 : -11, -4), on(o, side ? 4 : 11, side ? -4.5 : -4)], [1.7, 1.7], rim, 0.2).end(M, 1);
+  if (side) s.blob(at([[3, -3], [6, -3], [6, 5], [1, 9], [0, 6], [3, 2]]), M, { round: 2 }).end(M, 1).limb([on(o, 6, 6), on(o, 14, 7)], [2, 1.4], M).end(M);
+  else if (view === 'down') for (const k of [-1, 1]) s.blob(at([[k * 7, -3], [k * 10, -3], [k * 9.5, 5], [k * 5, 9], [k * 6, 3]]), M, { round: 2 }).end(M);
+  else s.limb([on(o, -11, 6), on(o, 11, 6)], [2, 2], M).end(M);
+}
+function crest(s: Sculpt, C: Ramp, view: View, o: Pt, sway: number): void {
+  if (view === 'left') {
+    for (let i = 0; i < 9; i++) { const a = -2.5 + i * 0.29, x = Math.cos(a), y = Math.sin(a); s.limb([on(o, 1 + x * 11, -2 + y * 12), on(o, 2 + x * 16 + sway * 0.2, -3 + y * 17.5)], [2, 1.7], C, i % 2 ? 0.1 : -0.08); }
+    s.end(C);
+  } else s.limb([on(o, 0, -19), on(o, 0, view === 'up' ? 3 : -11)], [2.6, 2.2], C).end(C);
+}
+/** Lo que se lleva en la cabeza, por encima del pelo. */
+function hat(s: Sculpt, l: Look, view: View, o: Pt, sway: number): void {
+  const w = l.hat!, C = w.ramp ?? H.leather, T = w.trim ?? H.gold, side = view === 'left', at = (pts: Pt[]) => pts.map(([x, y]) => on(o, x, y));
+  if (w.kind === 'helm') { helmet(s, C, C, view, o); crest(s, T, view, o, sway); }
+  if (w.kind === 'horns') {
+    if (w.ramp) helmet(s, C, C, view, o);
+    for (const k of side ? [1, 0.35] : [-1, 1]) {
+      const x = side ? (k === 1 ? 5 : -4) : k * 8;
+      s.lock(on(o, x, -10), on(o, x + (side ? 5 * k : k * 9), -13), on(o, x + (side ? 2 : k * 7), -23), 6, T, 0.1).end(T);
+    }
+  }
+  if (w.kind === 'wreath') {
+    const n = 9;
+    for (let i = 0; i < n; i++) {
+      const k = i / (n - 1), x = -10.4 + k * 20.8, y = (side ? -6 + k * 1.6 : -5.4) - Math.sin(k * Math.PI) * 2.6;
+      s.lock(on(o, x, y + 1), on(o, x + 1, y - 2), on(o, x + (i % 2 ? 3 : -2), y - 4.6), 4.4, C, i % 2 ? 0.16 : -0.04).end(C);
+      if (i % 2) s.limb([on(o, x, y)], [1.5], T, 0.25).end(T);
+    }
+  }
+  if (w.kind === 'candles') for (let i = 0; i < 5; i++) {
+    const x = -8 + i * 4, y = -11 - Math.sin((i / 4) * Math.PI) * 3;
+    s.limb([on(o, x, y), on(o, x, y - 5)], [1.4, 1.3], C, 0.2).end(C).limb([on(o, x, y - 7.5)], [1.3], R.fire.slice(1, 5), 0.5).end(R.fire[1]);
+  }
+  if (w.kind === 'hood') {
+    s.blob(at(view === 'up' ? [[-11.6, 5], [-12, -6], [-7, -13.6], [1, -17], [8, -13.6], [12, -6], [11.6, 5], [0, 8]] : side ? [[-9.8, -5], [-8, -12], [-1, -16], [8, -15.6], [15, -9], [13, 0], [11.6, 8], [6, 9], [5.6, 1], [4, -5], [-2, -8]] : [[-11, 7], [-12, -4], [-8, -13], [0, -17], [8, -13], [12, -4], [11, 7], [8.6, 5], [8.4, -3], [4, -8], [-4, -8], [-8.4, -3], [-8.6, 5]]), C, { relief: (x, y) => (Math.sin((x - o[0]) * 0.5 + (y - o[1]) * 0.7) > 0.8 ? -0.2 : 0), hem: { ramp: T, n: 1 } }).end(C, 2);
+  }
+  if (w.kind === 'wide') {
+    s.blob(at([[-9, -6], [-8, -13], [-3, -16.6], [4, -16.6], [9, -13], [10, -6], [0, -4]]), C, { bias: 0.02 }).end(C, 1);
+    s.limb([on(o, -8.6, -8), on(o, 0, -6.6), on(o, 9.4, -8)], [1.6, 1.7, 1.6], T, 0.1).end(T);
+    s.blob(at([[-17, -5], [-9, -8], [0, -6.4], [10, -8], [18, -6], [12, -3], [0, -2.6], [-11, -2.6]]), C, { round: 2, bias: 0.06 }).end(C, 2);
+    if (w.plume) s.lock(on(o, 7, -9), on(o, 12, -24), on(o, 21 + sway * 0.4, -19), 6, T, 0.15).end(T);
+  }
+  if (w.kind === 'point') {
+    s.blob(at([[-9, -7], [-6, -14], [1, -22], [9, -28], [17, -27], [12, -23], [11, -14], [10, -7], [0, -5]]), C, { relief: (x, y) => (Math.sin((y - o[1]) * 0.9 + (x - o[0]) * 0.3) > 0.8 ? -0.25 : 0) }).end(C, 1);
+    s.limb([on(o, -8.6, -9), on(o, 0, -7.4), on(o, 9.6, -9)], [1.7, 1.8, 1.7], T, 0.1).end(T);
+    s.blob(at([[-18, -4.6], [-9, -8.4], [0, -6.6], [10, -8.4], [18, -5.4], [12, -2.6], [0, -2], [-11, -2]]), C, { round: 2, bias: 0.06 }).end(C, 2);
+  }
+}
+
 const isCut = (st: Style): st is keyof typeof CUT => st in CUT;
 function hairBack(s: Sculpt, l: Look, view: View, o: Pt, sway: number): void {
   if (l.style === 'messy') locks(s, l, o, WILD[view].back ?? [], sway, 1, -0.2);
@@ -294,25 +396,19 @@ function hairBack(s: Sculpt, l: Look, view: View, o: Pt, sway: number): void {
   if (l.style === 'plait' && view === 'left') plait(s, l, on(o, 10, 1), 6, 3.4, 0.5 + sway * 0.5);
 }
 function hairFront(s: Sculpt, l: Look, view: View, o: Pt, sway: number): void {
-  const at = (pts: Pt[]) => pts.map(([x, y]) => on(o, x, y)), side = view === 'left', skin = l.skin ?? H.skin;
+  const at = (pts: Pt[]) => pts.map(([x, y]) => on(o, x, y)), side = view === 'left', skin = l.skin ?? H.skin, hidden = !!l.hat && COVERS.includes(l.hat.kind);
   if (l.style === 'bald') {
     s.blob(at(view === 'up' ? CAP.up : [[-9, -3], [-9, -8], [-4, -12.5], [3, -13], [8, -10], [10, -4], [9, 1], [4, -2], [-3, -4]]), skin, { bias: 0.34 }).end(null);
     locks(s, l, o, side ? [[9, -4, 13, 1, 9, 9, 6], [6, 0, 10, 5, 6, 10, 6], [4, -3, 7, 1, 5, 6, 5]] : both([[-9, -4, -12, 1, -8, 8, 5], ...(view === 'up' ? [[-5, 1, -8, 6, -5, 11, 7], [-2, 2, -2, 7, -1, 12, 7]] as Lock[] : [])]), 0, 1);
   } else if (l.style === 'helm') {
-    const M = l.hair;
-    s.blob(at(view === 'up' ? [[-10.5, 4], [-11, -6], [-7, -12], [0, -14.5], [7, -12], [11, -6], [10.5, 4], [0, 6]] : side ? [[-10.5, -3], [-9.5, -9], [-4, -13.5], [3, -14], [9.5, -10.5], [12, -3], [12, 5], [6, 4], [5, -3]] : [[-11, -3], [-10, -9], [-5, -13.5], [0, -14.5], [5, -13.5], [10, -9], [11, -3], [0, -4]]), M, { relief: (_, y) => (Math.abs(y - o[1] + 5) < 1 ? -0.4 : 0) }).end(M, 2);
-    // Visera, carrilleras y cubrenuca.
-    if (view !== 'up') s.limb([on(o, side ? -11 : -11, -4), on(o, side ? 4 : 11, side ? -4.5 : -4)], [1.7, 1.7], l.crest ? H.gold : M, 0.2).end(M, 1);
-    if (side) s.blob(at([[3, -3], [6, -3], [6, 5], [1, 9], [0, 6], [3, 2]]), M, { round: 2 }).end(M, 1).limb([on(o, 6, 6), on(o, 14, 7)], [2, 1.4], M).end(M);
-    else if (view === 'down') for (const k of [-1, 1]) s.blob(at([[k * 7, -3], [k * 10, -3], [k * 9.5, 5], [k * 5, 9], [k * 6, 3]]), M, { round: 2 }).end(M);
-    else s.limb([on(o, -11, 6), on(o, 11, 6)], [2, 2], M).end(M);
+    helmet(s, l.hair, l.crest ? H.gold : l.hair, view, o);
   } else if (l.style === 'messy') {
     s.blob(at(CAP[view]), l.hair, { relief: strands(o, view), round: 6 }).end(l.hair, 2);
     locks(s, l, o, WILD[view].front, sway * 0.4, view === 'up' ? 0 : 1, 0.08);
   } else if (isCut(l.style)) {
     const cut = CUT[l.style][view];
     masses(s, l, view, o, cut.front ?? [], view === 'up' ? sway : 0, 2, 0.04);
-    if (l.style === 'band') {
+    if (l.style === 'band' && !hidden) {
       // Cinta de cuero teñido ceñida a la frente.
       const y = view === 'up' ? -3 : -6;
       s.limb(side ? [on(o, -9.6, -5.6), on(o, 1, -7.4), on(o, 11, -4.4)] : [on(o, -10.6, y + 1), on(o, 0, y - 1), on(o, 10.6, y + 1)], [1.5, 1.6, 1.5], l.trim, 0.05).end(l.trim, 1);
@@ -324,15 +420,15 @@ function hairFront(s: Sculpt, l: Look, view: View, o: Pt, sway: number): void {
       for (let i = 0; i < n; i++) { const k = i / (n - 1), x = side ? -6 + k * 15 : -9 + k * 18, y = -12 - Math.sin(k * Math.PI) * 3.4; s.limb([on(o, x - 0.8, y + 1), on(o, x + 1, y - 1)], [2.3, 2.1], l.hair, i % 2 ? 0.16 : -0.04).end(l.hair); }
       if (view !== 'up') s.limb(side ? [on(o, -9.4, -7), on(o, 0, -9.4), on(o, 10, -8)] : [on(o, -10, -7.4), on(o, 0, -9.6), on(o, 10, -7.4)], [1.1, 1.2, 1.1], l.trim, 0.2).end(l.trim, 1).limb([on(o, side ? -5 : 0, side ? -8.8 : -9.8)], [1.9], H.crimson, 0.3).end(l.trim);
     }
-    locks(s, l, o, cut.tips ?? [], sway * 0.5, view === 'up' ? 0 : 1, 0.08, true);
+    if (!hidden) locks(s, l, o, cut.tips ?? [], sway * 0.5, view === 'up' ? 0 : 1, 0.08, true);
     if (l.style === 'plait') {
       if (view === 'up') plait(s, l, on(o, 0, 3), 7, 3.8, sway * 0.12);
       if (view === 'down') plait(s, l, on(o, 9, 4), 6, 3, -0.2 + sway * 0.1);
       if (side) s.limb([on(o, 9.6, -2), on(o, 11, 1)], [2, 1.7], l.trim, 0.1).end(l.trim);
     }
-    if (l.style === 'scarf') {
+    if (l.style === 'scarf' && !l.hat) {
       // Pano de liño atado en la nuca.
-      const C = H.cream, fold = (x: number, y: number) => (Math.sin((x - o[0]) * 0.8 + (y - o[1]) * 0.55) > 0.72 ? -0.26 : 0.04);
+      const C = l.cloth ?? H.cream, fold = (x: number, y: number) => (Math.sin((x - o[0]) * 0.8 + (y - o[1]) * 0.55) > 0.72 ? -0.26 : 0.04);
       const cloth: Pt[] = side ? [[-7.4, -9.4], [-4.6, -13.6], [2, -15.2], [9, -12.8], [12.6, -6], [12.4, 0], [9, 2.4], [6, -1.4], [2, -6.6], [-3, -9.2]] : view === 'up' ? [[-11, 0], [-11.2, -6], [-7, -12.6], [0, -15.2], [7, -12.6], [11.2, -6], [11, 0], [5, 4], [0, 7], [-5, 4]] : [[-10.8, -1], [-11.2, -6.4], [-7, -12.8], [0, -15.2], [7, -12.8], [11.2, -6.4], [10.8, -1], [8, -5.4], [4, -9], [0, -10.4], [-4, -9], [-8, -5.4]];
       if (side) for (const [x, y] of [[16, 6], [12, 9]]) s.lock(on(o, 10, 0), on(o, 14, 1), on(o, x + sway * 0.4, y), 4.4, C).end(C);
       s.blob(at(cloth), C, { relief: fold, round: 5, bias: 0.06, hem: { ramp: l.trim, n: 1 } }).end(C, 1);
@@ -348,19 +444,14 @@ function hairFront(s: Sculpt, l: Look, view: View, o: Pt, sway: number): void {
     if (view === 'left') locks(s, l, o, [[2, 4, 3, 9, -1, 11 + long * 0.5, 6], [-7, 6, -9, 9, -7, 11 + long * 0.6, 5], [-4, 7, -4, 10, -4, 12 + long, 7], [-3, 5, -7, 5, -9, 8, 3], [-3, 5, 1, 5, 2, 8, 3]], 0, 1);
     if (view === 'down') locks(s, l, o, [...both([[-6, 4, -8, 9, -4, 11 + long * 0.5, 6]]), [0, 7, 0, 10, 0, 12 + long, 8], ...both([[0, 5, -3, 5, -5, 8, 3]])], 0, 1);
   }
-  if (l.crest) {
-    const C = l.crest;
-    if (side) {
-      for (let i = 0; i < 9; i++) { const a = -2.5 + i * 0.29, x = Math.cos(a), y = Math.sin(a); s.limb([on(o, 1 + x * 11, -2 + y * 12), on(o, 2 + x * 16 + sway * 0.2, -3 + y * 17.5)], [2, 1.7], C, i % 2 ? 0.1 : -0.08); }
-      s.end(C);
-    } else s.limb([on(o, 0, -19), on(o, 0, view === 'up' ? 3 : -11)], [2.6, 2.2], C).end(C);
-  }
+  if (l.crest) crest(s, l.crest, view, o, sway);
   if (l.cap) {
     const C = l.cap;
     s.blob(at(side ? [[-12, -4], [-9, -10], [-2, -16], [7, -20], [14, -17], [16, -11], [11, -13], [12, -4], [0, -6]] : [[-12, -4], [-8, -12], [0, -18], [9, -20], [13, -13], [8, -13], [12, -4], [0, -6]]), C, { relief: (x, y) => (Math.sin((x + y) * 0.7) > 0.7 ? -0.25 : 0) }).end(C, 2);
     s.limb([on(o, -12, -4), on(o, 0, -6), on(o, 12, -4)], [2, 2, 2], C, -0.25).end(C, 1);
   }
   if (l.bun) s.limb([on(o, side ? 13 : 0, side ? -7 : -16)], [4.6], l.hair, 0.05).end(l.hair).limb([on(o, side ? 10 : -2, side ? -6 : -13), on(o, side ? 11 : 2, side ? -5 : -13)], [2, 2], l.trim).end(l.trim);
+  if (l.hat) hat(s, l, view, o, sway);
   if (l.braid && view !== 'up') plait(s, l, on(o, side ? 5 : 8.6, 1), 4, 2, 0);
 }
 
@@ -387,8 +478,8 @@ function boarHead(s: Sculpt, l: Look, view: View, o: Pt, shut = false): void {
   for (const k of [-1, 1]) { s.lock(add(o, k * 6, 10), add(o, k * 9, 8), add(o, k * 8, 2), 4, T, 0.2).end(H.bark); s.dot(LINE, o[0] + (k < 0 ? -8 : 4), o[1] - 3, 5, 1).dot(H.gold[3], o[0] + (k < 0 ? -7 : 4), o[1] - 2, 3, 2).dot(LINE, o[0] + (k < 0 ? -5 : 4), o[1] - 2, 1, 2).end(null); }
 }
 
-function arms(s: Sculpt, l: Look, from: Pt, to: Pt, bend: number, dim: number): void {
-  const e = joint(from, to, l.child ? 5.4 : l.bare ? 7.8 : 7.3, bend), skin = l.skin ?? H.skin, big = l.bare ? 1.4 : 1, on = (k: number): Pt => [e[0] + (to[0] - e[0]) * k, e[1] + (to[1] - e[1]) * k];
+function arms(s: Sculpt, l: Look, from: Pt, to: Pt, bend: number, dim: number, straight = false): void {
+  const e = joint(from, to, (l.child ? 5.4 : l.bare ? 7.8 : 7.3) * BODY, straight ? bend * 0.12 : bend), skin = l.skin ?? H.skin, big = (l.bare ? 1.4 : 1) * 0.94, on = (k: number): Pt => [e[0] + (to[0] - e[0]) * k, e[1] + (to[1] - e[1]) * k];
   // El antebrazo adelgaza hasta la muñeca; el puño es apenas más ancho.
   s.limb([e, on(0.9)], [2.1 * big, 1.5 * big], skin, 0.2 - dim).end(skin);
   if (l.robe) s.limb([from, e, on(0.3), on(0.8)], [2.8, 2.5, 2.6, 3], l.top, 0.05 - dim).end(l.top, 1).limb([on(0.68), on(0.76)], [2.9, 3], l.trim, -dim).end(l.trim);
@@ -401,15 +492,15 @@ function arms(s: Sculpt, l: Look, from: Pt, to: Pt, bend: number, dim: number): 
 }
 
 function legs(s: Sculpt, l: Look, hip: Pt, foot: Pt, side: boolean, dim: number): void {
-  const k = joint(hip, add(foot, 0, -2), l.child ? 7 : 10.2, side ? -0.8 : 0), P = l.bare ? H.skin : l.legs, B = H.leather, shin: Pt = [k[0] + (foot[0] - k[0]) * 0.35, k[1] + (foot[1] - 2 - k[1]) * 0.35];
-  s.limb([hip, k, shin], [4.4, 3.7, 3.2], P, 0.05 - dim).end(P);
+  const k = joint(hip, add(foot, 0, -2), (l.child ? 7 : 10.2) * BODY, side ? -0.8 : 0), P = l.bare ? H.skin : l.legs, B = H.leather, shin: Pt = [k[0] + (foot[0] - k[0]) * 0.35, k[1] + (foot[1] - 2 - k[1]) * 0.35];
+  s.limb([hip, k, shin], [4, 3.4, 3], P, 0.05 - dim).end(P);
   // Bota alta con vuelta y suela.
   s.limb([shin, add(foot, 0, -3)], [3.4, 2.8], B, 0.12 - dim).limb(side ? [add(foot, 0, -2.4), add(foot, -4, -1.8)] : [add(foot, -0.9, -3), add(foot, 0.9, -3)], side ? [2.8, 2.1] : [2.8, 2.8], B, 0.12 - dim).end(B);
   s.limb([add(shin, -2.6, 0), add(shin, 2.6, 0.4)], [1.5, 1.5], l.bare ? H.boar : B, 0.4 - dim).end(B).dot(rich(B)[1], foot[0] - (side ? 6 : 3), foot[1] - 1, side ? 9 : 0, 1).end(null);
 }
 
 function torso(s: Sculpt, l: Look, view: View, c: Pt, h: Pt, sway: number, foot: number, slim: boolean): void {
-  const side = view === 'left', w = l.bare ? (slim ? 8.6 : 10.5) : slim ? 5.8 : side ? 6.8 : 7.6, at = (pts: Pt[], o: Pt) => pts.map(([x, y]) => add(o, x, y)), up = view === 'up', skin = l.skin ?? H.skin;
+  const side = view === 'left', w = l.bare ? (slim ? 8 : 9.6) : slim ? 5.4 : side ? 6.3 : 7, at = (pts: Pt[], o: Pt) => pts.map(([x, y]) => add(o, x, y)), up = view === 'up', skin = l.skin ?? H.skin;
   s.limb([add(c, side ? -1 : 0, -4), add(c, side ? -2 : 0, -8)], [2.8, 2.6], skin, -0.1).end(skin);
   const ribs = l.plate ? (_: number, y: number) => ((Math.round(y - c[1]) + 40) % 4 === 0 ? -0.5 : 0.08) : l.bare ? () => 0 : (x: number, y: number) => (Math.sin((x - c[0]) * 0.9 + (y - c[1]) * 0.55) > 0.82 && y > c[1] ? -0.3 : 0);
   s.blob([...at([[-w + 1, -5], [side ? -1 : 0, -6.5], [w - 1, -5], [w, -1]], c), ...at([[5.8, -3], [-5.8, -3]], h), add(c, -w, -1)], l.plate ?? l.top, { relief: ribs, bias: l.bare ? 0.16 : 0.02 }).end(l.top);
@@ -488,14 +579,16 @@ function mantle(s: Sculpt, l: Look, view: View, c: Pt): void {
 
 function person(l: Look, rig: Rig, view: View): HTMLCanvasElement {
   const s = new Sculpt(SIZE.w * 2, SIZE.h * 2), X = SIZE.x * 2, Y = SIZE.y * 2, side = view === 'left', up = view === 'up', low = l.child ? 6 : 0;
-  const at = ([x, y]: Pt, d = 0): Pt => [X + x, Y + y + d], grow = l.child ? 1.02 : 1.065, tall = ([x, y]: Pt): Pt => [x, y * grow], h = at(tall(rig.hip), low), c = at(tall(rig.chest), low * 1.3), o = at(tall(rig.head), low * 1.35), handF = at(tall(rig.handF), low), handB = at(tall(rig.handB), low);
-  const slim = !!rig.profile, w = l.bare ? 8.6 : side ? 5 : 6.4, armed = rig.angle !== undefined && l.weapon, base = armed && rig.angle! > 150 && rig.angle! < 160 ? (HOLD[l.weapon!] ?? rig.angle!) : rig.angle ?? 0;
+  const at = ([x, y]: Pt, d = 0): Pt => [X + x, Y + y + d], grow = l.child ? 0.9 : 0.95, tall = ([x, y]: Pt): Pt => [x * 0.95, y * grow], h = at(tall(rig.hip), low), c = at(tall(rig.chest), low * 1.3), o: Pt = [c[0] + (rig.head[0] - rig.chest[0]) * 0.95, c[1] + (rig.head[1] - rig.chest[1]) * 1.12], handF = at(tall(rig.handF), low), handB = at(tall(rig.handB), low);
+  const slim = !!rig.profile, w = l.bare ? 8 : side ? 4.8 : 6, straight = rig.swing !== undefined, ahead = rig.swing ?? 0, armed = rig.angle !== undefined && l.weapon, base = armed && rig.angle! > 150 && rig.angle! < 160 ? (HOLD[l.weapon!] ?? rig.angle!) : rig.angle ?? 0;
   const hip = h, sF = slim ? add(c, 0.6, -2.4) : add(c, -w, -2.2), sB = slim ? add(c, 1.4, -2.8) : add(c, w, side ? -2.8 : -2.2);
   // Lo que queda detrás.
   if (l.cape && !up) cloak(s, l.cape, view, c, h, rig.sway, Y);
   if (l.weapon === 'sword' && !armed && !up) s.limb([add(h, 5, -4), add(h, 13, 8)], [1.8, 1.4], H.leather).end(H.leather).limb([add(h, 4, -6), add(h, 2, -9)], [1.4, 1.6], H.gold).end(H.gold);
   const outer = side && !slim ? -1 : 1, high = rig.handF[1] < -28;
-  if (side || up) arms(s, l, sB, handB, outer, side ? 0.22 : 0);
+  if (side || (!up && ahead < -0.1)) arms(s, l, sB, handB, side ? outer : 1, side ? 0.22 : 0.12, straight);
+  if (!side && !up && ahead > 0.1) arms(s, l, sF, handF, -1, 0.12, straight);
+  if (up && l.cape) { arms(s, l, sB, handB, 1, 0, straight); arms(s, l, sF, handF, -1, 0, straight); }
   if (l.weapon === 'daggers' && armed) { weapon(s, 'daggers', handB, base === 172 ? 196 : base + 10, l.blade); arms(s, l, sB, handB, outer, 0.22); }
   legs(s, l, add(hip, 3, 0), at(rig.footB), side, side ? 0.24 : 0);
   legs(s, l, add(hip, -3, 0), at(rig.footF), side, 0);
@@ -511,12 +604,13 @@ function person(l: Look, rig: Rig, view: View): HTMLCanvasElement {
   const frontArm = () => {
     if (l.spear && !armed) weapon(s, 'spear', add(handF, side ? 0 : -1, 0), -90);
     if (armed) weapon(s, l.weapon!, handF, base, l.blade);
-    if (!side && !up) arms(s, l, sB, handB, 1, 0.08);
-    arms(s, l, sF, handF, side ? 1 : -1, 0);
+    // De frente, el que va atrás ya quedó tras el cuerpo; de espaldas, la capa los tapa.
+    if (!side && !(up ? l.cape : ahead < -0.1)) arms(s, l, sB, handB, 1, 0.04, straight);
+    if (side || !(up ? l.cape : ahead > 0.1)) arms(s, l, sF, handF, side ? 1 : -1, 0, straight);
   };
   if (!rig.behind && !high) frontArm();
   if (armed && rig.behind) { weapon(s, l.weapon!, handF, base, l.blade); arms(s, l, add(sF, 2, 0), handF, 1, 0); }
-  if (l.style === 'boar') boarHead(s, l, view, add(o, side ? -1 : 0, 1), rig.shut);
+  if (l.style === 'boar') { boarHead(s, l, view, add(o, side ? -1 : 0, 1), rig.shut); if (l.hat) hat(s, l, view, o, rig.sway); }
   else {
     hairBack(s, l, view, o, rig.sway);
     if (up) s.blob(CAP.up.map(([x, y]) => on(o, x * 0.9, y * 0.95)), l.skin ?? H.skin).end(l.hair);
@@ -540,15 +634,17 @@ export function walker(id: string, view: View, frame: number): HTMLCanvasElement
 
 /** Tocón vivo: corteza con vetas, cara en el corte claro, nariz de rama, musgo y brotes en la cabeza. */
 function stump(rig: Rig, pose: PoseId): HTMLCanvasElement {
-  const gear = worn.pincheroto ?? {}, nose: Ramp = gear.arma ? H.crimson : H.sap, s = new Sculpt(SIZE.w * 2, SIZE.h * 2), X = SIZE.x * 2, Y = SIZE.y * 2;
+  const gear = worn.pincheroto ?? {}, nose: Ramp = ({ buxo: H.crimson, narizferro: H.steel, landra: H.gold } as Record<string, Ramp>)[gear.arma ?? ''] ?? H.sap, s = new Sculpt(SIZE.w * 2, SIZE.h * 2), X = SIZE.x * 2, Y = SIZE.y * 2;
   const c: Pt = [X + rig.hip[0] * 0.8, Y - 27 + (rig.hip[1] + 20) * 0.8], T = H.root, B = H.bark, lit = pose === 'cast' || pose === 'strike', at = (pts: Pt[]) => pts.map(([x, y]) => add(c, x, y));
   const limb = (a: Pt, b: Pt, bend: number, dim: number) => {
     const e = joint(a, b, 9, bend), d = Math.atan2(b[1] - e[1], b[0] - e[0]);
     for (const k of [-0.7, 0, 0.7]) s.limb([b, [b[0] + Math.cos(d + k) * 5, b[1] + Math.sin(d + k) * 5]], [1.5, 0.8], T, -dim);
     s.end(T).limb([a, e, b], [2.6, 2.9, 2], T, 0.05 - dim).end(T).dot(rich(T)[1], e[0], e[1], 2, 1).end(null);
   };
-  const far = lit ? [13, -22] as Pt : pose === 'hurt' ? [20, 4] as Pt : [18, 13] as Pt, near = pose === 'strike' ? [-24, 2] as Pt : pose === 'cast' ? [-17, -22] as Pt : pose === 'windup' ? [-10, -14] as Pt : pose === 'guard' ? [-18, -5] as Pt : [-17, 13] as Pt;
+  const far = lit ? [13, -22] as Pt : pose === 'hurt' ? [20, 4] as Pt : [18, 13] as Pt, near = pose === 'strike' ? [-27, 14] as Pt : pose === 'cast' ? [-26, -8] as Pt : pose === 'windup' ? [-24, 2] as Pt : pose === 'guard' ? [-24, 4] as Pt : [-21, 17] as Pt;
   limb(add(c, 11, 1), add(c, ...far), -1, 0.25);
+  // El de este lado nace por debajo de la mejilla y queda tras la corteza: la cara siempre se ve.
+  limb(add(c, -12, 11), add(c, ...near), 1, 0.06);
   for (const [x, f, dim] of [[5, rig.footB, 0.25], [-5, rig.footF, 0]] as [number, Pt, number][]) {
     const t: Pt = [X + f[0], Y + f[1] - 1];
     for (const k of [-6, -2, 4]) s.limb([add(t, 0, -3), add(t, k, 0)], [2, 1.1], T, -dim);
@@ -569,10 +665,16 @@ function stump(rig: Rig, pose: PoseId): HTMLCanvasElement {
   s.limb([add(c, -6, 3), add(c, -6 - n * 0.6, 3.5), add(c, -6 - n, 2)], [2.6, 2.1, 1.4], nose, 0.15).end(nose, 2);
   // Musgo, brotes y seta.
   for (const [x, y, k] of [[-13, -13, -3], [-8, -16, -4], [8, -17, 4], [13, -13, 4], [15, -9, 3], [10, -12, 2]]) s.lock(add(c, x, y - 2), add(c, x + k * 0.5, y + 2), add(c, x + k, y + 7), 6, H.mossy).end(H.mossy, 1);
-  s.limb([add(c, 2, -15), add(c, 4, -22), add(c, 3, -27)], [1.4, 1.1, 0.8], T).end(T);
-  for (const [x, y, u, v] of [[3, -26, -6, -31], [3, -27, 8, -33], [4, -22, 11, -25]]) s.lock(add(c, x, y), add(c, (x + u) / 2, v), add(c, u, v), 5, H.mossy, 0.2).end(H.mossy);
+  if (gear.sombreiro === 'cogomelo') {
+    s.limb([add(c, 1, -16), add(c, 1, -22)], [4, 3.4], H.cream).end(H.cream).blob(at([[-15, -20], [-9, -30], [2, -34], [13, -30], [18, -20], [2, -17]]), H.crimson, { round: 7 }).end(H.crimson, 1);
+    for (const [x, y] of [[-7, -25], [3, -29], [10, -23], [0, -21]]) s.limb([add(c, x, y)], [1.9], H.white, 0.2);
+    s.end(null);
+  } else if (gear.sombreiro === 'nino') {
+    s.blob(at([[-12, -22], [0, -19], [13, -22], [10, -15], [0, -13], [-10, -15]]), H.root, { round: 3, relief: (x, y) => (Math.sin(x * 1.9 + y * 2.7) > 0.5 ? -0.4 : 0.1) }).end(H.root, 1);
+    for (const x of [-4, 3]) s.limb([add(c, x, -23), add(c, x, -25)], [3, 2.4], H.steel, 0.3).end(H.steel);
+  } else s.limb([add(c, 2, -15), add(c, 4, -22), add(c, 3, -27)], [1.4, 1.1, 0.8], T).end(T);
+  if (!gear.sombreiro) for (const [x, y, u, v] of [[3, -26, -6, -31], [3, -27, 8, -33], [4, -22, 11, -25]]) s.lock(add(c, x, y), add(c, (x + u) / 2, v), add(c, u, v), 5, H.mossy, 0.2).end(H.mossy);
   s.limb([add(c, 14, 3), add(c, 17, 2)], [1.4, 1.2], H.cream).end(H.cream).limb([add(c, 16, 0), add(c, 20, 0)], [2.4, 1.6], H.crimson, 0.2).end(H.crimson);
-  if (gear.roupa) for (let i = 0; i < 16; i++) { const x = 5 + ((i * 7) % 12), y = -14 + i * 1.9; s.lock(add(c, x, y), add(c, x + 3, y), add(c, x + 4, y + 5), 5, H.leaf, i % 3 ? 0 : 0.2).end(H.leaf); }
-  limb(add(c, -12, 4), add(c, ...near), 1, 0);
+  if (gear.roupa) for (let i = 0; i < 16; i++) { const G = gear.roupa === 'cortiza' ? H.leather : H.leaf; const x = 5 + ((i * 7) % 12), y = -14 + i * 1.9; s.lock(add(c, x, y), add(c, x + 3, y), add(c, x + 4, y + 5), 5, G, i % 3 ? 0 : 0.2).end(G); }
   return s.render();
 }

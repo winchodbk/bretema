@@ -2,7 +2,7 @@ import { Battle, FIELD_SIZE, type Action, type BattleEvent, type Reaction } from
 import { seeded } from '../combat/rng';
 import { alive, LOW, limitReady, statsAt, type Unit } from '../combat/unit';
 import { CHARACTERS } from '../data/characters';
-import { levelOf, type Gain } from '../data/progress';
+import { levelOf, type Gain, reward } from '../data/progress';
 import type { Line } from '../data/script';
 import { SKILLS } from '../data/skills';
 import type { Outfit } from '../data/gear';
@@ -125,7 +125,9 @@ export interface BattleOptions {
   /** Lo que queda en el zurrón al ganar, y el orden elegido. */
   keep?: (items: Record<string, number>, order: string[]) => void;
   /** Reparte la experiencia. Sin él, el combate no la da. */
-  award?: (ids: string[], xp: number) => Gain[];
+  award?: (ids: string[], xp: number, field: string[]) => Gain[];
+  /** Monedas que se ganan. */
+  coins?: number;
   seed: () => number;
 }
 
@@ -250,9 +252,9 @@ export class BattleScene implements Scene {
         for (const e of b.enemies) if (!e.enemy!.mercy) this.view.get(e.id)!.fade = 0;
         const last = () => (this.o.won ? (this.phase = 'end') : this.o.onWin());
         const next = () => {
-          const xp = b.enemies.reduce((n, e) => n + e.enemy!.xp, 0);
+          const xp = reward(this.o.encounter);
           if (!this.o.award || !xp) return last();
-          this.gains = this.o.award(b.party.map((u) => u.id), xp);
+          this.gains = this.o.award(b.party.map((u) => u.id), xp, b.field.map((u) => u.id));
           this.spoilT = 0;
           this.phase = 'spoils';
         };
@@ -779,7 +781,7 @@ export class BattleScene implements Scene {
     });
 
     if (this.called && this.called.t >= CALL.end) this.drawCalled(g);
-    const pointed = this.menu?.top.entries[this.menu.top.index]?.points;
+    const pointed = this.menu?.top.entries[this.menu.top.index]?.points ?? [];
     field.forEach((id, i) => {
       const v = this.view.get(id), sheet = this.heroes[id];
       let [x, y]: [number, number] = [...this.slot(i)];
@@ -808,11 +810,10 @@ export class BattleScene implements Scene {
       }
       if (pose === 'hurt') x += Math.round(4 * (v?.flash ?? 0));
       at(v && v.flash > 0.7 ? sheet.white : sheet.pose[pose], x, y);
-      if (pointed === id) this.drawPointer(g, x, y - 41);
+      if (pointed.includes(id)) this.drawPointer(g, x, y - 41);
     });
     if (this.called && this.called.t < CALL.end) this.drawCalled(g);
-    const foe = pointed ? this.b.enemies.findIndex((u) => u.id === pointed) : -1;
-    if (foe >= 0) this.drawPointer(g, this.stage.spot(foe)[0], this.stage.spot(foe)[1] - (this.b.enemies[foe].enemy!.big ? 30 : 26));
+    if (this.b) this.b.enemies.forEach((u, foe) => { if (pointed.includes(u.id)) this.drawPointer(g, this.stage.spot(foe)[0], this.stage.spot(foe)[1] - (u.enemy!.big ? 30 : 26)); });
   }
 
   /** Sale de la néboa junto a quien la llama, embiste y se queda detrás a la espera de repetir. */
@@ -1038,7 +1039,7 @@ export class BattleScene implements Scene {
 
   private drawSpoils(g: CanvasRenderingContext2D): void {
     title(g, 'Victoria', W / 2, 22);
-    text(g, `${this.gains[0].after - this.gains[0].before} de experiencia para cada uno`, W / 2, 35, { align: 'center', color: C.dim });
+    text(g, `${this.o.encounter.party.length ? Math.max(...this.gains.map((n) => n.after - n.before)) : 0} de experiencia${this.gains.length > 4 ? ', menos en la reserva' : ' para cada uno'}${this.o.coins ? `   ${this.o.coins} monedas` : ''}`, W / 2, 35, { align: 'center', color: C.dim });
     const h = Math.min(28, Math.floor(122 / this.gains.length));
     this.gains.forEach((n, i) => {
       const y = 42 + i * h, xp = this.xpNow(n), lv = levelOf(xp), up = lv > n.from;

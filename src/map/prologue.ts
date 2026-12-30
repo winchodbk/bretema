@@ -1,4 +1,5 @@
 import { LANDING, WATERLINE } from '../data/village';
+import { BARS } from '../data/acts';
 import { CHAPTER, PROLOGUE as L, type Line } from '../data/script';
 import { audio } from '../audio/audio';
 import type { Actor, MapScene, Script } from './map';
@@ -11,6 +12,7 @@ export function startPrologue(m: MapScene, fight: (id: 'urco' | 'volta', done: (
     ['camala', L.camala], ['reburro', L.reburro], ['aunia', L.aunia], ['medamo', L.medamo],
     ['ara', L.altar], ['lareira', L.hearth], ['secadeiro', L.rack], ['barca1', L.currach], ['barca2', L.currach],
   ];
+  m.bars.push({ x: 200, y: 0, w: 80, h: 56, lines: BARS.aldea });
   for (const [id, lines] of examine) m.touch.set(id, chat(lines));
 
   m.touch.set('rede', function* () {

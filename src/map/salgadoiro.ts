@@ -1,4 +1,5 @@
 /** Guion del segundo capítulo: el camino, Eira, Caturo y el rescate de Sabela. */
+import { BARS } from '../data/acts';
 import { CHAPTER_2, SALT as L, type Line } from '../data/script';
 import type { Checkpoint } from '../save';
 import { battleOn, type Fight } from './common';
@@ -26,6 +27,7 @@ export function startSalgadoiro(m: MapScene, from: Checkpoint, { fight, save, en
   for (const [id, lines] of examine) m.touch.set(id, chat(lines));
   m.song = 'camino';
   m.fog = 0.4;
+  m.bars.push({ x: 0, y: 0, w: 12, h: 400, lines: BARS.salgadoiro });
 
   /** Los compañeros dejan la fila para hablar y vuelven a ella al terminar. */
   const out = function* (...places: [string, number, number][]): Generator<ReturnType<MapScene['wait']>, Actor[]> {
@@ -74,6 +76,8 @@ export function startSalgadoiro(m: MapScene, from: Checkpoint, { fight, save, en
     yield () => false;
   };
 
+  // Con ladrones y guardias delante, el Afiador se mete debajo del carro.
+  if (from === 'eira') m.actor('afiador').hidden = true;
   const thief = function* (): Script {
     m.goal = '';
     const eira = m.add('eira', 490, 158, 'left'), foes = [m.add('vixia', 462, 150, 'right', 'vixia1'), m.add('vixia', 460, 172, 'right', 'vixia2'), m.add('vixia', 514, 164, 'left', 'vixia3')];
@@ -91,11 +95,13 @@ export function startSalgadoiro(m: MapScene, from: Checkpoint, { fight, save, en
     yield m.walk(eira, p.x + 24, p.y, 46);
     eira.dir = 'left';
     yield m.say(L.eiraAfter);
+    m.actor('afiador').hidden = false;
+    yield m.say(L.knife);
     yield m.give({ gear: 'capelo' });
     yield m.say(L.furnaIn);
     yield* back([cernu, eira]);
     save('furna');
-    m.goal = 'Baja a la playa y busca la furna';
+    m.goal = 'Baja a la playa y busca la gruta';
     m.touch.set('furna', enter('furna'));
   };
 
@@ -195,7 +201,7 @@ export function startSalgadoiro(m: MapScene, from: Checkpoint, { fight, save, en
     [p.x, p.y] = entry;
     p.dir = 'down';
     m.snap();
-    m.goal = { mamoa: 'Entra en la mámoa', eira: 'Sigue el camino hacia el este', furna: 'Baja a la playa y busca la furna', caturo: 'Busca a quien canta' }[from as string] ?? '';
+    m.goal = { mamoa: 'Entra en la mámoa', eira: 'Sigue el camino hacia el este', furna: 'Baja a la playa y busca la gruta', caturo: 'Busca a quien canta' }[from as string] ?? '';
     save(from);
     return;
   }

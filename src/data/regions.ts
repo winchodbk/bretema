@@ -1,0 +1,86 @@
+/** El mapa de Iria: sitios, caminos entre ellos y cuándo se puede ir a cada uno. */
+import type { Line } from './script';
+import type { Checkpoint } from '../save';
+
+/** Los puntos de la historia, en el orden en que ocurren. */
+export const STORY: Checkpoint[] = ['salgadoiro', 'mamoa', 'eira', 'furna', 'caturo', 'monte', 'xabarin', 'ponte', 'sello', 'fraga', 'decurion', 'pico', 'serpe', 'enterro', 'alxibe', 'castro', 'lupa', 'libredon', 'alen', 'ente', 'fin', 'casa', 'tumba', 'campo'];
+export const past = (at: Checkpoint, point: Checkpoint): boolean => STORY.indexOf(at) >= STORY.indexOf(point);
+
+export type RegionId = 'carregal' | 'aldea' | 'mamoa' | 'salgadoiro' | 'furna' | 'monte' | 'ponte' | 'fraga' | 'pico' | 'souto' | 'castro' | 'alxibe' | 'libredon' | 'xiabre';
+export type Sign = 'lake' | 'huts' | 'dolmen' | 'salt' | 'cave' | 'wood' | 'bridge' | 'camp' | 'peak' | 'tree' | 'fort' | 'well' | 'star' | 'wolf';
+export interface Region {
+  id: RegionId;
+  name: string;
+  /** Una línea sobre el sitio, para el mapa. */
+  about: string;
+  sign: Sign;
+  x: number; y: number;
+  /** Puntos de la historia que ocurren aquí. */
+  story: Checkpoint[];
+  /** Se conoce a partir de este punto. */
+  from: Checkpoint;
+  /** Opcional: lo cuentan al abrirse. */
+  rumour?: Line[];
+  /** Se ve, pero no se entra. */
+  shut?: Line[];
+}
+
+export const REGIONS: Region[] = [
+  { id: 'aldea', name: 'A aldea', about: 'La casa de Breixo. Huele a sardina desde aquí.', sign: 'huts', x: 58, y: 100, story: [], from: 'monte', shut: [{ who: 'Breixo', text: 'A casa se vuelve al final. Con la red.' }] },
+  { id: 'mamoa', name: 'A mámoa', about: 'La casa de los que vivieron antes.', sign: 'dolmen', x: 80, y: 78, story: ['mamoa'], from: 'monte' },
+  { id: 'salgadoiro', name: 'O Salgadoiro', about: 'Las salazones de Caturo. La sal vuelve a salar.', sign: 'salt', x: 100, y: 95, story: ['salgadoiro', 'eira', 'caturo'], from: 'monte' },
+  { id: 'furna', name: 'As Furnas', about: 'Grutas con marea, debajo de la sal.', sign: 'cave', x: 122, y: 112, story: ['furna'], from: 'monte' },
+  { id: 'monte', name: 'O monte', about: 'La Estadea sigue dando la vuelta al soto.', sign: 'wood', x: 128, y: 72, story: ['monte', 'xabarin'], from: 'monte' },
+  { id: 'ponte', name: 'A ponte', about: 'El puente del sello, sobre el río grande.', sign: 'bridge', x: 104, y: 42, story: ['ponte', 'sello'], from: 'ponte' },
+  { id: 'fraga', name: 'A fraga talada', about: 'Tocones hasta donde se ve, y un campamento.', sign: 'camp', x: 146, y: 27, story: ['fraga', 'decurion'], from: 'fraga' },
+  { id: 'pico', name: 'O Pico Sacro', about: 'Un monte hueco con una piedra que pregunta.', sign: 'peak', x: 282, y: 72, story: ['pico', 'serpe'], from: 'pico' },
+  { id: 'souto', name: 'O castiñeiro', about: 'Doce piedras de río bajo un castaño.', sign: 'tree', x: 262, y: 94, story: ['enterro', 'tumba'], from: 'alxibe' },
+  { id: 'alxibe', name: 'O alxibe', about: 'El pozo que da a todas las casas de Lupa.', sign: 'well', x: 196, y: 96, story: ['alxibe'], from: 'alxibe' },
+  { id: 'castro', name: 'Castro Lupario', about: 'El castro donde se duerme de pie.', sign: 'fort', x: 178, y: 74, story: ['castro', 'lupa'], from: 'castro' },
+  { id: 'libredon', name: 'Libredón', about: 'Un bosque cualquiera. Por ahora.', sign: 'star', x: 218, y: 46, story: ['libredon', 'alen', 'ente', 'fin'], from: 'libredon' },
+  {
+    id: 'carregal', name: 'A cidade asulagada', about: 'Opcional. Una laguna donde suena un cuerno.', sign: 'lake', x: 24, y: 72, story: [], from: 'fraga',
+    rumour: [
+      { text: 'De noche, muy lejos, suena un cuerno. No viene de ningún monte. Viene de abajo.' },
+      { who: 'Sabela', text: 'Es en la laguna. Al oeste.' },
+      { who: 'Eira', text: '¿Quién toca un cuerno debajo del agua?' },
+      { who: 'Sabela', text: 'Los míos, creo. No hace falta que vayamos.' },
+      { who: 'Breixo', text: 'Entonces vamos.' },
+    ],
+  },
+  {
+    id: 'xiabre', name: 'O sétimo fillo', about: 'Opcional. Nadie duerme al pie de este monte.', sign: 'wolf', x: 164, y: 119, story: [], from: 'alxibe',
+    rumour: [
+      { who: 'Eira', text: 'Al sur, en el Xiabre, dicen que baja un lobo que cierra la puerta al salir.' },
+      { who: 'Xabarín', text: 'Eso no es un lobo.' },
+      { who: 'Pincheroto', text: '¿Es un perro muy educado?' },
+      { who: 'Xabarín', text: 'Es alguien. Me gustaría ir a verlo.' },
+    ],
+  },
+];
+export const region = (id: RegionId): Region => REGIONS.find((r) => r.id === id)!;
+export const known = (at: Checkpoint): Region[] => REGIONS.filter((r) => past(at, r.from));
+/** Dónde sigue la historia. */
+export const ahead = (at: Checkpoint): Region | undefined => REGIONS.find((r) => r.story.includes(at));
+
+export const PATHS: [RegionId, RegionId][] = [
+  ['carregal', 'mamoa'], ['aldea', 'mamoa'], ['mamoa', 'salgadoiro'], ['salgadoiro', 'furna'], ['salgadoiro', 'monte'], ['monte', 'ponte'], ['ponte', 'fraga'], ['monte', 'castro'],
+  ['fraga', 'libredon'], ['castro', 'libredon'], ['castro', 'alxibe'], ['libredon', 'pico'], ['pico', 'souto'], ['souto', 'alxibe'], ['alxibe', 'xiabre'], ['furna', 'xiabre'],
+  // Pasa por Libredón, cuando Libredón es todavía un bosque cualquiera.
+  ['fraga', 'pico'],
+];
+/** Camino más corto entre dos sitios, con los extremos. */
+export function route(a: RegionId, b: RegionId, open: RegionId[]): RegionId[] {
+  const from = new Map<RegionId, RegionId | null>([[a, null]]);
+  for (const at of from.keys()) for (const [p, q] of PATHS) for (const [s, e] of [[p, q], [q, p]]) if (s === at && open.includes(e) && !from.has(e)) from.set(e, s);
+  if (!from.has(b)) return [a, b];
+  const out: RegionId[] = [];
+  for (let at: RegionId | null | undefined = b; at; at = from.get(at)) out.unshift(at);
+  return out;
+}
+
+/** La primera vez que se abre el mapa. */
+export const FIRST: Line[] = [
+  { who: 'Cernu', text: 'El carro va a paso de buey, y los del carro, a paso de santo. Hay tiempo para dar un rodeo.' },
+  { who: 'Eira', text: 'Cuando veáis piedras amontonadas junto al camino, es un milladoiro. Desde ahí se puede ir a cualquier sitio.' },
+];

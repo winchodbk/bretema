@@ -25,13 +25,20 @@ const list: EnemyDef[] = [
     mercy: { at: 0.15, line: 'El Urco se para. Ya no sabe si llevarte o seguirte.' },
   },
   {
-    id: 'lobo', name: 'Lobo da néboa', xp: 8,
+    id: 'lobo', name: 'Lobo de la niebla', xp: 8,
     stats: { hp: 26, mp: 0, atq: 13, def: 4, mag: 2, vel: 11 },
     weak: ['fuego'], resist: [],
     pattern: ['l_dentada', 'l_dentada', 'l_salto'],
   },
   {
-    id: 'afogado', name: 'Afogado', xp: 20,
+    // La que manda la manada, monte adentro.
+    id: 'loba', name: 'Loba vieja', xp: 16,
+    stats: { hp: 104, mp: 0, atq: 54, def: 9, mag: 6, vel: 15 },
+    weak: ['fuego'], resist: [],
+    pattern: ['l_dentada', 'l_salto', 'l_dentada'],
+  },
+  {
+    id: 'afogado', name: 'Ahogado', xp: 20,
     stats: { hp: 56, mp: 0, atq: 26, def: 8, mag: 4, vel: 6 },
     weak: ['trueno'], resist: ['agua'],
     pattern: ['a_aperta', 'a_arrastre'],
@@ -46,7 +53,7 @@ const list: EnemyDef[] = [
   },
   {
     // Lo que queda de un muerto cuando ya se lo han bebido.
-    id: 'sombra', name: 'Sombra baleira', xp: 9,
+    id: 'sombra', name: 'Sombra hueca', xp: 9,
     stats: { hp: 62, mp: 0, atq: 10, def: 6, mag: 30, vel: 10 },
     weak: ['sagrado'], resist: ['oscuro'],
     pattern: ['s_toque', 's_nome', 's_toque'],
@@ -54,12 +61,12 @@ const list: EnemyDef[] = [
   {
     id: 'lavandeira', name: 'Lavandeira', xp: 16,
     stats: { hp: 92, mp: 0, atq: 12, def: 8, mag: 34, vel: 8 },
-    weak: ['fuego'], resist: ['agua'],
+    weak: ['oscuro'], resist: ['agua'],
     pattern: ['d_saba', 'd_lavar'],
     steal: { item: 'mel', chance: 0.6 },
   },
   {
-    id: 'vixia', name: 'Vixía de Lupa', xp: 20,
+    id: 'vixia', name: 'Vigía de Lupa', xp: 20,
     stats: { hp: 60, mp: 0, atq: 26, def: 12, mag: 4, vel: 9 },
     weak: ['trueno'], resist: [],
     pattern: ['v_lanza', 'v_dobre', 'v_lanza'],
@@ -68,7 +75,7 @@ const list: EnemyDef[] = [
   {
     id: 'caturo', name: 'Caturo', xp: 80, boss: true,
     stats: { hp: 440, mp: 0, atq: 64, def: 12, mag: 10, vel: 9 },
-    weak: ['trueno'], resist: [],
+    weak: ['agua'], resist: ['tierra'],
     pattern: ['c_gancho', 'c_cadea', 'c_gancho', 'c_sal'],
     drain: { from: 'estaca', amount: 18, line: 'Las estacas beben de Sabela.' },
     steal: { item: 'pan', chance: 0.6 },
@@ -90,23 +97,23 @@ const list: EnemyDef[] = [
   {
     id: 'xabarin', name: 'Xabarín', xp: 100, boss: true,
     stats: { hp: 880, mp: 0, atq: 74, def: 20, mag: 6, vel: 14 },
-    weak: ['trueno'], resist: ['tierra'],
+    weak: ['fuego'], resist: ['tierra'],
     pattern: ['x_cabezada', 'x_cabezada', 'x_escarba', 'x_embiste'],
     warnings: { x_embiste: 'Va a embestir. Defiéndete, cúbrete o ciégalo.' },
     mercy: { at: 0.3, line: 'La máscara se raja de arriba abajo. Xabarín se para.' },
     steal: { item: 'mel', chance: 0.6 },
   },
   {
-    id: 'lexionario', name: 'Lexionario', xp: 18,
+    id: 'lexionario', name: 'Legionario', xp: 18,
     stats: { hp: 150, mp: 0, atq: 74, def: 20, mag: 4, vel: 9 },
-    weak: ['trueno'], resist: [],
+    weak: ['tierra'], resist: [],
     pattern: ['r_pilum', 'r_gladio', 'r_escudo', 'r_gladio'],
     steal: { item: 'pan', chance: 0.7 },
   },
   {
     id: 'sagitario', name: 'Sagitario', xp: 16,
     stats: { hp: 115, mp: 0, atq: 72, def: 10, mag: 4, vel: 14 },
-    weak: ['fuego'], resist: [],
+    weak: ['oscuro'], resist: [],
     pattern: ['r_frecha', 'r_frecha', 'r_pilum'],
     steal: { item: 'mel', chance: 0.5 },
   },
@@ -134,7 +141,7 @@ const list: EnemyDef[] = [
     steal: { item: 'pan', chance: 0.9 },
   },
   {
-    id: 'serpe', name: 'A Serpe do Pico', xp: 190, boss: true, big: true,
+    id: 'serpe', name: 'La Sierpe del Pico', xp: 190, boss: true, big: true,
     stats: { hp: 1350, mp: 0, atq: 72, def: 24, mag: 44, vel: 12 },
     weak: ['agua'], resist: ['fuego', 'tierra'],
     pattern: ['e_cola', 'e_morde', 'e_cola', 'e_alento'],
@@ -153,23 +160,120 @@ const list: EnemyDef[] = [
     steal: { item: 'ondas', chance: 0.5 },
   },
   {
-    id: 'fio', name: 'Fío', xp: 0, inert: true,
+    id: 'fio', name: 'Hilo', xp: 0, inert: true,
     stats: { hp: 150, mp: 0, atq: 0, def: 10, mag: 4, vel: 1 },
-    weak: ['sagrado', 'fuego'], resist: ['oscuro'],
+    weak: ['fuego'], resist: ['oscuro'],
     pattern: [],
   },
   {
+    // Pide que le peguen: es la única manera de quitarse la piel vieja.
+    id: 'vella', name: 'Cóbrega vieja', xp: 60, boss: true,
+    stats: { hp: 620, mp: 0, atq: 82, def: 16, mag: 40, vel: 14 },
+    weak: ['oscuro'], resist: ['tierra'],
+    pattern: ['b_dente', 'e_cola', 'b_cuspe', 'e_cola'],
+    mercy: { at: 0.2, line: 'La piel vieja se raja. La cóbrega cierra los ojos de gusto.' },
+    steal: { item: 'mel', chance: 0.6 },
+  },
+  {
+    // El padre de Sabela. Toca para que nadie oiga a los muertos, y él es uno.
+    id: 'amaro', name: 'Amaro, el que toca', xp: 120, boss: true,
+    stats: { hp: 900, mp: 0, atq: 60, def: 18, mag: 62, vel: 11 },
+    weak: ['tierra'], resist: ['agua'],
+    pattern: ['n_toque', 'n_corrente', 'n_toque', 'n_asolagar'],
+    warnings: { n_asolagar: 'Amaro llena los pulmones. Las paredes empiezan a sudar.' },
+    phase: { at: 0.5, pattern: ['n_corrente', 'n_asolagar', 'n_toque'], line: 'Toca más fuerte. Ya casi no se oye a Sabela.' },
+    mercy: { at: 0.1, line: 'A Amaro se le acaba el aire que guardaba.' },
+    steal: { item: 'augardente', chance: 0.6 },
+  },
+  {
+    // El séptimo hijo. Muerde como quien pide perdón.
+    id: 'lobishome', name: 'O sétimo fillo', xp: 150, boss: true,
+    stats: { hp: 1000, mp: 0, atq: 88, def: 18, mag: 30, vel: 19 },
+    weak: ['fuego'], resist: ['oscuro'],
+    pattern: ['w_dentada', 'w_dentada', 'w_ouveo', 'w_salto'],
+    warnings: { w_salto: 'El lobo se agacha detrás del fuego. Va a saltar sobre todos.' },
+    mercy: { at: 0.12, line: 'El lobo se tumba. La piel le queda grande.' },
+    steal: { item: 'caldo', chance: 0.6 },
+  },
+  {
+    id: 'raposo', name: 'Raposo', xp: 12,
+    stats: { hp: 78, mp: 0, atq: 46, def: 7, mag: 10, vel: 18 },
+    weak: ['trueno'], resist: [],
+    pattern: ['w_dentada', 't_trapela', 'w_dentada'],
+    steal: { item: 'pan', chance: 0.8 },
+  },
+  {
+    // Una luz que anda sola por el monte y no lleva a ningún sitio.
+    id: 'fogo', name: 'Fuego fatuo', xp: 14,
+    stats: { hp: 74, mp: 0, atq: 10, def: 5, mag: 44, vel: 13 },
+    weak: ['agua'], resist: ['fuego', 'oscuro'],
+    pattern: ['f_lapa', 'f_engano', 'f_lapa'],
+  },
+  {
+    id: 'morcego', name: 'Murciélago', xp: 10,
+    stats: { hp: 48, mp: 0, atq: 24, def: 5, mag: 18, vel: 17 },
+    weak: ['trueno'], resist: ['oscuro'],
+    pattern: ['m_picado', 'm_picado', 'm_chio'],
+  },
+  {
+    // Un peñasco que se cansó de estar quieto.
+    id: 'penedo', name: 'Penedo', xp: 26,
+    stats: { hp: 190, mp: 0, atq: 74, def: 28, mag: 6, vel: 6 },
+    weak: ['tierra'], resist: ['fuego', 'trueno'],
+    pattern: ['p_croio', 'p_croio', 'p_derrubo'],
+    warnings: { p_derrubo: 'El penedo se inclina hacia vosotros.' },
+  },
+  {
+    id: 'sapo', name: 'Sapo de pozo', xp: 14,
+    stats: { hp: 84, mp: 0, atq: 28, def: 9, mag: 26, vel: 9 },
+    weak: ['oscuro'], resist: ['agua'],
+    pattern: ['i_lingua', 'i_bufo', 'i_lingua'],
+    steal: { item: 'triaga', chance: 0.7 },
+  },
+  {
+    // Honda de cuero y bolsa de cantos: mojada no vale para nada.
+    id: 'fundeiro', name: 'Hondero', xp: 16,
+    stats: { hp: 110, mp: 0, atq: 70, def: 9, mag: 4, vel: 15 },
+    weak: ['agua'], resist: [],
+    pattern: ['r_frecha', 'p_croio', 'r_frecha'],
+    steal: { item: 'pan', chance: 0.6 },
+  },
+  {
+    // La meiga que entra de noche por las rendijas y sorbe a los que duermen.
+    id: 'chuchona', name: 'Chuchona', xp: 24,
+    stats: { hp: 96, mp: 0, atq: 28, def: 9, mag: 20, vel: 16 },
+    weak: ['fuego'], resist: ['oscuro'],
+    pattern: ['j_chuchar', 'm_chio', 'j_chuchar'],
+    steal: { item: 'mel', chance: 0.6 },
+  },
+  {
+    // Trae la tormenta debajo del sombrero.
+    id: 'nubeiro', name: 'Nubeiro', xp: 30,
+    stats: { hp: 130, mp: 0, atq: 20, def: 10, mag: 46, vel: 10 },
+    weak: ['tierra'], resist: ['trueno', 'agua'],
+    pattern: ['h_raio', 'h_sarabia', 'h_raio'],
+    warnings: { h_sarabia: 'El nubeiro se agarra el sombrero con las dos manos.' },
+    steal: { item: 'augardente', chance: 0.4 },
+  },
+  {
+    // De tanto esperar a la puerta se les secó hasta el nombre.
+    id: 'sedento', name: 'Sediento', xp: 28,
+    stats: { hp: 215, mp: 0, atq: 70, def: 12, mag: 66, vel: 9 },
+    weak: ['agua'], resist: ['oscuro'],
+    pattern: ['v_grolo', 'a_aperta', 'v_grolo'],
+  },
+  {
     // Un dedo de lo que hay más abajo.
-    id: 'raigame', name: 'Raigame', xp: 34,
+    id: 'raigame', name: 'Raigón', xp: 34,
     stats: { hp: 270, mp: 0, atq: 110, def: 18, mag: 62, vel: 11 },
     weak: ['fuego'], resist: ['agua'],
     pattern: ['z_raiz', 'z_sorbo'],
   },
   {
     // Una sombra que lleva siglos abajo: ya no recuerda ni que no recuerda.
-    id: 'esquecido', name: 'Esquecido', xp: 26,
+    id: 'esquecido', name: 'Olvidado', xp: 26,
     stats: { hp: 200, mp: 0, atq: 20, def: 14, mag: 70, vel: 12 },
-    weak: ['sagrado'], resist: ['oscuro'],
+    weak: ['trueno'], resist: ['oscuro'],
     pattern: ['s_toque', 's_nome', 's_toque'],
   },
   {

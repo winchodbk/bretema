@@ -41,7 +41,7 @@ export const MAP_W = GRID[0].length * TILE;
 export const MAP_H = GRID.length * TILE;
 export const WATERLINE = 21 * TILE;
 
-export type PropKind = 'hut' | 'hearth' | 'altar' | 'rack' | 'currach' | 'net' | 'rock' | 'woodpile' | 'stoneboat' | 'vat' | 'salt' | 'stake' | 'grave' | 'lamp' | 'slab' | 'light' | 'sluice' | 'dolmen' | 'gate' | 'cave' | 'chest' | 'stump' | 'oak' | 'tent' | 'pen' | 'pennon' | 'rocker' | 'bull' | 'cart' | 'crack' | 'tomb' | 'web' | 'thread' | 'seal';
+export type PropKind = 'hut' | 'hearth' | 'altar' | 'rack' | 'currach' | 'net' | 'rock' | 'woodpile' | 'stoneboat' | 'vat' | 'salt' | 'stake' | 'grave' | 'lamp' | 'slab' | 'light' | 'sluice' | 'dolmen' | 'gate' | 'cave' | 'chest' | 'stump' | 'oak' | 'tent' | 'pen' | 'pennon' | 'rocker' | 'bull' | 'cart' | 'crack' | 'tomb' | 'web' | 'thread' | 'seal' | 'stall' | 'table' | 'cairn' | 'chestnut' | 'milladoiro' | 'horn';
 export interface Prop {
   id: string;
   kind: PropKind;
@@ -97,6 +97,10 @@ export interface MapDef {
   npcs: NpcDef[];
   start: { x: number; y: number };
   loot?: Loot[];
+  /** El puesto del Afiador. */
+  stall?: { x: number; y: number; shop: string };
+  /** Montón de piedras desde el que se abre el mapa de Iria. */
+  way?: { x: number; y: number };
   /** Bajo tierra: radio que alumbra la tea, en píxeles. */
   dark?: number;
   /** El Alén: sin cielo, sin lluvia y sin mar. */
@@ -147,6 +151,7 @@ export const SALGADOIRO: MapDef = {
   grid: SALT_GRID, w: SALT_GRID[0].length * TILE, h: SALT_GRID.length * TILE, waterline: 21 * TILE,
   start: { x: 26, y: 182 },
   npcs: [],
+  stall: { x: 484, y: 148, shop: 'salgadoiro' },
   props: [
     { id: 'pegadas', kind: 'net', x: 94, y: 186 },
     { id: 'pena1', kind: 'rock', x: 232, y: 262, solid: [10, 7] },

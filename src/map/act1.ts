@@ -1,16 +1,13 @@
 /** Del monte al puente: el final del Acto I. */
-import { MONTE as T, PONTE as P } from '../data/acts';
+import { BARS, MONTE as T, PONTE as P } from '../data/acts';
 import { ESTADEA_LOOP, MONTE_RONDA, PONTE_RONDA } from '../data/lands';
 import { INTRO, VICTORY } from '../data/script';
 import { director, type Chapter } from './common';
-import type { Script } from './map';
+import type { MapScene, Script } from './map';
 
-export const startMonte: Chapter = (m, from, h) => {
-  const d = director(m, h), { p } = d;
-  m.song = 'cova';
-  d.examine({ lavadoiro: T.pond });
-
-  // La procesión: uno delante y cinco detrás, cada uno con su luz, dando la vuelta al soto.
+/** La Estadea: uno delante y cinco detrás, cada uno con su luz, dando la vuelta al soto. No se pelea con ella. */
+export function procession(m: MapScene): void {
+  const p = m.player;
   const loop = ESTADEA_LOOP, sides = loop.map((a, i) => { const b = loop[(i + 1) % 4]; return { a, b, n: Math.hypot(b.x - a.x, b.y - a.y) }; });
   let times = 0;
   for (let i = 0; i < 6; i++) {
@@ -24,6 +21,14 @@ export const startMonte: Chapter = (m, from, h) => {
       m.snap();
     } });
   }
+}
+
+export const startMonte: Chapter = (m, from, h) => {
+  const d = director(m, h), { p } = d;
+  m.song = 'cova';
+  d.examine({ lavadoiro: T.pond });
+
+  procession(m);
   d.patrol(MONTE_RONDA);
 
   const boss = m.add('xabarin', 880, 214, 'left');
@@ -43,9 +48,10 @@ export const startMonte: Chapter = (m, from, h) => {
     yield m.showCard('Fin del capítulo', 'Once velas siguen a un hombre, monte abajo.', 60);
     yield* d.leave('ponte');
   };
-  m.doors.push({ x: 838, y: 216, r: 34, once: true, run: fight });
+  // Se entra por el sur del claro.
+  m.doors.push({ x: 880, y: 292, r: 30, once: true, run: fight });
 
-  if (from === 'xabarin') return d.place(780, 220, 'right', 'Alguien resopla en el claro');
+  if (from === 'xabarin') return d.place(888, 350, 'up', 'Alguien resopla en el claro');
   m.doors.push({ x: 468, y: 406, r: 26, once: true, run: function* () {
     m.look = m.actor('luz2');
     yield* d.gather('right');
@@ -53,24 +59,24 @@ export const startMonte: Chapter = (m, from, h) => {
     yield* d.fold();
     m.look = null;
     m.goal = 'Cruza hacia el este sin tocar las luces';
-  } }, { x: 760, y: 220, r: 26, once: true, run: function* () {
+  } }, { x: 888, y: 330, r: 26, once: true, run: function* () {
     h.save('xabarin');
     m.goal = 'Alguien resopla en el claro';
   } });
   h.save('monte');
-  m.play((function* (): Script {
+  d.intro('monte', 'Cruza el monte hacia el este', function* () {
     yield m.showCard(T.title, T.sub, 3.6);
     yield* d.gather('right');
     yield m.say(T.opening);
     yield* d.fold();
-    m.goal = 'Cruza el monte hacia el este';
-  })());
+  });
 };
 
 export const startPonte: Chapter = (m, from, h) => {
   const d = director(m, h), { p } = d;
   m.song = 'camino';
-  m.lights = [{ x: 128, y: 112, r: 60 }];
+  m.lights.push({ x: 128, y: 112, r: 60 });
+  m.bars.push({ x: 410, y: 206, w: 60, h: 90, lines: BARS.ponte });
   d.examine({ barca: P.water, pena: P.water });
   const crowd = [['cernu', 96, 106, 'right'], ['sabela', 160, 104, 'left'], ['eira', 172, 132, 'left'], ['xabarin', 92, 138, 'right']] as const;
 
@@ -109,7 +115,7 @@ export const startPonte: Chapter = (m, from, h) => {
     yield m.ask(P.fire, 'Apagarlo y bajar al río', 'Aún no');
     if (m.answer) return;
     yield m.say(P.leave);
-    m.lights = [];
+    m.lights = m.lights.filter((l) => l.x !== 128);
     yield* m.rejoin(camp);
     m.take('lareira');
     d.patrol(PONTE_RONDA);
@@ -117,10 +123,9 @@ export const startPonte: Chapter = (m, from, h) => {
     m.doors.push({ x: 376, y: 262, r: 40, once: true, run: function* () { h.save('sello'); } });
   });
   h.save('ponte');
-  m.play((function* (): Script {
+  d.intro('ponte', 'Habla con los tuyos, o apaga el fuego', function* () {
     p.dir = 'down';
     yield m.showCard(P.title, P.sub, 3.6);
     yield m.say(P.opening);
-    m.goal = 'Habla con los tuyos, o apaga el fuego';
-  })());
+  });
 };

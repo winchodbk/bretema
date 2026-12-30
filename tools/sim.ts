@@ -2,6 +2,7 @@
 import { autoAction } from '../src/combat/autoplay';
 import { Battle, type Action, type Reaction } from '../src/combat/battle';
 import { seeded } from '../src/combat/rng';
+import { dressed, STAGES } from '../src/data/stages';
 import { SKILLS } from '../src/data/skills';
 import { AFOGADOS, CATURO, COLADA, LAVADOIRO, RESACA, REVOLTA, SOMBRAS, TRASNOS, MANADA, O_QUE_SOSTEN, PIOS, PROBA_PINCHEROTO, VIXIAS, VOLTA } from '../src/data/encounters';
 
@@ -12,8 +13,10 @@ const ONLY = process.argv[3] ?? '';
 function run(name: string, order: string[], policy: (b: Battle) => Action, encounter = O_QUE_SOSTEN, parry = 0): void {
   if (!name.includes(ONLY)) return;
   let wins = 0, turns = 0, kos = 0, reliefs = 0;
+  // Con el equipo que se suele llevar a ese nivel.
+  const worn = dressed(Object.values(STAGES).filter((s) => s.level <= encounter.level).pop() ?? STAGES.salgadoiro);
   for (let i = 0; i < N; i++) {
-    const b = new Battle(encounter, seeded(i + 1), order), luck = seeded(i + 90001);
+    const b = new Battle(encounter, seeded(i + 1), order, { worn }), luck = seeded(i + 90001);
     // Un jugador que acierta cada golpe con probabilidad `parry`.
     const foe = () => {
       const a = b.enemyAction() as Extract<Action, { type: 'skill' }>;

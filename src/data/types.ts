@@ -62,6 +62,9 @@ export interface Item {
   mp?: number;
   /** Fracción de HP máximo con la que se levanta un caído. */
   revive?: number;
+  /** Quita veneno y ceguera. */
+  cleanse?: boolean;
+  price: number;
 }
 
 export interface CharacterDef {
@@ -118,8 +121,12 @@ export interface Encounter {
   /** Se pierde pase lo que pase: sin técnicas ni respuestas, y la historia sigue por la derrota. */
   doomed?: boolean;
   level: number;
-  /** Multiplica HP, ATQ, MAG y experiencia de los enemigos: los de antes vuelven crecidos. */
+  /** Multiplica el ATQ y el MAG de los enemigos: los de antes vuelven crecidos. */
   power?: number;
+  /** Multiplica sus HP; sin él, lo mismo que `power`. */
+  bulk?: number;
+  /** Parte de un nivel que da a quien llega con el nivel previsto. Sin ella, la suma de los enemigos. */
+  gain?: number;
   party: string[];
   /** Quien entra en esta pelea sin ser aún del grupo. */
   guests?: string[];

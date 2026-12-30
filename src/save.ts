@@ -1,8 +1,11 @@
 /** Estado de la partida y guardado automático. */
-import { GEAR, type Outfit, type Slot } from './data/gear';
-import { join, type Progress } from './data/progress';
+import { fits, GEAR, type Outfit, type Slot } from './data/gear';
+import { join, xpAt, type Progress } from './data/progress';
+import { CHARACTERS } from './data/characters';
+import { past, type RegionId } from './data/regions';
+import { dressed, STAGES, type StageId } from './data/stages';
 
-export const CHECKPOINTS = ['salgadoiro', 'mamoa', 'eira', 'furna', 'caturo', 'monte', 'xabarin', 'ponte', 'sello', 'fraga', 'decurion', 'pico', 'serpe', 'castro', 'lupa', 'libredon', 'alen', 'ente', 'fin', 'casa'] as const;
+export const CHECKPOINTS = ['salgadoiro', 'mamoa', 'eira', 'furna', 'caturo', 'monte', 'xabarin', 'ponte', 'sello', 'fraga', 'decurion', 'pico', 'serpe', 'castro', 'lupa', 'libredon', 'alen', 'ente', 'fin', 'casa', 'enterro', 'alxibe', 'tumba', 'campo'] as const;
 export type Checkpoint = (typeof CHECKPOINTS)[number];
 export interface World {
   at: Checkpoint;
@@ -12,6 +15,11 @@ export interface World {
   /** Equipo encontrado, y quién lo lleva. */
   owned: string[];
   worn: Record<string, Outfit>;
+  coins: number;
+  /** Lo ya visto de cada mapa. */
+  seen: Record<string, string>;
+  /** Sitio al que se ha ido de paseo, fuera de la historia. */
+  where?: RegionId;
   /** Capítulo suelto: no se guarda. */
   trial?: boolean;
   /** Orden de combate: los cuatro primeros salen al campo. */
@@ -21,7 +29,7 @@ export interface World {
 }
 const KEY = 'bretema.partida';
 
-export const newWorld = (xp: Progress = { breixo: 0 }): World => ({ at: 'salgadoiro', xp, items: { pan: 3, mel: 1 }, owned: [], worn: {}, order: Object.keys(xp), flags: [] });
+export const newWorld = (xp: Progress = { breixo: 0 }): World => ({ at: 'salgadoiro', xp, items: { pan: 3, mel: 1 }, owned: [], worn: {}, coins: 20, seen: {}, order: Object.keys(xp), flags: [] });
 
 /** El grupo, en su orden. */
 export const members = (w: World): string[] => [...w.order.filter((id) => id in w.xp), ...Object.keys(w.xp).filter((id) => !w.order.includes(id))];
@@ -30,23 +38,48 @@ export function fielded(w: World, party: string[], guests: string[] = []): strin
   const row = members(w), at = (id: string) => (row.includes(id) ? row.indexOf(id) : row.length);
   return party.filter((id) => id in w.xp || guests.includes(id)).sort((a, b) => at(a) - at(b));
 }
-/** Quien llega tarde no entra por debajo del último del grupo. */
+/** Quien llega tarde no entra por debajo del último del grupo. A quien ya estaba no se le toca el nivel. */
 export function recruit(w: World, id: string): void {
+  if (id in w.xp) return;
   const least = Math.min(...Object.values(w.xp));
   join(w.xp, id);
-  w.xp[id] = Math.max(w.xp[id], least);
+  if (Number.isFinite(least)) w.xp[id] = Math.max(w.xp[id], least);
   w.order = members(w);
 }
-/** Se va: lo que llevaba queda libre y su sitio en la fila, para quien llegue. */
+/** Se va, y lo suyo con él; el accesorio, que es de todos, se queda. */
 export function dismiss(w: World, id: string): void {
   delete w.xp[id];
   delete w.worn[id];
+  w.owned = w.owned.filter((g) => GEAR[g].who !== id);
+}
+
+/** Los que esperan en la reserva aprenden algo menos que los que pelean. */
+export const BENCH = 0.8;
+
+/** Lo que sobra de nivel a cada uno al empezar por un capítulo sin partida: nadie llega igual que otro. */
+const SPREAD = [1, 1, 0, 0, -1, -1];
+/**
+ * Mundo para entrar suelto en un capítulo. Si la partida ya llegó hasta ahí, se va con el grupo, los niveles y el equipo propios;
+ * si no, con los que se suelen llevar. Nunca se guarda.
+ */
+export function visit(at: Checkpoint, stage: StageId, own: World | null): World {
+  const { level, ids, gear } = STAGES[stage];
+  if (own && past(own.at, at)) {
+    const w: World = { ...structuredClone(own), at, trial: true, where: undefined };
+    for (const id of Object.keys(w.xp)) if (!ids.includes(id)) delete w.xp[id];
+    for (const id of ids) recruit(w, id);
+    return w;
+  }
+  const w = newWorld(Object.fromEntries(ids.map((id, i) => [id, Math.max(xpAt(level + (ids.length > 1 ? SPREAD[i] : 0)), xpAt(CHARACTERS[id].joins))])));
+  // Lo de quien ya no está se fue con él.
+  const owned = gear.filter((g) => !GEAR[g].who || ids.includes(GEAR[g].who!));
+  return Object.assign(w, { at, items: { pan: 6, mel: 4, ondas: 2, ...(level > 8 ? { caldo: 2 } : {}) }, owned, worn: dressed(STAGES[stage]), coins: level * 25, trial: true });
 }
 
 /** Piezas que `id` puede ponerse en ese hueco: las suyas y las que nadie lleva. */
 export function choices(w: World, id: string, slot: Slot): string[] {
   const taken = Object.entries(w.worn).filter(([who]) => who !== id).flatMap(([, o]) => Object.values(o));
-  return w.owned.filter((g) => GEAR[g].slot === slot && GEAR[g].who.includes(id) && !taken.includes(g));
+  return w.owned.filter((g) => GEAR[g].slot === slot && fits(GEAR[g], id) && !taken.includes(g));
 }
 export function wear(w: World, id: string, slot: Slot, gear?: string): void {
   const o = (w.worn[id] ??= {});
@@ -57,12 +90,21 @@ export function wear(w: World, id: string, slot: Slot, gear?: string): void {
 /** Las partidas de la primera versión solo guardaban punto y experiencia, y los puntos iban un tramo por delante. */
 const OLD: Partial<Record<Checkpoint, Checkpoint>> = { eira: 'mamoa', caturo: 'furna' };
 
+/** Partidas de antes: fuera lo que ya no existe o ahora es de otra persona. */
+function tidy(w: World): World {
+  w.owned = w.owned.filter((g) => GEAR[g]);
+  for (const [id, o] of Object.entries(w.worn)) for (const [slot, g] of Object.entries(o) as [Slot, string][]) {
+    if (!GEAR[g] || GEAR[g].slot !== slot || !fits(GEAR[g], id)) delete o[slot];
+  }
+  return w;
+}
+
 export function parse(text: string | null): World | null {
   try {
     const v = JSON.parse(text ?? 'null') as Partial<World> | null;
     if (!v || !CHECKPOINTS.includes(v.at!) || !v.xp || !Object.values(v.xp).every((n) => Number.isFinite(n))) return null;
     if (!v.flags) return { ...newWorld(v.xp), at: OLD[v.at!] ?? v.at! };
-    return { ...newWorld(v.xp), ...v } as World;
+    return tidy({ ...newWorld(v.xp), ...v } as World);
   } catch { return null; }
 }
 export function load(): World | null {

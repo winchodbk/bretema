@@ -1,12 +1,12 @@
 /** Enemigos de combate, a la misma escala que los héroes: el mismo muñeco, visto desde el otro lado. Solo los sellos y lo que guardan son enormes. */
-import { giant, hound, rootling, snake } from './beasts';
+import { bat, boulder, fox, giant, hound, rootling, snake, toad, werewolf, wisp } from './beasts';
 import { Figure } from './figure';
 import { battler, SIZE, type PoseId } from './people';
 import { H, INK, mirror, Paint, R, tint, type Ramp } from './pixels';
 import { WOLF, wolfSheet } from './wolf';
 
-export type FoeId = 'lobo' | 'afogado' | 'vixia' | 'caturo' | 'estaca' | 'trasno' | 'sombra' | 'lavandeira' | 'tardo' | 'xabarin' | 'lexionario' | 'sagitario'
-  | 'decurion' | 'cobra' | 'ollaparo' | 'serpe' | 'lupa' | 'fio' | 'raigame' | 'esquecido' | 'ente' | 'urco' | 'urco_mar';
+export type FoeId = 'lobo' | 'loba' | 'afogado' | 'vixia' | 'caturo' | 'estaca' | 'trasno' | 'sombra' | 'lavandeira' | 'tardo' | 'xabarin' | 'lexionario' | 'sagitario'
+  | 'decurion' | 'cobra' | 'ollaparo' | 'serpe' | 'lupa' | 'fio' | 'raigame' | 'esquecido' | 'ente' | 'urco' | 'urco_mar' | 'raposo' | 'fogo' | 'morcego' | 'penedo' | 'sapo' | 'fundeiro' | 'chuchona' | 'nubeiro' | 'sedento' | 'vella' | 'amaro' | 'lobishome';
 export type FoePose = 'idle0' | 'idle1' | 'crouch' | 'leap' | 'hurt';
 export interface FoeSheet {
   pose: Record<FoePose, HTMLCanvasElement>;
@@ -46,7 +46,8 @@ function thread(pose: FoePose): HTMLCanvasElement {
 
 /** Los animales, mirando a la izquierda sobre el lienzo de un héroe: sirven también para el mapa. */
 export const BEASTS: Record<string, (pose: FoePose) => HTMLCanvasElement> = {
-  cobra: (p) => snake(p, SIZE), ollaparo: (p) => giant(p, SIZE), raigame: (p) => rootling(p, SIZE), urco: (p) => hound(p, SIZE), urco_mar: (p) => hound(p, SIZE),
+  raposo: (p) => fox(p, SIZE), fogo: (p) => wisp(p, SIZE), morcego: (p) => bat(p, SIZE), penedo: (p) => boulder(p, SIZE), sapo: (p) => toad(p, SIZE), lobo: (p) => fox(p, SIZE, true),
+  cobra: (p) => snake(p, SIZE), vella: (p) => snake(p, SIZE, true), lobishome: (p) => werewolf(p, SIZE), ollaparo: (p) => giant(p, SIZE), raigame: (p) => rootling(p, SIZE), urco: (p) => hound(p, SIZE), urco_mar: (p) => hound(p, SIZE),
 };
 
 // ───────────── Los enormes ─────────────
@@ -109,7 +110,7 @@ const HUGE: Partial<Record<FoeId, { draw: (p: FoePose) => HTMLCanvasElement } & 
 export const isHuge = (id: string): boolean => id in HUGE;
 
 export function foeSheet(id: FoeId): FoeSheet {
-  if (id === 'lobo') return { ...wolfSheet(), x: WOLF.x, y: WOLF.y, mid: 10, head: [WOLF.head[0], WOLF.head[1]], foot: 9 };
+  if (id === 'lobo' || id === 'loba') return { ...wolfSheet(), x: WOLF.x, y: WOLF.y, mid: 10, head: [WOLF.head[0], WOLF.head[1]], foot: 9 };
   const all = (draw: (k: FoePose) => HTMLCanvasElement) => Object.fromEntries(NAMES.map((k) => [k, draw(k)])) as FoeSheet['pose'];
   const huge = HUGE[id];
   if (huge) {
@@ -122,7 +123,7 @@ export function foeSheet(id: FoeId): FoeSheet {
   }
   const pose = all((k) => mirror(BEASTS[id]?.(k) ?? battler(id, POSE[k])));
   // Centro de la cabeza respecto a los pies, ya mirando a la derecha.
-  const [dx, up] = ({ cobra: [8, 21], ollaparo: [4, 29], urco: [15, 21], urco_mar: [15, 21], raigame: [6, 27], xabarin: [4, 22] } as Record<string, [number, number]>)[id] ?? [1, 22];
+  const [dx, up] = ({ cobra: [8, 21], vella: [8, 21], raposo: [10, 13], fogo: [0, 16], morcego: [0, 21], penedo: [2, 14], sapo: [6, 9], lobishome: [15, 21], ollaparo: [4, 29], urco: [15, 21], urco_mar: [15, 21], raigame: [6, 27], xabarin: [4, 22] } as Record<string, [number, number]>)[id] ?? [1, 22];
   const head: [number, number] = [SIZE.w - X + dx, Y - up];
-  return { pose, white: tint(pose.hurt, R.iron[3]), x: SIZE.w - X, y: Y, mid: id === 'ollaparo' ? 18 : 15, head, foot: id === 'ollaparo' ? 14 : id.startsWith('urco') ? 17 : 9 };
+  return { pose, white: tint(pose.hurt, R.iron[3]), x: SIZE.w - X, y: Y, mid: id === 'ollaparo' ? 18 : 15, head, foot: id === 'ollaparo' ? 14 : id.startsWith('urco') || id === 'lobishome' ? 17 : 9 };
 }

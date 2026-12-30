@@ -2,7 +2,7 @@
 
 JRPG por turnos en la Gallaecia de hacia el 44 d.C. La leyenda del desembarco del Apóstol es el fondo; el juego cuenta quién hizo posibles los "milagros".
 
-**Estado:** la historia es jugable de principio a fin, del prólogo al regreso a la aldea. Desde el título, *Elegir capítulo* entra en cualquiera de los ocho capítulos sin tocar la partida guardada. Los valores de `src/data/` mandan sobre este documento si difieren.
+**Estado:** la historia es jugable de principio a fin, del prólogo al campo de estrellas. Desde el título, *Elegir capítulo* entra en cualquiera de los ocho capítulos sin tocar la partida guardada. Los valores de `src/data/` mandan sobre este documento si difieren.
 
 ## 1. Premisa
 
@@ -30,12 +30,14 @@ Vida en la aldea, llegada de la barca, revelación del *Alén*. Rescate de Sabel
 - Cernu cree que el sello es *de* Lupa. Pista que no encaja: es más antiguo que ella y sus marcas miran hacia dentro.
 
 ### Acto II: *As trampas de Lupa*
-Se une Pincheroto. Infiltración entre las patrullas romanas y caída del puente. Pico Sacro: la sierpe y el vínculo de los toros. Muere Cernu, se une Artai. Derrota de Lupa en el castro Lupario: solo era una marioneta asustada.
+Se une Pincheroto. Infiltración entre las patrullas romanas y caída del puente. Pico Sacro: la sierpe y el vínculo de los toros. Muere Cernu, lo entierran bajo un castaño y se une Artai. Derrota de Lupa en el castro Lupario: solo era una marioneta asustada.
 
 **El giro:** los sellos no eran de Lupa. Encerraban al ente, y el grupo rompió el del puente. Cernu cierra el del Pico desde el otro lado, y eso le cuesta la vida. Lupa pidió que sus muertos no se fueran; algo dijo que sí.
 
 ### Acto III: *O que non contan os libros*
-Lupa, redimida, se convierte. La grieta real se abre bajo el Libredón. Mientras arriba se celebra el entierro, el grupo desciende al *Alén* y vence al ente. Regresa al amanecer, anónimo. La última pregunta es la primera del juego: «¿Y la red?».
+Lupa, redimida, se convierte. La grieta real se abre bajo el Libredón. Mientras arriba se celebra el entierro, el grupo desciende al *Alén* y vence al ente. Regresa al amanecer, anónimo. Vuelven todos a la aldea: «¿Y la red?». Banquete, visita a la tumba de Cernu y despedida, cada uno por su camino.
+
+**Epílogo.** Bosque de Libredón, hacia 820. El ermitaño Paio ve bajar siete luces y once pequeñas sobre una losa con siete rayas: *campus stellae*. «Los libros dirán que era por las estrellas. Algo de eso había.»
 
 ## 3. Reglas de combate
 
@@ -67,9 +69,11 @@ Inspirada en *Clair Obscur: Expedition 33*. Los ataques enemigos se ven llegar y
 - Es una ventaja, no una obligación: el equilibrio base se calcula sin parar nada.
 
 ### Experiencia y niveles
-- **Cada personaje tiene su experiencia y sus técnicas.** Todos cobran la cantidad entera, también la reserva y los caídos: nadie se queda atrás.
+- **Cada personaje tiene su experiencia y sus técnicas.** Quien pelea cobra la cantidad entera, también si cae; la reserva, el 80 %. Cambiar de capítulo no toca el nivel de nadie, y «Elegir capítulo» usa el grupo propio si la partida ya llegó hasta ahí.
 - Para el nivel *n* hacen falta `10 · n · (n − 1)` puntos en total: 20, 60, 120, 200, 300…
-- Cuatro técnicas propias por personaje, aprendidas por nivel. Sin tiendas de hechizos ni puntos que repartir.
+- **Nivel máximo 30.** Peleando con quien sale al paso, sin repetir zonas, se llega a O Que Bebe hacia el 24 y se acaba en el 25. Un test lo comprueba. Los encargos y las mazmorras opcionales suman uno o dos niveles más.
+- Lo que da cada combate se mide en partes de nivel (`gain` en `encounters.ts`), no por enemigo: así cada zona rinde lo previsto.
+- Seis técnicas propias por personaje (cuatro Cernu), aprendidas por nivel hasta el 24. Sin tiendas de hechizos ni puntos que repartir.
 - Quien se une trae su nivel de partida, y nunca entra por debajo del último del grupo. Al ganar se ve la barra, la subida y lo aprendido. En el mapa, **Esc** abre la ficha del grupo, con lo que falta por aprender y a qué nivel.
 - No hay encuentros al azar: los enemigos se ven y las peleas opcionales avisan antes.
 
@@ -109,34 +113,115 @@ Inspirada en *Clair Obscur: Expedition 33*. Los ataques enemigos se ven llegar y
 | Desatado | El próximo hechizo hace el doble | Hasta gastarlo |
 
 ### Exploración y mazmorras
-- **Quien se une llega espaciado**, con camino o mazmorra entre medias: Cernu, *mámoa*, Eira, *furna*, Sabela, *monte*, Xabarín, *puente y fraga*, Pincheroto, *Pico Sacro*, Artai.
-- Cada lugar tiene una idea propia: antorchas en la mámoa, compuertas de marea en la furna, la Estadea que hay que evitar en el monte, la piedra que pide la verdad en el Pico, dos hilos que cortar en el castro y tres luces con dueño en el Alén.
+- **Quien se une llega espaciado**, con camino o mazmorra entre medias: Cernu, *mámoa*, Eira, *gruta*, Sabela, *monte*, Xabarín, *puente y fraga*, Pincheroto, *Pico Sacro*, Artai, *aljibe*.
+- Cada lugar tiene una idea propia: antorchas en la mámoa, compuertas de marea en la gruta, la Estadea que hay que evitar en el monte, la piedra que pide la verdad en el Pico, dos hilos que cortar en el castro y tres luces con dueño en el Alén.
 - **Cofres** a la vista y **destellos** de un píxel, un instante cada pocos segundos, para quien mira despacio.
-- Los enemigos rondan por el mapa y persiguen si ven al grupo. No reaparecen.
+- **Plano** en la esquina, que se descubre andando y se guarda. Marca el puesto del Afiador, los cofres y las bocas. **Tab** lo oculta.
+- **Nadie choca con un muro invisible:** donde no se debe pasar, alguien del grupo o Aunia lo dice (`bars` en los guiones). A los discípulos no se les acerca nadie.
+- Los enemigos rondan por el mapa y persiguen si ven al grupo. Reaparecen solo al volver a un sitio desde el mapa.
+
+### Mapa de Iria
+Se abre al terminar el primer capítulo, al pasar de una región a otra, y desde cualquier **milladoiro** (piedras amontonadas junto al camino). Lo no visitado queda bajo la niebla. Cada sitio dice si la historia sigue allí, qué encargo tiene y cuántos cofres quedan. Breixo va andando por los caminos; **Enter** salta el paseo. Tras bajar al Alén ya no se puede volver.
+
+### Encargos
+Uno por mazmorra, más las dos opcionales. Se hacen durante la historia o volviendo después. Ninguno es matar un número de bichos.
+
+| Sitio | Encargo | Qué se hace | Premio |
+|---|---|---|---|
+| A mámoa | Tres cosas para el viaje | Encontrar el ajuar de una sombra | Cuenta |
+| As Furnas | La otra punta | Retorcer la sábana hacia el mismo lado que la lavandeira | Retal |
+| O monte | La última de la fila | Llevar una vela encendida antes de que se gaste | Vela |
+| A fraga | Cuatro bellotas | Buscarlas a frío y caliente (hace falta Pincheroto) | Amuleto |
+| O Pico Sacro | A Babilonia | Ayudar a una cóbrega vieja a mudar la piel. Jefe | Muda |
+| O alxibe | La que no duerme | Vaciar la poza y recuperar un caballo de barro | Muñeco |
+| Castro Lupario | Hora de levantarse | Decirle a cada vecino lo que lo despierta | Llave |
+| O Alén | Tres luces sueltas | Acorralar tres luces que huyen | Farol |
+| **A cidade asulagada** (desde la fraga) | El cuerno de la laguna | Tres cuernos suben y bajan el agua de la aldea de Sabela. Jefe: Amaro | Cuerno |
+| **O sétimo fillo** (desde el aljibe) | El séptimo hijo | Juntar tres prendas sin que el lobo os alcance. Jefe con dos finales: si se quema la piel, Roi va al banquete | Cinto o colmillo |
 
 ### Equipo
-Un arma y una ropa por personaje. **Cada pieza cambia el dibujo**, en el mapa y en combate. No hay tiendas: todo se encuentra. Se cambia en la ficha (**Esc**), donde también se ordena el grupo.
+Cuatro huecos: **arma, ropa, sombrero y accesorio**. Los tres primeros son de una sola persona y cambian su dibujo, en el mapa y en combate. El accesorio no se ve y vale para cualquiera: estadísticas, resistencias, estados que no entran o recuperar HP y MP en cada turno. De cada pieza hay una. Se cambia en la ficha (**Esc**), donde también se ordena el grupo.
 
-| Pieza | Para | Efecto |
-|---|---|---|
-| Espada das mámoas | Breixo | ATQ +7, MAG +2 |
-| Caxato de acivro | Cernu, Artai | ATQ +2, MAG +7 |
-| Puñais de óso | Eira | ATQ +6 |
-| Fouce de acibeche | Sabela | ATQ +2, MAG +6 |
-| Sago azul | Breixo | DEF +2, HP +8 |
-| Coroza de xuncos | Breixo, Cernu, Eira, Sabela, Artai | DEF +3 |
-| Capelo de vixía | Breixo, Eira | DEF +4, VEL −1 |
-| Liño da moura | Cernu, Eira, Sabela, Artai | DEF +1, MAG +2, MP +6 |
-| Maza ferrada | Xabarín | ATQ +10 |
-| Pelello de oso | Xabarín | DEF +4, HP +14 |
-| Caravilla de buxo | Pincheroto | ATQ +2, MAG +8 |
-| Manto de hedra | Pincheroto | DEF +3, MAG +2 |
-| Fouce de lúa | Sabela | ATQ +3, MAG +10 |
-| Cairos de serpe | Eira | ATQ +10, VEL +1 |
-| Lóriga romana | Breixo, Eira | DEF +7, VEL −1 |
-| Falcata de Decio | Breixo | ATQ +11, MAG +3 |
-| Bastón de Cernu | Artai | ATQ +3, MAG +9 |
-| Manto de Lupa | Breixo, Eira, Sabela, Artai | DEF +4, MAG +3, MP +8 |
+| Pieza | De quién | Hueco | Efecto | Precio |
+|---|---|---|---|---|
+| Espada de la mámoa | Breixo | Arma | ATQ +9 MAG +2 | 160 |
+| Falcata de Decio | Breixo | Arma | ATQ +18 MAG +4 | 520 |
+| Espada de la novena ola | Breixo | Arma | ATQ +28 MAG +8 Crítico +5 % | 1200 |
+| Sayo azul | Breixo | Ropa | HP +14 DEF +4 | 130 |
+| Loriga romana | Breixo | Ropa | HP +20 DEF +12 VEL -1 | 480 |
+| Manto del ahogado | Breixo | Ropa | HP +40 DEF +15 MAG +5 Mitad de daño de Agua | 1000 |
+| Casco de vigía | Breixo | Sombrero | DEF +4 | 110 |
+| Casco de antenas | Breixo | Sombrero | ATQ +3 DEF +9 | 560 |
+| Cayado de acebo | Cernu | Arma | ATQ +2 MAG +9 Mitad de daño de Trueno | 150 |
+| Hábito de liquen | Cernu | Ropa | MP +8 DEF +4 | 140 |
+| Corona de roble | Cernu | Sombrero | DEF +2 MAG +4 | 120 |
+| Hoz de azabache | Sabela | Arma | ATQ +3 MAG +9 | 160 |
+| Hoz de luna | Sabela | Arma | ATQ +5 MAG +17 | 540 |
+| Hoz del alba | Sabela | Arma | ATQ +8 MAG +27 | 1200 |
+| Lino de la moura | Sabela | Ropa | MP +10 DEF +3 MAG +3 | 150 |
+| Manto de Lupa | Sabela | Ropa | MP +20 DEF +11 MAG +8 | 900 |
+| Pañuelo de fiesta | Sabela | Sombrero | DEF +2 MAG +3 | 120 |
+| Corona de San Juan | Sabela | Sombrero | DEF +5 MAG +7 Sin ceguera | 520 |
+| Maza ferrada | Xabarín | Arma | ATQ +13 | 220 |
+| Yugo de bueyes | Xabarín | Arma | ATQ +21 DEF +3 | 560 |
+| Maza de piedra hincada | Xabarín | Arma | ATQ +32 DEF +5 | 1200 |
+| Pellejo de oso | Xabarín | Ropa | HP +24 DEF +6 | 220 |
+| Coraza de escamas | Xabarín | Ropa | HP +50 DEF +14 Mitad de daño de Fuego | 760 |
+| Cuernos de toro | Xabarín | Sombrero | ATQ +4 DEF +4 | 260 |
+| Corona de cera | Xabarín | Sombrero | HP +40 DEF +7 Mitad de daño de Oscuro | 700 |
+| Puñales de hueso | Eira | Arma | ATQ +9 | 160 |
+| Colmillos de sierpe | Eira | Arma | ATQ +17 VEL +1 | 520 |
+| Filos de viento | Eira | Arma | ATQ +26 VEL +3 Crítico +10 % | 1200 |
+| Coroza de juncos | Eira | Ropa | DEF +4 VEL +1 | 130 |
+| Jubón de noche | Eira | Ropa | HP +20 DEF +10 VEL +2 | 720 |
+| Capucha verde | Eira | Sombrero | DEF +3 VEL +1 | 120 |
+| Sombrero de plumas | Eira | Sombrero | ATQ +4 DEF +6 | 540 |
+| Nariz de boj | Pincheroto | Arma | ATQ +3 MAG +11 | 260 |
+| Nariz de hierro | Pincheroto | Arma | ATQ +6 MAG +18 | 560 |
+| Rama del roble viejo | Pincheroto | Arma | ATQ +8 MAG +28 | 1200 |
+| Manto de hiedra | Pincheroto | Ropa | DEF +6 MAG +3 | 300 |
+| Corcho doble | Pincheroto | Ropa | HP +30 DEF +14 Mitad de daño de Fuego | 720 |
+| Sombrero de seta | Pincheroto | Sombrero | DEF +3 MAG +5 | 240 |
+| Nido de mirlo | Pincheroto | Sombrero | MP +24 DEF +6 | 560 |
+| Bastón de Cernu | Artai | Arma | ATQ +4 MAG +18 | 500 |
+| Vara del rayo | Artai | Arma | ATQ +6 MAG +28 | 1200 |
+| Túnica de estrellas | Artai | Ropa | MP +16 DEF +8 | 420 |
+| Capa de tormenta | Artai | Ropa | MP +24 DEF +12 MAG +6 Mitad de daño de Trueno | 1000 |
+| Sombrero de pico | Artai | Sombrero | DEF +4 MAG +5 | 380 |
+| Dente de lobo | Cualquiera | Accesorio | ATQ +4 | 120 |
+| Brazalete de oro | Cualquiera | Accesorio | MAG +5 | 180 |
+| Torques de guerrero | Cualquiera | Accesorio | ATQ +6 DEF +6 | 520 |
+| Sandalias de peregrino | Cualquiera | Accesorio | VEL +3 | 300 |
+| Trébol de cuatro hojas | Cualquiera | Accesorio | Crítico +12 % | 340 |
+| Ristra de ajos | Cualquiera | Accesorio | Sin veneno | 150 |
+| Higa de azabache | Cualquiera | Accesorio | Sin ceguera | 150 |
+| Concha de vieira | Cualquiera | Accesorio | DEF +1 Mitad de daño de Agua | 260 |
+| Piedra del rayo | Cualquiera | Accesorio | Mitad de daño de Trueno y Tierra | 260 |
+| Ceniza de hoguera | Cualquiera | Accesorio | Mitad de daño de Fuego | 260 |
+| Bolsita de sal | Cualquiera | Accesorio | Mitad de daño de Oscuro | 320 |
+| Hierba de enamorar | Cualquiera | Accesorio | HP +5 %/turno | 480 |
+| Cera de abeja | Cualquiera | Accesorio | MP +5 %/turno | 480 |
+| Estrella caída | Cualquiera | Accesorio | DEF +4 HP y MP/turno | 1600 |
+| Cuenta de Ambata | Cualquiera | Accesorio | MP +14 MAG +4 | 300 |
+| Retal de sábana | Cualquiera | Accesorio | Sin veneno Sin ceguera | 360 |
+| Cabo de vela | Cualquiera | Accesorio | MAG +5 Mitad de daño de Oscuro | 340 |
+| Bellota de la suerte | Cualquiera | Accesorio | HP +40 DEF +4 | 420 |
+| Muda de cóbrega | Cualquiera | Accesorio | DEF +3 VEL +3 Mitad de daño de Tierra y Fuego | 560 |
+| Muñeco de barro | Cualquiera | Accesorio | DEF +6 HP +5 %/turno | 560 |
+| Llave puesta | Cualquiera | Accesorio | ATQ +7 VEL +2 Crítico +8 % | 560 |
+| Farol de la Estadea | Cualquiera | Accesorio | MAG +8 Mitad de daño de Oscuro MP +5 %/turno | 900 |
+| Cuerno de Amaro | Cualquiera | Accesorio | HP +40 MAG +7 Mitad de daño de Agua | 800 |
+| Cinto de Roi | Cualquiera | Accesorio | HP +50 DEF +5 VEL +4 | 900 |
+| Colmillo del séptimo | Cualquiera | Accesorio | ATQ +14 Crítico +10 % | 900 |
+
+### El Afiador
+Vendedor ambulante con carro, toldo a rayas rojas y crema, farol y rueda que echa chispas. Se le oye el chifre antes de verlo. Está en las salazones, el monte, el puente, la fraga, el Pico, el castro, Libredón y el Alén («Yo voy a todas partes»), y cada puesto añade género al anterior. Compra a mitad de precio. Las monedas salen de los combates.
+
+### Guardado
+La historia avanza por puntos (`CHECKPOINTS`). Entre ellos se guarda solo al cambiar de equipo, comprar, abrir un cofre o ganar un combate. Los capítulos sueltos no guardan.
+
+### En el móvil
+Con pantalla táctil aparecen palanca, A y B, y los avisos dejan de nombrar teclas. De pie, el juego ocupa el ancho y los mandos van debajo; tumbado, a los lados. También se puede tocar directamente cualquier opción. Con teclado, los mandos desaparecen.
 
 ## 4. Personajes
 
@@ -149,7 +234,7 @@ Un arma y una ropa por personaje. **Cada pieza cambia el dibujo**, en el mapa y 
 | Sabela, meiga | 46 | 32 | 6 | 8 | 14 | 10 | Hoz de bronce (ATQ +2, MAG +3) |
 | Xabarín, tanque | 88 | 8 | 16 | 15 | 4 | 6 | Maza de roble y hierro (ATQ +5) |
 | Eira, pícara | 50 | 14 | 12 | 8 | 7 | 16 | Par de puñales (ATQ +3) |
-| Pincheroto, invocador | 56 | 28 | 8 | 12 | 14 | 7 | Caravilla de carballo (ATQ +2, MAG +4) |
+| Pincheroto, invocador | 56 | 28 | 8 | 12 | 14 | 7 | Nariz de roble (ATQ +2, MAG +4) |
 
 ### Crecimiento por nivel
 | Personaje | HP | MP | ATQ | DEF | MAG | VEL |
@@ -163,38 +248,51 @@ Un arma y una ropa por personaje. **Cada pieza cambia el dibujo**, en el mapa y 
 | Artai | 5 | 3 | 0,6 | 0,8 | 2,3 | 0,5 |
 
 ### Habilidades
-Entre corchetes, el nivel en que se aprenden. Se unen a nivel: Breixo 1, Cernu 2, Eira 3, Sabela 4, Xabarín 6, Pincheroto 8, Artai 9.
+Se unen a nivel: Breixo 1, Cernu 2, Eira 3, Sabela 4, Xabarín 6, Pincheroto 8, Artai 9, o al del último del grupo si es mayor.
 
-| Personaje | Habilidad (MP) | Efecto |
-|---|---|---|
-| Breixo | Fío do Alén (4) [3] | Corte Sagrado ×1,4 |
-| | Ferro aceso (4) [1] | Corte de Fuego ×1,4 |
-| | Aguantar a liña (3) [5] | Cubre a un aliado |
-| | Maré alta (8) [9] | Tajo Sagrado ×1,1 a todos |
-| Cernu | Lóstrego (5) [1] | Trueno ×1,6 |
-| | Lume vello (5) [4] | Fuego ×1,6 |
-| | Casca de carballo (4) [3] | DEF +30 % a un aliado |
-| | Treboada (9) [8] | Trueno ×1,2 a todos |
-| Artai | Faísca (4) [1] | Trueno ×1,4 |
-| | Labarada (7) [4] | Fuego ×1,1 a todos |
-| | Alento desatado (6) [8] | Su próximo hechizo hace ×2; pierde un 10 % de HP |
-| | Sarabia (8) [12] | Agua ×1,3 a todos |
-| Sabela | Mans quentes (4) [1] | Cura MAG ×1,8 |
-| | Luz mansa (5) [3] | Sagrado ×1,5 |
-| | Auga limpa (3) [5] | Quita estados alterados |
-| | Nana (9) [9] | Cura MAG ×1,1 a todo el grupo |
-| Xabarín | Embestida (4) [4] | Golpe ×1,6 |
-| | Bruar (2) [1] | Provoca |
-| | Coiro duro (3) [6] | DEF propia +50 % |
-| | Fozar (6) [9] | Golpe de Tierra ×1,1 a todos |
-| Eira | Man lixeira (0) [1] | Roba un objeto |
-| | Gume sucio (3) [3] | Golpe ×0,9 con veneno |
-| | Area nos ollos (3) [5] | Ciega |
-| | Dous fíos (5) [9] | Golpe ×1,8 |
-| Pincheroto | O Cervo (8) [1] | Tierra ×1,5 a todos |
-| | A Londra (6) [4] | Agua ×1,8 |
-| | A Curuxa (7) [7] | Oscuro ×1,4 y ciega |
-| | Raíces (8) [10] | DEF +30 % a todo el grupo |
+| Personaje | Nivel | Habilidad (MP) | Efecto |
+|---|---|---|---|
+| Breixo | 1 | Ferro aceso (4) | Corte de Fuego (×1,4). |
+|  | 3 | Fío do Alén (4) | Corte Sagrado (×1,4). |
+|  | 6 | Corte de salitre (4) | Corte de Agua (×1,4). |
+|  | 8 | Aguantar a liña (3) | Recibe por un aliado los golpes dirigidos a él, a mitad de daño. No cubre ataques de grupo. |
+|  | 11 | Maré alta (8) | Un tajo largo como una ola: Agua a todos (×1,1). |
+|  | 16 | Corte fondo (8) | Un tajo sin prisa y sin adornos (×2,3). |
+|  | 22 | A novena (13) | La ola con la que se nace: Sagrado a todos (×1,7). |
+| Cernu | 1 | Lóstrego (5) | Magia de Trueno (×1,6). |
+|  | 3 | Casca de carballo (4) | DEF +30 % a un aliado durante 3 turnos. |
+|  | 5 | Lume vello (5) | Magia de Fuego (×1,6). |
+|  | 10 | Treboada (9) | Tormenta entera: Trueno a todos (×1,2). |
+| Sabela | 1 | Mans quentes (4) | Cura a un aliado (MAG ×1,8). |
+|  | 3 | Luz mansa (5) | Magia Sagrada (×1,5). |
+|  | 6 | Auga limpa (3) | Quita los estados alterados de un aliado. |
+|  | 12 | Nana (9) | Canta bajo: cura a todo el grupo (MAG ×1,1). |
+|  | 16 | Luz do faro (11) | Un barrido de luz: Sagrado a todos (×1,4). |
+|  | 21 | Arrolo (15) | La nana entera: cura mucho a todo el grupo (MAG ×1,9). |
+| Xabarín | 1 | Bruar (2) | Atrae los golpes individuales durante 2 turnos. |
+|  | 4 | Embestida (4) | Con todo el monte detrás: golpe de Tierra (×1,6). |
+|  | 6 | Coiro duro (3) | DEF propia +50 % durante 2 turnos. |
+|  | 13 | Fozar (6) | Levanta el suelo: Tierra a todos (×1,1). |
+|  | 17 | Testarada (9) | Sin arma y sin pensar (×2,5). |
+|  | 22 | Tremor (10) | Un pisotón que se nota en el valle de al lado: Tierra a todos (×1,6). |
+| Eira | 1 | Man lixeira (0) | Intenta robar un objeto. |
+|  | 3 | Gume sucio (3) | Golpe Oscuro (×0,9) que envenena durante 3 turnos. |
+|  | 6 | Area nos ollos (3) | Ciega 2 turnos: los golpes físicos fallan la mitad de las veces. |
+|  | 11 | Dous fíos (5) | Los dos puñales a la vez (×1,8). |
+|  | 16 | Paso de sombra (8) | Aparece detrás: Oscuro (×2,2). |
+|  | 21 | Chuvia de coitelos (11) | Nadie sabe dónde los guardaba: a todos (×1,6). |
+| Pincheroto | 1 | O Cervo (8) | Llama al ciervo: Tierra a todos (×1,5). Repite a la mitad en su próximo turno. |
+|  | 4 | A Londra (6) | Llama a la nutria: Agua (×1,8). Repite a la mitad en su próximo turno. |
+|  | 7 | A Curuxa (7) | Llama a la lechuza: Oscuro (×1,4) y ciega. Repite a la mitad en su próximo turno. |
+|  | 15 | Raíces (8) | Arraiga al grupo: DEF +30 % a todos durante 3 turnos. |
+|  | 18 | O Souto (12) | Da sombra un momento: cura a todo el grupo (MAG ×1,5). |
+|  | 23 | Toxo bravo (13) | Un tojal entero, de golpe: Tierra a todos (×2). |
+| Artai | 1 | Faísca (4) | Magia de Trueno (×1,4). |
+|  | 4 | Labarada (7) | Magia de Fuego a todos (×1,1). |
+|  | 8 | Alento desatado (6) | Su próximo hechizo hace el doble. Le cuesta un 10 % de sus HP. |
+|  | 18 | Sarabia (8) | Granizo: Agua a todos (×1,3). |
+|  | 21 | Raio mestre (11) | El rayo de Cernu, por fin (×2,5). |
+|  | 24 | Fogo de estrelas (15) | Cae despacio: Sagrado a todos (×1,9). |
 
 ### Pincheroto, el invocador
 Tocón vivo de carballo: corteza, musgo, dos huecos por ojos y una caravilla por nariz. Es la criatura fantástica del grupo. Aunque su forma sea extraña, se le trata con seriedad: no es la mascota cómica.
@@ -215,88 +313,122 @@ Tocón vivo de carballo: corteza, musgo, dos huecos por ojos y una caravilla por
 | Enemigo | HP | ATQ | DEF | MAG | VEL | Débil | Resiste |
 |---|---|---|---|---|---|---|---|
 | **O Que Sostén** | 760 | 63 | 18 | 52 | 11 | Trueno | Agua |
-| **O Urco** (de vuelta) | 120 | 20 | 6 | 10 | 9 | Fuego | Agua |
-| Lobo da néboa | 26 | 13 | 4 | 2 | 11 | Fuego | – |
-| Afogado | 56 | 26 | 8 | 4 | 6 | Trueno | Agua |
+| **O Urco (de vuelta)** | 120 | 20 | 6 | 10 | 9 | Fuego | Agua |
+| Lobo de la niebla | 26 | 13 | 4 | 2 | 11 | Fuego | – |
+| Loba vieja | 104 | 54 | 9 | 6 | 15 | Fuego | – |
+| Ahogado | 56 | 26 | 8 | 4 | 6 | Trueno | Agua |
 | Trasno | 42 | 22 | 6 | 6 | 15 | Fuego | Tierra |
-| Sombra baleira | 62 | 10 | 6 | 30 | 10 | Sagrado | Oscuro |
-| Lavandeira | 92 | 12 | 8 | 34 | 8 | Fuego | Agua |
-| Vixía de Lupa | 60 | 26 | 12 | 4 | 9 | Trueno | – |
-| **Caturo** | 440 | 64 | 12 | 10 | 9 | Trueno | – |
+| Sombra hueca | 62 | 10 | 6 | 30 | 10 | Sagrado | Oscuro |
+| Lavandeira | 92 | 12 | 8 | 34 | 8 | Oscuro | Agua |
+| Vigía de Lupa | 60 | 26 | 12 | 4 | 9 | Trueno | – |
+| **Caturo** | 440 | 64 | 12 | 10 | 9 | Agua | Tierra |
 | Estaca | 40 | 0 | 4 | 4 | 1 | Fuego | Agua |
 | Tardo | 110 | 50 | 9 | 40 | 12 | Sagrado | Oscuro |
-| **Xabarín** | 880 | 74 | 20 | 6 | 14 | Trueno | Tierra |
-| Lexionario | 150 | 74 | 20 | 4 | 9 | Trueno | – |
-| Sagitario | 115 | 72 | 10 | 4 | 14 | Fuego | – |
+| **Xabarín** | 880 | 74 | 20 | 6 | 14 | Fuego | Tierra |
+| Legionario | 150 | 74 | 20 | 4 | 9 | Tierra | – |
+| Sagitario | 115 | 72 | 10 | 4 | 14 | Oscuro | – |
 | **Decio, decurión** | 850 | 80 | 22 | 8 | 14 | Trueno | – |
 | Cóbrega | 125 | 76 | 12 | 36 | 15 | Agua | Tierra |
 | **Olláparo** | 900 | 100 | 18 | 6 | 11 | Oscuro | Tierra |
-| **A Serpe do Pico** | 1350 | 72 | 24 | 44 | 12 | Agua | Fuego, Tierra |
+| **La Sierpe del Pico** | 1350 | 72 | 24 | 44 | 12 | Agua | Fuego, Tierra |
 | **Lupa** | 1300 | 82 | 20 | 60 | 17 | Sagrado | Oscuro |
-| Fío | 150 | 0 | 10 | 4 | 1 | Sagrado, Fuego | Oscuro |
-| Raigame | 270 | 110 | 18 | 62 | 11 | Fuego | Agua |
-| Esquecido | 200 | 20 | 14 | 70 | 12 | Sagrado | Oscuro |
+| Hilo | 150 | 0 | 10 | 4 | 1 | Fuego | Oscuro |
+| **Cóbrega vieja** | 620 | 82 | 16 | 40 | 14 | Oscuro | Tierra |
+| **Amaro, el que toca** | 900 | 60 | 18 | 62 | 11 | Tierra | Agua |
+| **O sétimo fillo** | 1000 | 88 | 18 | 30 | 19 | Fuego | Oscuro |
+| Raposo | 78 | 46 | 7 | 10 | 18 | Trueno | – |
+| Fuego fatuo | 74 | 10 | 5 | 44 | 13 | Agua | Fuego, Oscuro |
+| Murciélago | 48 | 24 | 5 | 18 | 17 | Trueno | Oscuro |
+| Penedo | 190 | 74 | 28 | 6 | 6 | Tierra | Fuego, Trueno |
+| Sapo de pozo | 84 | 28 | 9 | 26 | 9 | Oscuro | Agua |
+| Hondero | 110 | 70 | 9 | 4 | 15 | Agua | – |
+| Chuchona | 96 | 28 | 9 | 20 | 16 | Fuego | Oscuro |
+| Nubeiro, chuchona, fuego fatuo | Hecho: enemigos del Xiabre, el castro y el monte |
+| Sediento | 215 | 70 | 12 | 66 | 9 | Agua | Oscuro |
+| Raigón | 270 | 110 | 18 | 62 | 11 | Fuego | Agua |
+| Olvidado | 200 | 20 | 14 | 70 | 12 | Trueno | Oscuro |
 | **O Que Bebe** | 2300 | 92 | 24 | 60 | 15 | Sagrado | Oscuro, Agua |
 
-En algunas peleas posteriores los enemigos del Acto I vuelven reforzados (`power` en `encounters.ts`).
+**Reparto de elementos.** Enemigos débiles a cada uno: Fuego 9, Trueno 7, Agua 6, Oscuro 5, Sagrado 4, Tierra 4. En cada tramo de la historia hacen falta al menos tres, y el grupo ya los tiene: Cernu y Artai llevan Trueno y Fuego; Breixo, Fuego y Agua; Sabela, Sagrado y Agua; Xabarín, Tierra; Eira, Oscuro; Pincheroto, los de sus criaturas. `tests/world.test.ts` avisa si un elemento pasa del 28 % de las debilidades.
+
+Los valores son de base: cada combate los multiplica (`power` para el daño y `bulk` para la vida, en `encounters.ts`) según el nivel con que se llega.
 
 - **Trasnos.** Rápidos y tramposos: los que más amagan.
 - **Caturo, o Gardián do Salgadoiro.** Entregó a los muertos de su aldea para que Lupa respetase a los vivos. Drena a Sabela, atada a dos estacas débiles al Fuego, y se cura 18 HP por estaca. Al romper las dos, Sabela se suma al combate. *Enseña a elegir objetivo.*
 - **Xabarín.** Lupa le hizo creer que la barca trajo la peste que mató a los suyos. Escarba un turno y embiste. Al 30 % de HP se le agrieta la máscara y se detiene: no se le mata. *Enseña a leer avisos.*
-- **O Que Sostén.** Los obreros ahogados al levantar el puente, fundidos con el pilar del sello. Pancada, Derrube, Pancada y **Crecida**, que golpea a todo el grupo. Un turno antes el río se retira. Se le puede robar *Auga das nove ondas*, que levanta a un caído. *Enseña el relevo.*
-- **Decio, decurión.** Pelea entre dos lexionarios y ordena la carga. Es el jefe más duro si no se para nada.
+- **O Que Sostén.** Los obreros ahogados al levantar el puente, fundidos con el pilar del sello. Pancada, Derrube, Pancada y **Crecida**, que golpea a todo el grupo. Un turno antes el río se retira. Se le puede robar *Agua de las nueve olas*, que levanta a un caído. *Enseña el relevo.*
+- **Decio, decurión.** Pelea entre dos legionarios y ordena la carga. Es el jefe más duro si no se para nada.
 - **Olláparo.** Un ojo y ninguna malicia: «Nadie pasó. Yo lo vi». Resiste Tierra y es débil a lo Oscuro.
-- **A Serpe do Pico.** Avisa antes del aliento. Al 40 % muda la piel y ataca más seguido.
+- **La Sierpe del Pico.** Avisa antes del aliento. Al 40 % muda la piel y ataca más seguido.
 - **Lupa.** Dos hilos le devuelven 40 HP cada uno; se pueden cortar. Al 12 % suelta el cuchillo.
 - **O Que Bebe.** Al 50 % se abre y cambia de ataques. Débil a lo Sagrado.
 
-### Equilibrio de los capítulos nuevos
-Medido con `npx vite-node tools/tune.ts 40`: 40 combates por fila, sin parar nada, al nivel previsto. Con tan pocos combates, el margen es de varios puntos.
+### Equilibrio
+Medido con `npx vite-node tools/tune.ts 150 "" ver`: 150 combates por fila, sin parar nada, con el nivel y el equipo habituales (`src/data/stages.ts`). El margen es de unos puntos.
 
-| Pelea | Nivel | Victorias | Turnos | Caídas |
-|---|---|---|---|---|
-| tardos | 6 | 100 % | 24 | 0,38 |
-| brezal | 6 | 100 % | 22 | 1,00 |
-| xabarin | 6 | 98 % | 30 | 1,27 |
-| riada | 7 | 100 % | 26 | 0,03 |
-| patrulla | 8 | 100 % | 18 | 1,20 |
-| leva | 8 | 100 % | 21 | 1,43 |
-| decurion | 9 | 90 % | 46 | 3,38 |
-| cobras | 10 | 100 % | 26 | 1,73 |
-| galeria | 10 | 100 % | 24 | 1,52 |
-| ollaparo | 10 | 100 % | 33 | 1,48 |
-| serpe | 11 | 100 % | 61 | 2,25 |
-| garda | 12 | 100 % | 17 | 0,82 |
-| ronda | 12 | 100 % | 12 | 0,00 |
-| lupa | 13 | 98 % | 50 | 1,65 |
-| raigames | 14 | 100 % | 19 | 0,97 |
-| esquecidos | 14 | 100 % | 18 | 0,63 |
-| ente | 15 | 98 % | 71 | 1,48 |
+| Pelea | Victorias | Turnos | Caídas |
+|---|---|---|---|
+| afogados | 97 % | 11 | 0,1 |
+| manada | 100 % | 12 | 0,0 |
+| trasnos | 100 % | 13 | 0,2 |
+| revolta | 100 % | 13 | 0,1 |
+| sombras | 98 % | 13 | 0,1 |
+| vixias | 100 % | 14 | 0,6 |
+| resaca | 100 % | 12 | 0,4 |
+| lavadoiro | 100 % | 10 | 0,9 |
+| colada | 99 % | 15 | 0,4 |
+| pios | 100 % | 14 | 0,3 |
+| caturo | 85 % | 32 | 1,7 |
+| tardos | 98 % | 18 | 0,8 |
+| fogos | 99 % | 18 | 1,3 |
+| brezal | 99 % | 19 | 0,8 |
+| xabarin | 95 % | 31 | 1,5 |
+| riada | 98 % | 26 | 1,8 |
+| o-que-sosten | 95 % | 62 | 1,1 |
+| patrulla | 99 % | 17 | 1,9 |
+| leva | 99 % | 20 | 2,6 |
+| decurion | 93 % | 44 | 3,1 |
+| cobras | 100 % | 15 | 1,2 |
+| galeria | 100 % | 12 | 0,8 |
+| ollaparo | 97 % | 34 | 3,8 |
+| serpe | 95 % | 58 | 1,8 |
+| garda | 100 % | 16 | 0,7 |
+| ronda | 100 % | 16 | 0,9 |
+| pozo | 100 % | 15 | 0,9 |
+| cisterna | 100 % | 18 | 1,1 |
+| lupa | 93 % | 50 | 2,9 |
+| raigames | 100 % | 17 | 0,8 |
+| esquecidos | 100 % | 19 | 2,6 |
+| ente | 91 % | 70 | 2,0 |
+| asolagados | 100 % | 22 | 0,0 |
+| algas | 100 % | 18 | 1,0 |
+| amaro | 91 % | 47 | 3,7 |
+| vella | 99 % | 37 | 2,6 |
+| touza | 100 % | 16 | 1,0 |
+| uiveos | 100 % | 16 | 2,2 |
+| lobishome | 91 % | 48 | 3,4 |
 
 ### Equilibrio de O Que Sostén
-Medido con `npm run sim` (3.000 combates, IA sencilla que ni defiende ni roba):
+Medido con `npm run sim 250` (250 combates, IA sencilla que ni defiende ni roba):
 
 | Grupo | Victorias | Relevos por combate |
 |---|---|---|
-| Eira en la reserva (por defecto) | 95 % | 0,76 |
-| Cernu en la reserva | 97 % | 0,40 |
-| Xabarín en la reserva | 95 % | 0,70 |
-| Sabela en la reserva | 96 % | 0,78 |
-| Cuatro, sin reserva | 49 % | – |
+| Eira en la reserva (por defecto) | 93 % | 0,66 |
+| Cernu en la reserva | 94 % | 0,54 |
+| Xabarín en la reserva | 94 % | 0,90 |
+| Sabela en la reserva | 87 % | 0,98 |
+| Cuatro, sin reserva | 57 % | 0,00 |
 | Cinco, solo con Atacar | 0 % | 1,00 |
-| Pincheroto en lugar de Cernu, Eira en la reserva | 95 % | 0,78 |
-| Los seis (combate de prueba) | 100 % | 1,14 |
+| Pincheroto en lugar de Cernu, Eira en la reserva | 90 % | 0,90 |
 
 | Aciertos al parar (grupo por defecto) | Victorias | Turnos |
 |---|---|---|
-| 0 % | 95 % | 49 |
-| 25 % | 99 % | 46 |
-| 50 % | 100 % | 42 |
-| 100 % | 100 % | 31 |
+| 0 % | 93 % | 62 |
+| 25 % | 100 % | 61 |
+| 50 % | 100 % | 59 |
+| 100 % | 100 % | 48 |
 
-El jugador automático usa los especiales en cuanto puede, con un 60 % de aciertos. Sin reserva se ganaba el 4 % antes de que existieran y ahora el 49 %: el relevo sigue pesando, pero menos.
-
-Con seis, este jefe se queda corto; los del Acto II están medidos contra el grupo completo.
+El jugador automático usa los especiales en cuanto puede, con un 60 % de aciertos.
 
 ## 6. Capítulos
 
@@ -318,22 +450,21 @@ Equilibrio de la vuelta (1.000 combates): 97 % de victorias usando la técnica s
 ### O Salgadoiro
 Dos noches después, ría arriba. El grupo se adelanta a la comitiva.
 
-1. **Los afogados.** Muertos sin nadie dentro. Uno lleva el nudo de un vecino de Bamio. Después, la **mámoa**: antorchas, trasnos y la moura.
-2. **Eira** está rodeada por tres vixías y mete a Breixo en la pelea. Lleva una chapa con la espiral del sello. Después, la **furna**: compuertas de marea y lavandeiras.
+1. **Los ahogados.** Muertos sin nadie dentro. Uno lleva el nudo de un vecino de Bamio. Después, la **mámoa**: antorchas, trasnos y la moura.
+2. **Eira** está rodeada por tres vigías y mete a Breixo en la pelea. Lleva una chapa con la espiral del sello. Después, la **gruta** (*As Furnas*): compuertas de marea y lavandeiras.
 3. **Las salazones.** Fosas vacías, sal que no sala y vecinos atrancados. Caturo ata a Sabela a dos estacas que beben: entrega a los muertos para salvar a los vivos.
 4. **El amanecer.** Caturo reescribe los nombres raspados del ara. Teodoro y Atanasio pasan con el cuerpo sin saber nada: «Alguien nos guarda».
 
-Opcionales: una manada en la arena y tres afogados en un pío. La partida se guarda sola tras cada tramo de la historia y se retoma con *Continuar*.
+Opcionales: una manada en la arena y tres ahogados en una tina. La partida se guarda sola tras cada tramo de la historia y se retoma con *Continuar*.
 
-Equilibrio (3.000 combates, sin parar nada salvo donde se indica):
+Equilibrio de Caturo (250 combates):
 
-| Combate | Victorias | Turnos |
-|---|---|---|
-| Tres vixías | 100 % | 16 |
-| Caturo, rompiendo las estacas | 98 % | 26 |
-| Caturo, parando el 40 % | 100 % | 24 |
-| Caturo, sin tocar las estacas | 7 % | 25 |
-| Caturo, solo con Atacar | 0 % | 23 |
+| Cómo se juega | Victorias |
+|---|---|
+| Rompiendo las estacas | 92 % |
+| Parando el 40 % | 100 % |
+| Sin tocar las estacas | 1 % |
+| Solo con Atacar | 0 % |
 
 ### Del monte al Alén
 
@@ -342,10 +473,14 @@ Equilibrio (3.000 combates, sin parar nada salvo donde se indica):
 | **O monte** | Tardos, la Estadea dando vueltas al soto y Xabarín en el claro. Sus once muertos van en la fila | «Once velas siguen a un hombre, monte abajo» |
 | **A ponte** | Noche junto al fuego, con una conversación por personaje. Bajo el arco, O Que Sostén | El puente queda agrietado y el carro cruza |
 | **A fraga talada** | El carballo talado y Pincheroto. El campamento, Decio y la jaula abierta | El puente cae con la tropa encima: «el primer milagro» |
-| **O Pico Sacro** | La pedra de abalar pide la verdad. Artai, el olláparo y la Serpe | Cernu cambia el nudo de mano y muere. Los toros despiertan mansos |
+| **O Pico Sacro** | La pedra de abalar pide la verdad. Artai, el olláparo y la Serpe | Cernu coge la cuerda del sello, que solo se sujeta desde el otro lado, y muere. Los toros despiertan mansos |
+| **O castiñeiro** | Lo entierran bajo un castaño. Prometen volver a contárselo. Se une Artai | Los del carro rezan ante una tumba sin nombre |
+| **O alxibe** | Mazmorra bajo el castro, por donde Lupa metía a Xabarín | Sale al patio |
 | **Castro Lupario** | Un castro que duerme de pie. Dos hilos que cortar y Lupa | Lupa explica los sellos y pacta el silencio |
 | **Libredón e o Alén** | Mientras arriba cavan la tumba, el grupo baja. Tres luces, cada una de alguien, y Cernu aguantando la puerta | O Que Bebe cae y los nombres salen |
-| **A aldea** | Regreso | «¿Y la red?» |
+| **A aldea** | Regreso con todos y banquete, con muiñeira, olláparo y una cuchara de menos | «¿Y la red?» |
+| **O castiñeiro** | Visita a Cernu y despedidas | La cuchara aparece |
+| **Oitocentos anos despois** | Paio y las luces | «Un campo entero de estrellas» |
 
 ## 7. Folclore
 
@@ -357,13 +492,13 @@ Todo lo extraño sale de la tradición gallega, llevado a antes de los nombres c
 | O Urco | Hecho: el perro negro que sale del mar y anuncia la muerte. Abre y cierra la historia |
 | Afogados, Raíña Lupa, sierpe del Pico Sacro, toros bravos | Hecho |
 | Santa Compaña | Hecho, sin cruz ni caldero: la *Estadea*, los muertos en fila con luces. No se vence: se evita |
-| Mouros e mouras | Hecho: la moura de la mámoa y su liño. Pendiente: mercader extraña |
-| Lavandeiras | Hecho: enemigo de la furna, que cura a los demás. Pendiente: evitar la pelea torciendo la ropa en su mismo sentido |
-| Lobishome | Un vecino al que Lupa cobró la forma. Jefe opcional con dos finales |
+| Mouros e mouras | Hecho: la moura de la mámoa y su liño. El mercader es el Afiador |
+| Lavandeiras | Hecho: enemigo que cura a los demás, y un encargo en la gruta donde hay que torcer la ropa en su mismo sentido |
+| Lobishome | Hecho: mazmorra opcional *O sétimo fillo*. Se lucha con él y se decide si quemar la piel |
 | Trasnos e tardo | Hecho: trasnos en la mámoa, tardos en el monte |
 | Olláparo | Hecho: jefe en el Pico Sacro, al que se engaña siendo «nadie» |
-| Nubeiro | Trae las tormentas. Fija el elemento del combate mientras viva |
-| Cidade asulagada | Aldea bajo una laguna cuyas campanas serán aquí cuernos. Lugar opcional |
+| Nubeiro, chuchona, fuego fatuo | Hecho: enemigos del Xiabre, el castro y el monte |
+| Cidade asulagada | Hecho: mazmorra opcional. Las campanas son aquí cuernos |
 | San Andrés de Teixido | «Vai de morto quen non foi de vivo»: lagartos y sapos que son almas. Camino opcional |
 | Pedras de abalar | Hecho: la entrada del Pico se mueve si se le dice la verdad |
 | Vákner | Bestia del camino a Fisterra. Jefe opcional del Acto III |
@@ -376,18 +511,19 @@ Pixel art estricto, al estilo de los 16 bits.
 - **Paleta única** (`R` en `src/scenes/pixels.ts`), en rampas de sombra a luz. Nada usa colores fuera de ella.
 - **Sin transparencias ni degradados suaves:** niebla, luz, sombras y fundidos van con trama.
 - **Luz:** fría desde arriba a la izquierda; canto cálido a la derecha por la antorcha. Contorno oscuro.
-- **Personajes:** unas tres cabezas de alto y unos 60 px propios (30 del escenario), con pliegues, correajes y seis tonos por material. La cara son los ojos: sin nariz ni boca. Cada uno tiene su peinado: cinta y pelo corto Breixo, trenza Eira, pano de liño Sabela, trenza en la sien Artai. Cada pieza se contornea con el tono más hondo de su color, no con negro. Una ficha por personaje (`LOOKS` en `src/scenes/people.ts`) se viste sobre un esqueleto común; las piezas se modelan con `sculpt.ts`. En combate hay siete poses y el arma está siempre en la mano; en el mapa cuelga del cinturón. Andan en ocho pasos y todo el grupo va en fila detrás de quien se maneja, reserva incluida. Tienen rampas propias (`H` en `pixels.ts`); los escenarios siguen con `R`.
+- **Personajes:** cabezones y de cuerpo pequeño, unas dos cabezas y media de alto y unos 60 px propios (30 del escenario), con pliegues, correajes y seis tonos por material. La cara son los ojos, separados por el ancho de uno: sin nariz ni boca. Cada uno tiene su peinado: cinta y pelo corto Breixo, trenza Eira, pano de liño Sabela, trenza en la sien Artai. Las piezas se funden entre sí con trama de 4×4 y contornos interiores suaves; solo la silueta es oscura. Al andar, los brazos van enteros adelante y atrás. Una ficha por personaje (`LOOKS` en `src/scenes/people.ts`) se viste sobre un esqueleto común; las piezas se modelan con `sculpt.ts`. En combate hay siete poses y el arma está siempre en la mano; en el mapa cuelga del cinturón. Andan en ocho pasos y todo el grupo va en fila detrás de quien se maneja, reserva incluida. Tienen rampas propias (`H` en `pixels.ts`); los escenarios siguen con `R`.
 - **Paisaje:** `src/scenes/nature.ts` reúne ruido, follaje, hierba, nubes y suelos, comunes a mapas y combates. Hay hojas, luciérnagas, polvo o chispas en el aire según el sitio, salpicaduras de lluvia, humo en las casas y charcos en los caminos.
 - **Enemigos:** a la escala del grupo; las bestias, en `beasts.ts`. Solo son enormes los guardianes de los sellos y O Que Bebe.
 - **Rótulos:** mayúsculas de inscripción romana con interpuntos (`src/ui/capitals.ts`).
-- **El Alén** se ve con la misma escena reducida a los tonos del sello.
+- **El Alén** usa los tonos del sello: suelo claro, roca negra y un canto de luz donde acaba el camino. Se tiñe una sola vez al cargar (`src/map/souls.ts`). Solo tienen color los vivos, Cernu y el Afiador.
+- **Idioma:** los diálogos, objetos y equipo van en castellano. Quedan en gallego los nombres propios, los títulos de capítulo, las técnicas y las criaturas.
 - **Letra propia de 5×7** en `src/ui/pixelfont.ts`. Un test avisa si un texto usa un carácter sin dibujar.
 
 ## 9. Sonido
 
 Todo se sintetiza en el navegador (`src/audio/`), sin archivos. Empieza con la primera pulsación y **M** lo silencia.
 
-- **Música:** siete piezas en 6/8, en modo dórico y sobre un bordón continuo: aldea, camino, cueva, Alén, alba, combate y jefe. Gaita, frauta, arpa, voces y cuerna se turnan la melodía en cada vuelta; arpa, bombo y pandeireta acompañan. Tras un combate, la del mapa sigue donde estaba.
+- **Música:** ocho piezas en 6/8, en modo dórico y sobre un bordón continuo: aldea, camino, cueva, Alén, alba, fiesta, combate y jefe. Gaita, frauta, arpa, voces y cuerna se turnan la melodía en cada vuelta; arpa, bombo y pandeireta acompañan. Tras un combate, la del mapa sigue donde estaba.
 - **Lugar:** lluvia, mar, río, viento, lumbre y gotas suben o bajan según dónde se esté. Bajo tierra todo suena con más eco, y los pasos cambian con el suelo.
 - **Efectos:** uno por elemento y por gesto. Los que más se repiten varían un poco de tono. El aviso de golpe es siempre igual: se aprende de oído.
 
@@ -400,7 +536,8 @@ TypeScript, Vite y Canvas 2D. El motor (`src/combat/`) no conoce el dibujo: devu
 | `src/data/` | Personajes, habilidades, objetos, enemigos, encuentros y diálogos |
 | `src/combat/` | Cola, fórmulas, relevo, IA enemiga y jugador automático |
 | `src/scenes/` | Título, combate, escenarios (`stage.ts`), sprites y efectos |
-| `src/map/` | Exploración, guiones de cada capítulo (`act1.ts` a `act3.ts`), peleas de la historia (`fights.ts`) y dibujo de los mapas |
+| `src/data/regions.ts`, `src/scenes/atlas.ts` | Regiones, caminos y mapa de Iria |
+| `src/map/` | Exploración, guiones de cada capítulo (`act1.ts` a `act3.ts`), encargos (`errands.ts`), visitas libres y mazmorras opcionales (`roam.ts`), peleas de la historia (`fights.ts`) y dibujo de los mapas |
 | `src/audio/` | Efectos, canciones y mezcla |
 | `src/save.ts`, `src/data/progress.ts` | Guardado y experiencia |
 | `src/ui/` | Menús, entrada y dibujo de interfaz |
@@ -414,4 +551,4 @@ TypeScript, Vite y Canvas 2D. El motor (`src/combat/`) no conoce el dibujo: devu
 2. Escuchar la música y los efectos, que solo se han medido por volumen.
 3. Nombre del protagonista a elegir (Breixo por defecto).
 4. Especiales combinados entre dos personajes y más conversaciones al descansar.
-5. Folclore opcional: lobishome, nubeiro, cidade asulagada, Teixido y Vákner.
+5. Acto nuevo y postgame: ver [la propuesta](propuesta-acto-y-postgame.md).

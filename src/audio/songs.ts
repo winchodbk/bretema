@@ -33,7 +33,7 @@ export const CHORDS: Record<string, string> = {
   Dm: 'D3 A3 D4 F4 D4 A3', C: 'C3 G3 C4 E4 C4 G3', F: 'F3 C4 F4 A4 F4 C4', G: 'G3 D4 G4 B4 G4 D4', Am: 'A2 E3 A3 C4 A3 E3', Bb: 'Bb2 F3 Bb3 D4 Bb3 F3', Gm: 'G2 D3 G3 Bb3 G3 D3',
 };
 
-export const SONGS: Record<'aldea' | 'camino' | 'cova' | 'combate' | 'jefe' | 'alen' | 'alba', Song> = {
+export const SONGS: Record<'aldea' | 'camino' | 'cova' | 'combate' | 'jefe' | 'alen' | 'alba' | 'festa', Song> = {
   aldea: {
     step: 0.3, drone: [73.4, 110], room: 0.3, voices: ['frauta', 'harpa'],
     lead: 'D4 - - A4 - G4 | F4 - E4 D4 - - | C4 - - E4 - D4 | D4 - - . . . | F4 - - G4 - A4 | C5 - A4 G4 - - | F4 - E4 D4 - C4 | D4 - - - . . |' +
@@ -63,6 +63,13 @@ export const SONGS: Record<'aldea' | 'camino' | 'cova' | 'combate' | 'jefe' | 'a
     lead: 'D4 - F4 A4 - G4 | F4 - E4 F4 - - | A4 - B4 C5 - A4 | G4 - - . . . | F4 - A4 D5 - C5 | A4 - G4 F4 - E4 | D4 - E4 F4 - - | D4 - - . . . |' +
       ' C5 - D5 C5 - A4 | G4 - A4 G4 - E4 | B4 - C5 D5 - B4 | A4 - - F4 - - | D5 - C5 A4 - F4 | E4 - F4 G4 - E4 | F4 - E4 D4 - C4 | D4 - - - - .',
     chords: 'Dm F Am C Dm F Dm Dm F C G Dm F C Dm Dm', bass: '', drum: '. . . . . p . . . . . p',
+  },
+  // Muiñeira para el banquete.
+  festa: {
+    step: 0.15, drone: [98, 146.8], room: 0.2, voices: ['gaita', 'frauta'],
+    lead: 'G4 - A4 B4 A4 G4 | D5 - B4 G4 - B4 | A4 - B4 C5 B4 A4 | E4 - A4 F4 - D4 | G4 - A4 B4 A4 G4 | D5 - E5 D5 B4 G4 | C5 B4 A4 F4 - A4 | G4 - - G4 - . |' +
+      ' B4 - D5 D5 B4 D5 | E5 - D5 B4 - G4 | A4 - C5 C5 A4 C5 | D5 - C5 A4 - F4 | B4 - D5 D5 B4 D5 | E5 D5 B4 A4 - G4 | C5 B4 A4 F4 A4 F4 | G4 - - G4 - .',
+    chords: 'G G Am Dm G G F G G G Am F G G F G', bass: '', drum: 'P . p b . p P p p b . p',
   },
   combate: {
     step: 0.165, drone: [73.4], room: 0.14, voices: ['gaita', 'frauta'],

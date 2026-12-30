@@ -11,7 +11,10 @@ const list: Skill[] = [
   { id: 'ferro', name: 'Ferro aceso', mp: 4, desc: 'Corte de Fuego (×1,4).', kind: 'physical', target: 'enemy', power: 1.4, element: 'fuego' },
   { id: 'lina', name: 'Aguantar a liña', mp: 3, desc: 'Recibe por un aliado los golpes dirigidos a él, a mitad de daño. No cubre ataques de grupo.', kind: 'status', target: 'otherAlly', status: { id: 'cover', turns: 1 } },
 
-  { id: 'mare', name: 'Maré alta', mp: 8, desc: 'Un tajo largo como una ola: Sagrado a todos (×1,1).', kind: 'physical', target: 'enemies', power: 1.1, element: 'sagrado' },
+  { id: 'mare', name: 'Maré alta', mp: 8, desc: 'Un tajo largo como una ola: Agua a todos (×1,1).', kind: 'physical', target: 'enemies', power: 1.1, element: 'agua' },
+
+  { id: 'salitre', name: 'Corte de salitre', mp: 4, desc: 'Corte de Agua (×1,4).', kind: 'physical', target: 'enemy', power: 1.4, element: 'agua' },
+  { id: 'novena', name: 'A novena', mp: 13, desc: 'La ola con la que se nace: Sagrado a todos (×1,7).', kind: 'physical', target: 'enemies', power: 1.7, element: 'sagrado' },
 
   // Cernu
   { id: 'lostrego', name: 'Lóstrego', mp: 5, desc: 'Magia de Trueno (×1,6).', kind: 'magic', target: 'enemy', power: 1.6, element: 'trueno' },
@@ -25,29 +28,45 @@ const list: Skill[] = [
   { id: 'desatado', name: 'Alento desatado', mp: 6, desc: 'Su próximo hechizo hace el doble. Le cuesta un 10 % de sus HP.', kind: 'status', target: 'self', status: { id: 'focus', turns: 9, value: 2 }, cost: 0.1 },
   { id: 'sarabia', name: 'Sarabia', mp: 8, desc: 'Granizo: Agua a todos (×1,3).', kind: 'magic', target: 'enemies', power: 1.3, element: 'agua' },
 
+  { id: 'raio', name: 'Raio mestre', mp: 11, desc: 'El rayo de Cernu, por fin (×2,5).', kind: 'magic', target: 'enemy', power: 2.5, element: 'trueno' },
+  { id: 'estrelas', name: 'Fogo de estrelas', mp: 15, desc: 'Cae despacio: Sagrado a todos (×1,9).', kind: 'magic', target: 'enemies', power: 1.9, element: 'sagrado' },
+
   // Sabela
   { id: 'mans', name: 'Mans quentes', mp: 4, desc: 'Cura a un aliado (MAG ×1,8).', kind: 'heal', target: 'ally', power: 1.8 },
   { id: 'luz', name: 'Luz mansa', mp: 5, desc: 'Magia Sagrada (×1,5).', kind: 'magic', target: 'enemy', power: 1.5, element: 'sagrado' },
   { id: 'auga', name: 'Auga limpa', mp: 3, desc: 'Quita los estados alterados de un aliado.', kind: 'cleanse', target: 'ally' },
   { id: 'nana', name: 'Nana', mp: 9, desc: 'Canta bajo: cura a todo el grupo (MAG ×1,1).', kind: 'heal', target: 'allies', power: 1.1 },
 
+  { id: 'faro', name: 'Luz do faro', mp: 11, desc: 'Un barrido de luz: Sagrado a todos (×1,4).', kind: 'magic', target: 'enemies', power: 1.4, element: 'sagrado' },
+  { id: 'arrolo', name: 'Arrolo', mp: 15, desc: 'La nana entera: cura mucho a todo el grupo (MAG ×1,9).', kind: 'heal', target: 'allies', power: 1.9 },
+
   // Xabarín
-  { id: 'embestida', name: 'Embestida', mp: 4, desc: 'Golpe físico brutal (×1,6).', kind: 'physical', target: 'enemy', power: 1.6 },
+  { id: 'fondo', name: 'Corte fondo', mp: 8, desc: 'Un tajo sin prisa y sin adornos (×2,3).', kind: 'physical', target: 'enemy', power: 2.3 },
+  { id: 'embestida', name: 'Embestida', mp: 4, desc: 'Con todo el monte detrás: golpe de Tierra (×1,6).', kind: 'physical', target: 'enemy', power: 1.6, element: 'tierra' },
   { id: 'bruar', name: 'Bruar', mp: 2, desc: 'Atrae los golpes individuales durante 2 turnos.', kind: 'status', target: 'self', status: { id: 'taunt', turns: 2 } },
   { id: 'coiro', name: 'Coiro duro', mp: 3, desc: 'DEF propia +50 % durante 2 turnos.', kind: 'status', target: 'self', status: { id: 'defUp', turns: 2, value: 0.5 } },
   { id: 'fozar', name: 'Fozar', mp: 6, desc: 'Levanta el suelo: Tierra a todos (×1,1).', kind: 'physical', target: 'enemies', power: 1.1, element: 'tierra' },
 
+  { id: 'tremor', name: 'Tremor', mp: 10, desc: 'Un pisotón que se nota en el valle de al lado: Tierra a todos (×1,6).', kind: 'physical', target: 'enemies', power: 1.6, element: 'tierra' },
+  { id: 'testarada', name: 'Testarada', mp: 9, desc: 'Sin arma y sin pensar (×2,5).', kind: 'physical', target: 'enemy', power: 2.5 },
+
   // Eira
   { id: 'man', name: 'Man lixeira', mp: 0, desc: 'Intenta robar un objeto.', kind: 'steal', target: 'enemy' },
-  { id: 'gume', name: 'Gume sucio', mp: 3, desc: 'Golpe (×0,9) que envenena durante 3 turnos.', kind: 'physical', target: 'enemy', power: 0.9, status: { id: 'poison', turns: 3, value: 0.5 } },
+  { id: 'gume', name: 'Gume sucio', mp: 3, desc: 'Golpe Oscuro (×0,9) que envenena durante 3 turnos.', kind: 'physical', target: 'enemy', power: 0.9, element: 'oscuro', status: { id: 'poison', turns: 3, value: 0.5 } },
   { id: 'area', name: 'Area nos ollos', mp: 3, desc: 'Ciega 2 turnos: los golpes físicos fallan la mitad de las veces.', kind: 'status', target: 'enemy', status: { id: 'blind', turns: 2 } },
   { id: 'dousfios', name: 'Dous fíos', mp: 5, desc: 'Los dos puñales a la vez (×1,8).', kind: 'physical', target: 'enemy', power: 1.8 },
+
+  { id: 'paso', name: 'Paso de sombra', mp: 8, desc: 'Aparece detrás: Oscuro (×2,2).', kind: 'physical', target: 'enemy', power: 2.2, element: 'oscuro' },
+  { id: 'chuvia', name: 'Chuvia de coitelos', mp: 11, desc: 'Nadie sabe dónde los guardaba: a todos (×1,6).', kind: 'physical', target: 'enemies', power: 1.6 },
 
   // Pincheroto
   { id: 'cervo', name: 'O Cervo', mp: 8, desc: 'Llama al ciervo: Tierra a todos (×1,5). Repite a la mitad en su próximo turno.', kind: 'magic', target: 'enemies', power: 1.5, element: 'tierra', summon: 'cervo' },
   { id: 'londra', name: 'A Londra', mp: 6, desc: 'Llama a la nutria: Agua (×1,8). Repite a la mitad en su próximo turno.', kind: 'magic', target: 'enemy', power: 1.8, element: 'agua', summon: 'londra' },
   { id: 'curuxa', name: 'A Curuxa', mp: 7, desc: 'Llama a la lechuza: Oscuro (×1,4) y ciega. Repite a la mitad en su próximo turno.', kind: 'magic', target: 'enemy', power: 1.4, element: 'oscuro', status: { id: 'blind', turns: 2 }, summon: 'curuxa' },
   { id: 'raices', name: 'Raíces', mp: 8, desc: 'Arraiga al grupo: DEF +30 % a todos durante 3 turnos.', kind: 'status', target: 'allies', status: { id: 'defUp', turns: 3, value: 0.3 } },
+
+  { id: 'souto', name: 'O Souto', mp: 12, desc: 'Da sombra un momento: cura a todo el grupo (MAG ×1,5).', kind: 'heal', target: 'allies', power: 1.5 },
+  { id: 'espinas', name: 'Toxo bravo', mp: 13, desc: 'Un tojal entero, de golpe: Tierra a todos (×2).', kind: 'magic', target: 'enemies', power: 2, element: 'tierra' },
 
   // Especiales: con poca vida, pulsando a tiempo
   { id: 'nove', name: 'Nove ondas', mp: 0, desc: 'Tajos sagrados, uno por ola. Pulsa a tiempo cada uno.', kind: 'physical', target: 'enemy', power: 3, element: 'sagrado', beats: [0.8, 1.2, 1.6, 1.85, 2.1] },
@@ -114,6 +133,28 @@ const list: Skill[] = [
   { id: 'z_sorbo', name: 'Sorbo', mp: 0, desc: '', kind: 'magic', target: 'enemy', power: 1.6, element: 'oscuro', hits: [1.6], rhythms: [{ hits: [2.3], feints: [1.2] }, { hits: [1.2, 1.9] }] },
   { id: 'z_nomes', name: 'Todos os nomes', mp: 0, desc: '', kind: 'magic', target: 'enemy', power: 2, element: 'oscuro', hits: [0.9, 1.4, 1.9, 2.8], line: 'Habla con las voces de los que se bebió. El último tarda.' },
   { id: 'z_sede', name: 'A Sede', mp: 0, desc: '', kind: 'magic', target: 'enemies', power: 1.8, element: 'oscuro', hits: [1.7], brace: true, line: 'Todo se inclina hacia él.' },
+
+  // Las mazmorras opcionales
+  { id: 'n_toque', name: 'Toque', mp: 0, desc: '', kind: 'magic', target: 'enemy', power: 1.3, element: 'agua', hits: [1.3], rhythms: [{ hits: [1.1, 1.7] }, { hits: [2.2], feints: [1.2] }] },
+  { id: 'n_corrente', name: 'Corrente', mp: 0, desc: '', kind: 'physical', target: 'enemy', power: 1.3, hits: [1, 1.7], rhythms: [{ hits: [1, 1.4, 2.1] }, { hits: [1.9], feints: [1] }] },
+  { id: 'n_asolagar', name: 'Asolagar', mp: 0, desc: '', kind: 'magic', target: 'enemies', power: 1.6, element: 'agua', hits: [1.6], brace: true, line: 'La laguna contesta al cuerno.' },
+  { id: 'w_dentada', name: 'Dentada', mp: 0, desc: '', kind: 'physical', target: 'enemy', power: 1.1, hits: [0.8], rhythms: [{ hits: [0.8, 1.15] }, { hits: [1.7], feints: [0.8] }, { hits: [0.8, 1.15, 2] }] },
+  { id: 'w_ouveo', name: 'Ouveo', mp: 0, desc: '', kind: 'status', target: 'self', status: { id: 'defUp', turns: 2, value: 0.3 }, line: 'Aúlla. Abajo, en el valle, atrancan una puerta.' },
+  { id: 'w_salto', name: 'Salto', mp: 0, desc: '', kind: 'physical', target: 'enemies', power: 1, hits: [1.5], brace: true, line: 'Pasa por encima del fuego, y por encima de todos.' },
+
+  // Los que se han ido sumando: cada uno pega con lo suyo
+  { id: 'f_lapa', name: 'Lapa', mp: 0, desc: '', kind: 'magic', target: 'enemy', power: 1.1, element: 'fuego', hits: [1], rhythms: [{ hits: [1.7], feints: [0.9] }, { hits: [0.9, 1.4] }, { hits: [2.2], feints: [0.8, 1.5] }] },
+  { id: 'f_engano', name: 'Engano', mp: 0, desc: '', kind: 'magic', target: 'enemy', power: 0.8, element: 'fuego', hits: [1.5], rhythms: [{ hits: [2], feints: [1] }], status: { id: 'blind', turns: 2 }, line: 'La luz se aparta un poco, para que la sigas.' },
+  { id: 'p_croio', name: 'Croio', mp: 0, desc: '', kind: 'physical', target: 'enemy', power: 1.15, element: 'tierra', hits: [1.4], rhythms: [{ hits: [2] }, { hits: [2.2], feints: [1.2] }, { hits: [1.2, 2] }] },
+  { id: 'p_derrubo', name: 'Derrubo', mp: 0, desc: '', kind: 'physical', target: 'enemies', power: 0.65, element: 'tierra', hits: [1.6], brace: true, line: 'La piedra se inclina. Toda.' },
+  { id: 'm_picado', name: 'Picado', mp: 0, desc: '', kind: 'physical', target: 'enemy', power: 0.95, hits: [0.8], rhythms: [{ hits: [1.4], feints: [0.7] }, { hits: [0.7, 1.1, 1.9] }, { hits: [1.9], feints: [0.7, 1.2] }] },
+  { id: 'm_chio', name: 'Chío', mp: 0, desc: '', kind: 'magic', target: 'enemy', power: 0.8, element: 'oscuro', hits: [1.2], rhythms: [{ hits: [1, 1.8] }], status: { id: 'blind', turns: 2 } },
+  { id: 'h_raio', name: 'Raio', mp: 0, desc: '', kind: 'magic', target: 'enemy', power: 1.3, element: 'trueno', hits: [1.5], rhythms: [{ hits: [2.1], feints: [1.1] }, { hits: [1.1, 1.9] }] },
+  { id: 'h_sarabia', name: 'Pedrazo', mp: 0, desc: '', kind: 'magic', target: 'enemies', power: 0.7, element: 'agua', hits: [1.5], brace: true, line: 'El nubeiro sacude la capa. Cae hielo.' },
+  { id: 'j_chuchar', name: 'Chuchar', mp: 0, desc: '', kind: 'physical', target: 'enemy', power: 1.1, element: 'oscuro', hits: [1.3], rhythms: [{ hits: [1.9], feints: [1] }, { hits: [1.1, 1.6, 2.4] }], status: { id: 'poison', turns: 3, value: 0.25 } },
+  { id: 'i_lingua', name: 'Lingua', mp: 0, desc: '', kind: 'physical', target: 'enemy', power: 1, hits: [0.7], rhythms: [{ hits: [1.8] }, { hits: [2.1], feints: [0.7] }], status: { id: 'poison', turns: 2, value: 0.25 } },
+  { id: 'i_bufo', name: 'Bufo', mp: 0, desc: '', kind: 'magic', target: 'enemy', power: 1.1, element: 'agua', hits: [1.4], rhythms: [{ hits: [1.1, 1.9] }] },
+  { id: 'v_grolo', name: 'Grolo', mp: 0, desc: '', kind: 'magic', target: 'enemy', power: 1.2, element: 'oscuro', hits: [1.2], rhythms: [{ hits: [1.2, 1.7] }, { hits: [2], feints: [1.1] }], line: 'El sedento te mira la boca.' },
 
   // Lobo da néboa
   { id: 'u_dentada', name: 'Dentellada', mp: 0, desc: '', kind: 'physical', target: 'enemy', power: 1, hits: [1.2] },

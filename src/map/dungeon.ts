@@ -24,7 +24,7 @@ function setup(m: MapScene, d: Dungeon, fight: StartFight, leave: Leave): { chat
   });
   // Bocas: se cruzan andando, sin pulsar nada.
   m.doors = [{ ...d.exit, run: gone(true) }];
-  m.lights = d.props.filter((p) => p.kind === 'light').map((p) => ({ x: p.x, y: p.y, r: 36 }));
+  m.lights.push(...d.props.filter((p) => p.kind === 'light').map((p) => ({ x: p.x, y: p.y, r: 36 })));
   return { chat, gone };
 }
 
@@ -61,7 +61,7 @@ export function startMamoa(m: MapScene, fight: StartFight, leave: Leave): void {
     moura.dir = 'left';
     yield m.give({ gear: 'lino' });
   });
-  m.goal = 'Encuentra la otra boca de la mámoa';
+  m.goal = 'Encuentra la otra salida de la mámoa';
   m.play((function* (): Script {
     p.dir = 'up';
     if (flags.includes('mamoa')) return;

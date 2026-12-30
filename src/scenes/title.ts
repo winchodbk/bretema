@@ -1,5 +1,5 @@
 import { title } from '../ui/capitals';
-import { C, cursor, panel, text } from '../ui/draw';
+import { C, cursor, hints, panel, text } from '../ui/draw';
 import { audio } from '../audio/audio';
 import type { Input } from '../ui/input';
 import { AW } from './backdrop';
@@ -49,6 +49,6 @@ export class TitleScene implements Scene {
       if (on) cursor(g, 88 + (Math.floor(this.t * 3) % 2), y + 4);
       text(g, c.label, 98, y + 8, { color: on ? C.gold : C.text });
     });
-    text(g, `Flechas y Enter, o el ratón   M: ${audio.muted ? 'con' : 'sin'} sonido`, AW / 2, 176, { align: 'center', color: C.dim, outline: true });
+    text(g, hints.touch ? 'Toca una opción, o usa la palanca y A' : `Flechas y Enter, o el ratón   M: ${audio.muted ? 'con' : 'sin'} sonido`, AW / 2, 176, { align: 'center', color: C.dim, outline: true });
   }
 }
