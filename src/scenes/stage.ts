@@ -1,8 +1,9 @@
 import { seeded } from '../combat/rng';
 import { Ambient } from './ambient';
-import { AW, GROUND, gradient, makeBoss, makeCrackedPillar, makeFog, makeGlow, SEAL, SPIRAL, type BossPose } from './backdrop';
+import { AW, GROUND, makeBoss, makeCrackedPillar, makeFog, makeGlow, SEAL, SPIRAL, type BossPose } from './backdrop';
 import type { Fx } from './fx';
-import { bayer, dissolve, INK, Paint, R } from './pixels';
+import { fbm, noise, ridge, sky, tone, tuft } from './nature';
+import { bayer, blit, crop, density, dissolve, INK, Paint, R } from './pixels';
 import { drawFog, Rain } from './weather';
 
 type G = CanvasRenderingContext2D;
@@ -60,7 +61,7 @@ export class BridgeStage implements Stage {
   warn(): void { this.ambient.ebbTarget = 1; }
   reset(): void { this.ambient.ebbTarget = 0; }
   spot(): [number, number] { return [BOSS.x + SEAL.x, BOSS.y + SEAL.y - 6]; }
-  portrait(g: G, x: number, y: number, n: number): void { g.drawImage(this.boss.pose.idle, 80 - n / 2, 13, n, n, x, y, n, n); }
+  portrait(g: G, x: number, y: number, n: number): void { crop(g, this.boss.pose.idle, 80, 13 + n / 2, n, x, y); }
 
   fall(fx: Fx): number {
     fx.quake(8, 1.6);
@@ -70,7 +71,7 @@ export class BridgeStage implements Stage {
 
   enemies(g: G, [v]: (EnemyLook | undefined)[], time: number): void {
     const fade = v?.fade ?? 1;
-    if (fade < 1) g.drawImage(this.pillar, BOSS.x, BOSS.y);
+    if (fade < 1) blit(g, this.pillar, BOSS.x, BOSS.y);
     if (fade > 0) {
       let pose: BossPose = 'idle';
       if (v?.anim === 'strike' && v.animT < 0.7) pose = v.animT < IMPACT ? 'raise' : 'slam';
@@ -79,9 +80,9 @@ export class BridgeStage implements Stage {
       if (fade < 1) dissolve(g, img, BOSS.x, BOSS.y, fade);
       else {
         // Vaivén por franjas, en saltos de un píxel.
-        const step = Math.floor(time * 8) / 8;
-        for (let y = 0; y < img.height; y += 2) {
-          g.drawImage(img, 0, y, img.width, 2, BOSS.x + Math.round(Math.sin(step * 1.3 + y * 0.05) * 1.2), BOSS.y + y, img.width, 2);
+        const step = Math.floor(time * 8) / 8, k = density(img);
+        for (let y = 0; y < img.height / k; y += 2) {
+          g.drawImage(img, 0, y * k, img.width, 2 * k, BOSS.x + Math.round(Math.sin(step * 1.3 + y * 0.05) * 1.2), BOSS.y + y, img.width / k, 2);
         }
         const ox = BOSS.x + SEAL.x + Math.round(Math.sin(step * 1.3 + SEAL.y * 0.05) * 1.2), oy = BOSS.y + SEAL.y;
         g.drawImage(this.glow[[0, 1, 2, 1][Math.floor(time * 3) % 4]], ox - 24, oy - 24);
@@ -126,38 +127,37 @@ export class Shore {
   private bg = Shore.paint();
 
   private static paint(): HTMLCanvasElement {
-    const p = new Paint(AW, 180), g = p.c.getContext('2d')!, rnd = seeded(60);
-    gradient(g, 0, 62, [R.slate[0], R.slate[1], R.slate[2], R.slate[3], R.slate[4]]);
-    for (let i = 0; i < 24; i++) {
-      const x = rnd() * AW, y = 8 + rnd() * 36, w = 20 + rnd() * 50, k = y < 24 ? 2 : 3;
-      for (let r = 0; r < 4; r++) p.px(R.slate[r ? k : k + 1], x + r * 3, y + r, Math.max(4, w * (1 - r * 0.22)), 1);
-    }
-    for (let x = 0; x < AW; x++) {
-      const y = Math.round(55 - Math.sin(x * 0.017 + 1) * 6 - Math.sin(x * 0.05) * 2);
-      p.px(R.slate[2], x, y, 1, 64 - y).px(R.slate[3], x, y);
-    }
-    gradient(g, 62, 92, [R.water[3], R.water[2], R.water[1], R.water[1]]);
-    for (let i = 0; i < 70; i++) p.px(R.water[i % 3 ? 3 : 4], rnd() * AW, 64 + rnd() * 26, 4 + rnd() * 16, 1);
+    const p = new Paint(AW, 180), rnd = seeded(60);
+    sky(p, 0, 64, [R.slate[1], R.slate[1], R.slate[2], R.slate[3], R.slate[4], R.slate[5]], 6);
+    // Un claro sobre el horizonte, por donde se va el día.
+    p.fill((x, y) => ((1 - Math.hypot((x - 96) / 90, (y - 57) / 9)) * 0.8 > bayer(x, y) + noise(x * 0.05, y * 0.5, 2) * 0.45 ? (y > 53 ? R.cloth[2] : R.slate[6]) : null), 46, 66);
+    ridge(p, 58, 8, 66, [R.slate[3], R.slate[4], R.slate[5]], 4, 0.3);
+    ridge(p, 63, 6, 67, [R.slate[1], R.slate[2], R.slate[3]], 9, 0.8);
+    p.fill((x, y) => tone([R.water[4], R.water[3], R.water[2], R.water[2], R.water[1], R.water[1]], (y - 64) / 30 + (noise(x * 0.05, y * 0.8, 4) - 0.5) * 0.6 + Math.abs(x - 96) / 1100, x, y, 0.6), 64, 100);
+    for (let i = 0; i < 34; i++) { const y = 66 + rnd() * 20; p.px(R.water[i % 3 ? 4 : 5], 96 + (rnd() - 0.5) * (50 + (y - 64) * 3), y, 3 + rnd() * 10, 1); }
     // Arena mojada, conchas y algas.
-    for (let y = 86; y < 180; y++) {
-      for (let x = 0; x < AW; x++) {
-        const edge = 90 + Math.sin(x * 0.03) * 4 + Math.sin(x * 0.11) * 1.5;
-        if (y < edge) continue;
-        const v = (y - edge) / 34 + (x / AW) * 0.35;
-        p.px(R.cloth[v > 0.35 + bayer(x, y) * 0.6 ? 1 : 0], x, y);
-        if (y < edge + 1) p.px(R.water[5], x, y);
-      }
-    }
-    for (let i = 0; i < 240; i++) {
-      const x = rnd() * AW, y = 98 + rnd() * 80;
-      p.px([R.wood[1], R.cloth[2], R.slate[3], R.moss[1]][Math.floor(rnd() * 4)], x, y, 1 + rnd() * 5, 1);
-    }
-    paintStoneBoat(p, 214, 80, false);
+    p.fill((x, y) => {
+      const v = y - 90 - Math.sin(x * 0.03) * 4 - Math.sin(x * 0.11) * 1.5;
+      if (v < 0) return null;
+      if (v < 1) return R.water[5];
+      const s = 1 / (0.5 + v / 45), n = fbm((x - 160) * 0.045 * s, y * 0.14 * s, 7), wave = Math.sin(v * 1.1 * s + n * 11), wet = v < 7 + n * 9;
+      if (wet) return tone([R.wood[1], R.cloth[0], R.cloth[0], R.slate[4]], n * 0.9 + (v < 3 ? 0.35 : 0), x, y);
+      return tone([R.wood[2], R.cloth[0], R.cloth[0], R.cloth[1], R.cloth[1], R.cloth[2]], 0.1 + n * 0.62 + (x / AW) * 0.12 + (wave > 0.75 ? 0.13 : wave < -0.8 ? -0.12 : 0), x, y);
+    }, 84);
+    for (let i = 0; i < 130; i++) p.px([R.wood[1], R.cloth[3], R.slate[3], R.moss[1]][Math.floor(rnd() * 4)], rnd() * AW, 100 + rnd() * 78, 1 + rnd() * 3, 1);
     for (let i = 0; i < 9; i++) {
-      const x = 8 + rnd() * 300, y = 104 + rnd() * 26, s = 2 + rnd() * 4;
-      if (x > 30 && x < 270) continue;
-      p.ball(x, y, s * 1.6, s, R.slate.slice(0, 5));
+      const x = rnd() * AW, y = 101 + rnd() * 6;
+      for (let k = 0; k < 5; k++) p.line(R.moss[k % 3], x + k * 3, y + rnd() * 2, x + k * 3 + 5, y + rnd() * 3 - 1);
     }
+    for (let i = 0; i < 12; i++) { const x = rnd() * AW, y = 104 + rnd() * 26; p.px(R.wood[1], x, y + 2, 4, 1).px(R.cloth[3], x, y, 3, 2).px(R.cloth[4], x, y, 2, 1); }
+    paintStoneBoat(p, 214, 80, false);
+    for (let i = 0; i < 16; i++) {
+      const x = rnd() * 320, y = 102 + rnd() * 30, s = 2 + rnd() * 5;
+      if (x > 34 && x < 280) continue;
+      p.ball(x + 2, y + s * 0.6, s * 1.7, s * 0.5, [R.wood[1], R.wood[1]]).ball(x, y, s * 1.6, s, R.slate.slice(0, 6)).px(R.moss[2], x - s, y - s * 0.4, s, 1);
+    }
+    // Junco marino en primer plano.
+    for (let i = 0; i < 40; i++) { const e = rnd() ** 1.7 * 46; tuft(p, rnd, i % 2 ? e : AW - e, GROUND + 3, 7 + rnd() * 9, [INK, R.moss[0], R.moss[1], R.moss[2]]); }
     return p.c;
   }
 

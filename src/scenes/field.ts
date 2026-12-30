@@ -1,61 +1,75 @@
 /** Combates del Salgadoiro: el camino junto a la ría y las salazones de Caturo. */
 import { seeded } from '../combat/rng';
-import { AW, GROUND, gradient, makeFog } from './backdrop';
+import { AW, GROUND, makeFog } from './backdrop';
 import { foeSheet, isHuge, type FoeId, type FoePose, type FoeSheet } from './foes';
 import type { Fx } from './fx';
+import { broadleaf, cells, fbm, fern, frame, hash, leaves, noise, ridge, sky, tone, trunk, tuft, turf } from './nature';
 import { battler, SIZE } from './people';
-import { bayer, blend, dissolve, H, INK, Paint, R } from './pixels';
+import { bayer, blend, blit, canvas, crop, dissolve, H, INK, Paint, R } from './pixels';
 import { IMPACT, Shore, type EnemyLook, type Stage } from './stage';
-import { drawFog, Rain } from './weather';
+import { drawFog, drawSplashes, Motes, Rain, type Drift } from './weather';
 
 type G = CanvasRenderingContext2D;
 export type Ground = 'praia' | 'camino' | 'sal' | 'cova' | 'furna' | 'monte' | 'fraga' | 'castro' | 'alen';
 interface Place { id: FoeId; x: number; y: number }
 
+type Rnd = () => number;
+const DIRT = [R.wood[0], R.wood[1], R.wood[1], R.wood[2], R.wood[2], R.wood[3]], GRASS = [R.moss[0], R.moss[1], R.moss[1], R.moss[1], R.moss[2], R.moss[2]];
+const SAND = [R.wood[1], R.cloth[0], R.cloth[0], R.cloth[1], R.cloth[1], R.cloth[2]], STONE = [R.slate[0], R.slate[1], R.slate[1], R.slate[2], R.slate[2], R.slate[3]];
+
+/** Briznas y chinas: crecen hacia el espectador. */
+function litter(rnd: Rnd, y0: number, count: number, draw: (x: number, y: number, s: number) => void): void {
+  const spots = Array.from({ length: count }, () => [rnd() * AW, y0 + rnd() ** 1.4 * (GROUND + 8 - y0)]).sort((a, b) => a[1] - b[1]);
+  for (const [x, y] of spots) draw(x, y, 0.5 + (y - y0) / 50);
+}
+const pebble = (p: Paint, x: number, y: number, s: number) => void p.px(R.wood[0], x, y + 2, 2 + s * 3, 1).px(R.slate[3], x, y, 2 + s * 2, 2).px(R.slate[5], x, y, 1 + s * 2, 1);
+/** Muro de mampostería en seco. */
+function masonry(p: Paint, rnd: Rnd, y0: number, y1: number, k: number): void {
+  for (let y = y0; y < y1; y += 5) for (let x = -Math.floor(rnd() * 8); x < AW;) {
+    const w = 7 + Math.floor(rnd() * 9), t = k + (rnd() > 0.75 ? 1 : rnd() > 0.8 ? -1 : 0);
+    p.px(R.slate[Math.max(0, k - 1)], x, y, w, 5).px(R.slate[t], x, y, w - 1, 4).px(R.slate[t + 1], x, y, w - 2, 1).px(R.slate[Math.max(0, t - 1)], x + 1, y + 3, w - 2, 1);
+    if (rnd() > 0.6) p.px(R.slate[t + 1], x + 2 + rnd() * (w - 5), y + 2, 2, 1);
+    if (rnd() > 0.86) p.px(R.moss[1], x, y + 2, 5, 2).px(R.moss[2], x, y + 2, 3, 1);
+    x += w;
+  }
+}
+
+/** Camino junto a la ría, o la explanada de las salazones. */
 function paintField(salt: boolean): HTMLCanvasElement {
-  const p = new Paint(AW, 180), g = p.c.getContext('2d')!, rnd = seeded(salt ? 81 : 44);
-  gradient(g, 0, 60, [R.slate[0], R.slate[1], R.slate[2], R.slate[3], R.slate[4]]);
-  for (let i = 0; i < 22; i++) {
-    const x = rnd() * AW, y = 6 + rnd() * 34, w = 24 + rnd() * 50;
-    for (let r = 0; r < 4; r++) p.px(R.slate[r ? 2 : 3], x + r * 3, y + r, Math.max(4, w * (1 - r * 0.22)), 1);
-  }
-  for (let x = 0; x < AW; x++) {
-    const y = Math.round(50 - Math.sin(x * 0.013 + 2) * 7 - Math.sin(x * 0.045) * 2);
-    p.px(R.slate[2], x, y, 1, 80 - y).px(R.slate[3], x, y);
-  }
+  const p = new Paint(AW, 180), rnd = seeded(salt ? 81 : 44);
+  sky(p, 0, 62, [R.slate[1], R.slate[2], R.slate[3], R.slate[4], R.slate[5]], salt ? 3 : 1);
+  ridge(p, 52, 9, 66, [R.slate[3], R.slate[4], R.slate[5]], 2, 0.4);
+  ridge(p, 60, 7, 68, [R.slate[1], R.slate[2], R.slate[3]], 6, 1);
   // Una lengua de ría al fondo.
-  gradient(g, 64, 80, [R.water[3], R.water[2], R.water[1]]);
-  for (let i = 0; i < 40; i++) p.px(R.water[4], rnd() * AW, 65 + rnd() * 13, 4 + rnd() * 14, 1);
-  const base = salt ? R.cloth : R.moss;
-  for (let y = 78; y < 180; y++) for (let x = 0; x < AW; x++) {
-    const edge = 79 + Math.sin(x * 0.05) * 2;
-    if (y < edge) continue;
-    const road = !salt && Math.abs(y - 108 - Math.sin(x * 0.02) * 5) < 14 + bayer(x, y) * 5;
-    const v = (y - edge) / 40 + bayer(x, y) * 0.6 + Math.sin(x * 0.07 + y * 0.2) * 0.12;
-    p.px(road ? R.wood[v > 0.75 ? 1 : 2] : base[v > 0.9 ? (salt ? 0 : 0) : 1], x, y);
-  }
-  for (let i = 0; i < 260; i++) {
-    const x = rnd() * AW, y = 84 + rnd() * 90;
-    p.px((salt ? [R.cloth[2], R.slate[3], R.cloth[3]] : [R.moss[2], R.moss[3], R.wood[0]])[Math.floor(rnd() * 3)], x, y, 1 + rnd() * 3, 1);
-  }
+  p.fill((x, y) => tone([R.water[4], R.water[3], R.water[3], R.water[2], R.water[1]], (y - 66) / 15 + (noise(x * 0.06, y * 0.9, 4) - 0.5) * 0.7, x, y), 66, 82);
+  const road = (x: number, y: number) => !salt && Math.abs(y - 109 - Math.sin(x * 0.02) * 5 - (noise(x * 0.09, y * 0.2, 5) - 0.5) * 9) < 15;
+  turf(p, 78, salt ? SAND : GRASS, salt ? 9 : 5, (x, y) => (road(x, y) ? (road(x, y - 2) ? DIRT : [R.wood[0]]) : null));
   if (salt) {
     // Muro de las salazones, píos de piedra, montones de sal y ganchos.
-    for (let y = 60; y < 82; y += 5) for (let x = -Math.floor(rnd() * 8); x < AW;) {
-      const w = 7 + Math.floor(rnd() * 9);
-      p.px(R.slate[1], x, y, w, 5).px(R.slate[2], x, y, w - 1, 4).px(R.slate[3], x, y, w - 1, 1);
-      x += w;
+    masonry(p, rnd, 58, 82, 2);
+    p.px(INK, 0, 82, AW, 1).px(R.slate[4], 0, 57, AW, 1);
+    p.fill((x, y) => (bayer(x, y) > (y - 83) / 6 ? R.wood[1] : null), 83, 89);
+    for (const x of [150, 188]) {
+      p.px(INK, x - 1, 77, 32, 18).px(R.slate[3], x, 78, 30, 16).px(R.slate[5], x, 78, 30, 1).px(R.slate[4], x, 79, 30, 2).px(R.water[0], x + 3, 81, 24, 6).px(R.water[2], x + 6, 83, 10, 1).px(R.water[4], x + 7, 82, 4, 1);
+      for (let i = 0; i < 10; i++) p.px(R.slate[i % 2 ? 2 : 4], x + 1 + rnd() * 26, 88 + rnd() * 5, 3, 1);
     }
-    p.px(INK, 0, 82, AW, 1).px(R.slate[4], 0, 59, AW, 1);
-    for (const x of [150, 188]) p.px(INK, x - 1, 78, 32, 16).px(R.slate[3], x, 79, 30, 14).px(R.slate[5], x, 79, 30, 1).px(R.water[0], x + 3, 82, 24, 6).px(R.water[2], x + 6, 84, 10, 1);
-    for (const [x, y, s] of [[12, 92, 13], [30, 95, 9], [292, 90, 12]]) p.ball(x, y, s * 1.3, s * 0.8, [R.slate[4], R.slate[5], R.slate[6], R.cloth[4]]);
-    for (const x of [232, 262]) p.line(R.wood[1], x, 52, x, 86, 2);
-    p.line(R.wood[2], 226, 54, 268, 54, 2);
-    for (let x = 236; x < 262; x += 7) p.line(R.iron[1], x, 56, x, 63).px(R.iron[2], x - 2, 63, 3, 1);
+    const grains = [R.slate[4], R.slate[5], R.slate[6], R.cloth[4]];
+    for (const [x, y, s] of [[12, 92, 13], [30, 95, 9], [292, 90, 12]]) {
+      p.ball(x, y, s * 1.3, s * 0.8, grains);
+      for (let i = 0; i < 40; i++) { const u = rnd() * 2 - 1; p.px(grains[Math.floor(rnd() * 4)], x + u * s * 1.1, y + (rnd() - 0.5) * s, 2, 1); }
+      p.px(R.wood[1], x - s, y + s * 0.8, s * 2, 1);
+    }
+    for (const x of [232, 262]) p.line(R.wood[1], x, 50, x, 88, 3).line(R.wood[3], x, 50, x, 88);
+    p.line(R.wood[2], 226, 52, 270, 52, 2).line(R.wood[3], 226, 52, 270, 52);
+    // Peces puestos a secar.
+    for (let x = 237; x < 262; x += 6) p.px(R.iron[1], x, 54, 1, 3).px(R.slate[5], x - 1, 57, 3, 7).px(R.slate[6], x - 1, 57, 1, 6).px(R.slate[3], x + 1, 60, 1, 4).px(R.slate[4], x - 1, 65, 3, 1);
+    litter(rnd, 88, 120, (x, y, s) => void p.px([R.cloth[2], R.cloth[3], R.wood[1]][Math.floor(rnd() * 3)], x, y, 1 + s * 2, 1));
+    litter(rnd, 88, 30, (x, y, s) => pebble(p, x, y, s));
   } else {
-    for (const [x, h] of [[8, 60], [40, 48], [132, 40], [168, 46], [300, 62], [272, 44]]) {
-      p.tube(x, 86, x + 2, 86 - h, 4, 2.4, R.wood);
-      for (let i = 0; i < 6; i++) p.ball(x + (rnd() - 0.5) * 34, 84 - h + (rnd() - 0.5) * 22, 13, 9, R.moss.slice(0, 3), -0.1);
-    }
+    [[8, 56, 24], [44, 46, 19], [136, 38, 16], [172, 45, 19], [272, 42, 18], [304, 58, 25]].forEach(([x, h, w], i) => broadleaf(p, rnd, x, 88, h, w, 30 + i * 9, [0, 1, 2, 2, 3].map((k) => R.moss[k])));
+    litter(rnd, 82, 330, (x, y, s) => { if (!road(x, y)) tuft(p, rnd, x, y, 2 + s * 4, R.moss); else if (rnd() > 0.6) pebble(p, x, y, s); });
+    litter(rnd, 86, 60, (x, y) => { if (!road(x, y)) p.px(R.cloth[4], x, y, 2, 1).px(R.bronze[3], x, y + 1); });
+    frame(p, rnd, GROUND);
   }
   return p.c;
 }
@@ -65,95 +79,139 @@ function paintCave(wet: boolean): HTMLCanvasElement {
   const p = new Paint(AW, 180), rnd = seeded(wet ? 23 : 17);
   p.px(INK, 0, 0, AW, 180);
   if (wet) {
-    for (let y = 0; y < 86; y++) for (let x = 0; x < AW; x++) {
-      const n = Math.sin(x * 0.05 + Math.sin(y * 0.11) * 2) + Math.sin(y * 0.13 + x * 0.02) * 0.7, k = n * 0.35 + 0.35 + (y - 40) / 160;
-      p.px(k > 0.75 + bayer(x, y) * 0.3 ? R.slate[2] : k > 0.3 + bayer(x, y) * 0.35 ? R.slate[1] : R.slate[0], x, y);
-    }
-    for (let i = 0; i < 26; i++) { const x = rnd() * AW, l = 8 + rnd() * 26; p.tube(x, 0, x + 1, l, 3 + rnd() * 3, 0.6, R.slate.slice(0, 4)); }
-    for (let y = 70; y < 84; y++) for (let x = 0; x < AW; x++) p.px(R.water[bayer(x, y) < (y - 70) / 20 ? 2 : 1], x, y);
-    for (let i = 0; i < 40; i++) p.px(R.water[i % 4 ? 3 : 4], rnd() * AW, 71 + rnd() * 11, 4 + rnd() * 12, 1);
+    // La luz entra por una grieta lejana y resbala por la roca.
+    p.fill((x, y) => {
+      const c = cells(x, y * 0.8, 26, 4), far = 1 - Math.min(1, Math.hypot(x - 206, (y - 58) * 1.6) / 130);
+      if (c.edge < 1.4) return INK;
+      return tone([INK, R.slate[0], R.slate[1], R.slate[2], R.slate[3], R.slate[4]], 0.1 + fbm(x * 0.03, y * 0.04, 2) * 0.35 + far * 0.42 + (c.id - 0.5) * 0.12 + (c.edge < 3 ? (c.lit ? 0.14 : -0.08) : 0), x, y);
+    }, 0, 86);
+    for (let i = 0; i < 26; i++) { const x = rnd() * AW, l = 8 + rnd() * 26; p.tube(x, 0, x + 1, l, 3 + rnd() * 3, 0.6, R.slate.slice(0, 5)).px(R.water[4], x + 1, l + 1, 1, 1); }
+    p.fill((x, y) => tone([R.water[3], R.water[2], R.water[1], R.water[0]], (y - 70) / 14 + (noise(x * 0.08, y * 0.9, 3) - 0.5) * 0.7 + Math.abs(x - 206) / 420, x, y), 70, 84);
+    for (let i = 0; i < 26; i++) p.px(R.water[4], 206 + (rnd() - 0.5) * 70, 71 + rnd() * 11, 3 + rnd() * 9, 1);
   } else {
     // Ortostatos: losas hincadas, con espirales que aún guardan luz.
-    for (let x = -6; x < AW;) {
-      const w = 26 + rnd() * 18, top = 8 + rnd() * 12;
-      for (let y = top; y < 84; y++) for (let i = 0; i < w - 2; i++) p.px(R.slate[i < 2 || y < top + 2 ? 3 : i > w - 7 ? 0 : bayer(x + i, y) < 0.25 + Math.sin(i * 0.4 + y * 0.07) * 0.2 ? 2 : 1], x + i, y);
-      if (rnd() > 0.45) for (let i = 0; i < 44; i++) { const a = i * 0.4, r = 0.5 + i * 0.2; p.px(R.seal[i % 6 ? 0 : 1], x + w / 2 + Math.cos(a) * r, top + 32 + Math.sin(a) * r); }
+    for (let x = -6, i = 0; x < AW; i++) {
+      const w = Math.floor(26 + rnd() * 18), top = Math.floor(8 + rnd() * 12);
+      for (let y = top; y < 84; y++) for (let k = 0; k < w - 2; k++) {
+        const n = fbm((x + k) * 0.07, y * 0.05, i), crack = Math.abs(noise((x + k) * 0.06, y * 0.05, i + 40) - 0.5) < 0.012;
+        p.px(crack ? R.slate[0] : k < 2 || y < top + 2 ? R.slate[3] : k > w - 7 ? R.slate[0] : tone([R.slate[0], R.slate[1], R.slate[1], R.slate[2], R.slate[3]], 0.12 + n * 0.75 - (y - top) / 260, x + k, y), x + k, y);
+      }
+      for (let k = 0; k < 9; k++) p.px(R.moss[k % 2], x + rnd() * (w - 6), 76 + rnd() * 8, 4, 1);
+      if (rnd() > 0.45) for (let k = 0; k < 60; k++) { const a = k * 0.32, r = 0.5 + k * 0.15, sx = x + w / 2 + Math.cos(a) * r, sy = top + 32 + Math.sin(a) * r; p.px(INK, sx + 1, sy + 1).px(R.seal[k % 9 < 2 ? 2 : k % 3 ? 1 : 0], sx, sy); }
       x += w;
     }
-    p.px(R.slate[2], 0, 0, AW, 7).px(R.slate[3], 0, 6, AW, 1).px(INK, 0, 7, AW, 2);
+    p.fill((x, y) => tone(STONE, 0.35 + fbm(x * 0.05, y * 0.2, 3) * 0.5, x, y), 0, 6);
+    p.px(R.slate[3], 0, 6, AW, 1).px(INK, 0, 7, AW, 2);
   }
-  for (let y = 84; y < 180; y++) for (let x = 0; x < AW; x++) {
-    const v = (y - 84) / 60 + bayer(x, y) * 0.5 + Math.sin(x * 0.06 + y * 0.17) * 0.1;
-    p.px(v < 0.25 ? R.slate[1] : v < 0.75 ? R.slate[2] : R.slate[1], x, y);
-  }
-  for (let i = 0; i < 180; i++) p.px([R.slate[3], R.slate[0], wet ? R.moss[1] : R.wood[1]][Math.floor(rnd() * 3)], rnd() * AW, 88 + rnd() * 86, 2 + rnd() * 5, 1);
-  if (wet) for (const [x, y, w] of [[20, 96, 40], [180, 92, 24], [270, 98, 36]]) p.ball(x, y, w / 2, 3, [R.water[1], R.water[2], R.water[3]]);
+  p.fill((x, y) => {
+    const v = y - 84, s = 1 / (0.5 + v / 45), c = cells((x - 160) * s, y * 1.9 * s + 60, 20, 6);
+    if (c.edge < 1.1) return R.slate[0];
+    return tone(STONE, 0.1 + fbm((x - 160) * 0.05 * s, y * 0.1 * s, 8) * 0.62 + (c.id - 0.5) * 0.2 + (c.edge < 2.4 ? (c.lit ? 0.16 : -0.1) : 0) - (v < 3 ? 0.25 : 0), x, y);
+  }, 84);
+  litter(rnd, 88, 34, (x, y, s) => pebble(p, x, y, s));
+  if (wet) for (const [x, y, w] of [[20, 96, 40], [180, 92, 24], [270, 98, 36]]) p.ball(x, y, w / 2 + 2, 4, [R.slate[0], R.slate[0]]).ball(x, y, w / 2, 3, [R.water[1], R.water[2], R.water[3]]).px(R.water[4], x - w / 4, y - 1, w / 4, 1);
+  // Peñas en sombra que enmarcan la escena.
+  for (const [x, y, r] of [[-4, 134, 20], [14, 138, 13], [324, 134, 22], [303, 139, 13]]) p.ball(x, y, r, r * 0.8, [INK, INK, R.slate[0], R.slate[1]]);
   return p.c;
 }
 
 /** Monte de noche o fraga talada: troncos en pie, o lo que queda de ellos. */
 function paintWood(felled: boolean): HTMLCanvasElement {
-  const p = new Paint(AW, 180), g = p.c.getContext('2d')!, rnd = seeded(felled ? 5 : 12);
-  gradient(g, 0, 84, felled ? [R.slate[2], R.slate[3], R.slate[4], R.slate[5]] : [INK, R.slate[0], R.slate[1], R.slate[2]]);
+  const p = new Paint(AW, 180), rnd = seeded(felled ? 5 : 12);
   if (felled) {
-    for (let x = 0; x < AW; x++) { const y = Math.round(58 - Math.sin(x * 0.011) * 8); p.px(R.slate[3], x, y, 1, 84 - y); }
+    sky(p, 0, 70, [R.slate[2], R.slate[3], R.slate[4], R.slate[4], R.slate[5]], 8);
+    ridge(p, 56, 9, 84, [R.slate[2], R.slate[3], R.slate[4]], 3, 0.6);
     // Humo del campamento y empalizada al fondo.
-    for (const x0 of [70, 210]) for (let i = 0; i < 40; i++) p.px(R.slate[4 + (i % 2)], x0 + Math.sin(i * 0.3) * 5 + i * 0.6 + rnd() * 4, 62 - i * 1.5, 5 + i * 0.2, 2);
-    for (let x = 0; x < AW; x += 6) p.px(R.wood[x % 12 ? 1 : 2], x, 62 + (x % 5), 5, 20).px(R.wood[3], x, 62 + (x % 5), 1, 18).px(INK, x + 5, 66, 1, 16);
+    for (const x0 of [70, 210]) for (let i = 0; i < 60; i++) { const y = 62 - i, r = 2 + i * 0.12, cx = x0 + Math.sin(i * 0.12) * 5 + i * 0.5; for (let dx = -r; dx <= r; dx++) if (noise((cx + dx) * 0.25, y * 0.25, 3) + (1 - i / 60) * 0.45 > bayer(Math.round(cx + dx), y) * 0.6 + 0.45) p.px(R.slate[dx < 0 ? 5 : 4], cx + dx, y); }
+    for (let x = 0; x < AW; x += 6) { const h = Math.floor(rnd() * 5); p.px(R.wood[1], x, 60 + h, 5, 26).px(R.wood[2], x, 60 + h, 3, 24).px(R.wood[3], x, 60 + h, 1, 22).px(R.wood[2], x + 1, 59 + h, 3, 1).px(R.wood[3], x + 2, 58 + h).px(INK, x + 5, 63, 1, 21).px(R.wood[0], x + 1 + rnd() * 3, 66 + rnd() * 12, 1, 4); }
+    p.px(R.wood[0], 0, 74, AW, 2).px(R.wood[3], 0, 73, AW, 1);
   } else {
-    for (let i = 0; i < 34; i++) { const x = rnd() * AW, w = 2 + rnd() * 3; p.px(R.slate[1], x, 0, w, 84).px(R.slate[2], x, 0, 1, 84); }
-    for (const [x, w] of [[10, 13], [66, 9], [118, 11], [172, 8], [214, 12], [286, 14]]) {
-      p.tube(x, 92, x + 3, -8, w, w * 0.7, [INK, R.wood[0], R.wood[1], R.moss[1]]);
-      for (const s of [-1, 1]) p.tube(x, 86, x + s * w * 2, 94, w * 0.45, 1.5, [INK, R.wood[0], R.wood[1]]);
-      p.tube(x + 2, 26, x + (x % 4 ? 34 : -34), 6, w * 0.4, 1.5, [INK, R.wood[0], R.wood[1]]);
+    // Tres planos de troncos: cada uno más oscuro y más cerca. Entre ellos, luna y bruma.
+    p.fill((x, y) => tone([INK, R.slate[0], R.slate[1], R.slate[2], R.slate[3], R.slate[4]], 0.08 + y / 190 + (1 - Math.min(1, Math.hypot(x - 158, (y - 44) * 1.3) / 95)) * 0.55 + (fbm(x * 0.03, y * 0.05, 4) - 0.5) * 0.35, x, y), 0, 86);
+    for (let i = 0; i < 30; i++) { const x = rnd() * AW, w = 2 + rnd() * 3; p.px(R.slate[1], x, 0, w, 86).px(R.slate[2], x, 0, 1, 86); if (i % 3 === 0) p.line(R.slate[1], x, 30 + rnd() * 20, x + (rnd() - 0.5) * 26, 16 + rnd() * 10); }
+    for (const x of [38, 94, 146, 196, 246, 268]) trunk(p, x, 88, -4, 6, (rnd() - 0.5) * 8, x, [INK, R.slate[0], R.slate[1], R.moss[0], R.slate[2]], [INK, R.moss[0]]);
+    for (const [x, w] of [[10, 22], [66, 16], [118, 17], [214, 19], [290, 24]]) {
+      p.line(R.wood[0], x, 34, x + (x % 4 ? 30 : -30), 8, 4).line(R.wood[1], x, 33, x + (x % 4 ? 30 : -30), 7);
+      trunk(p, x, 94, -4, w, 3, x, [INK, R.wood[0], R.wood[0], R.wood[1], R.wood[2]]);
     }
-    for (let i = 0; i < 60; i++) p.ball(rnd() * AW, rnd() * 14 - 4, 14, 8, [INK, R.moss[0], R.moss[1]], -0.1);
+    for (let i = 0; i < 34; i++) leaves(p, i * 10 + rnd() * 8 - 4, rnd() * 12 - 5, 15, 9, [INK, INK, R.moss[0], R.moss[1], R.moss[2]], i, -0.05);
   }
-  for (let y = 82; y < 180; y++) for (let x = 0; x < AW; x++) {
-    const v = (y - 82) / 60 + bayer(x, y) * 0.55 + Math.sin(x * 0.05 + y * 0.13) * 0.14, b = felled ? R.wood : R.moss;
-    p.px(v > 0.85 ? b[0] : felled && Math.sin(x * 0.09 + y * 0.3) > 0.5 ? R.moss[1] : b[1], x, y);
+  turf(p, 83, felled ? DIRT : [R.moss[0], R.moss[0], R.moss[1], R.moss[1], R.moss[2]], felled ? 7 : 4, (x, y, v) => (felled && fbm(x * 0.03, y * 0.08, 12) > 0.56 ? GRASS : !felled && noise(x * 0.03, v * 0.05, 3) > 0.62 ? DIRT.slice(0, 4) : null));
+  if (felled) {
+    // Tocones con sus anillos, astillas y rodadas.
+    for (const [x, y, s] of [[52, 90, 5], [168, 90, 7], [22, 93, 9], [300, 93, 9], [196, 94, 5]]) {
+      p.ball(x + s * 0.5, y + 2, s * 1.8, 3, [R.wood[0], R.wood[0]]);
+      trunk(p, x, y + 2, y - s, s * 1.9, 0, x);
+      p.ball(x, y - s, s * 0.95, s * 0.42, [R.cloth[1], R.cloth[2], R.cloth[3]]).ball(x, y - s, s * 0.6, s * 0.25, [R.wood[3], R.cloth[1]]).ball(x, y - s, s * 0.4, s * 0.15, [R.cloth[2], R.cloth[3]]);
+    }
+    litter(rnd, 86, 170, (x, y, s) => void p.px(R.wood[0], x, y + 1, 1 + s * 3, 1).px([R.cloth[1], R.cloth[2], R.wood[3]][Math.floor(rnd() * 3)], x, y, 1 + s * 3, 1));
+    litter(rnd, 86, 70, (x, y, s) => tuft(p, rnd, x, y, 2 + s * 4, R.moss));
+  } else {
+    litter(rnd, 86, 230, (x, y, s) => tuft(p, rnd, x, y, 2 + s * 4, [R.moss[0], R.moss[0], R.moss[1], R.moss[2]]));
+    litter(rnd, 87, 70, (x, y) => void p.px([R.wood[2], R.bronze[0], R.wood[1]][Math.floor(rnd() * 3)], x, y, 3, 1));
+    for (let i = 0; i < 22; i++) fern(p, rnd, rnd() * AW, 88 + rnd() * 8, 8 + rnd() * 4, [R.moss[0], R.moss[1], R.moss[2], R.moss[2]]);
+    frame(p, rnd, GROUND);
   }
-  for (let i = 0; i < 300; i++) p.px(felled ? [R.wood[2], R.cloth[1], R.moss[2]][i % 3] : [R.moss[1], R.moss[2], R.wood[1]][i % 3], rnd() * AW, 86 + rnd() * 90, 1 + rnd() * 4, 1);
-  if (felled) for (const [x, y, s] of [[22, 92, 9], [168, 90, 7], [196, 94, 5], [300, 92, 9], [52, 90, 5]]) {
-    p.tube(x, y, x, y - s, s, s * 0.9, R.wood).ball(x, y - s, s * 0.9, s * 0.4, [R.cloth[1], R.cloth[2], R.cloth[3]]);
-  }
-  else for (let i = 0; i < 26; i++) { const x = rnd() * AW, y = 86 + rnd() * 10; for (const a of [-2.6, -2.1, -1.57, -1, -0.5]) p.line(R.moss[a < -1.5 ? 2 : 1], x, y, x + Math.cos(a) * 9, y + Math.sin(a) * 7); }
   return p.c;
 }
 
 /** Dentro del castro, de noche: muralla, casas redondas y dos teas. */
 function paintCastro(): HTMLCanvasElement {
-  const p = new Paint(AW, 180), g = p.c.getContext('2d')!, rnd = seeded(70);
-  gradient(g, 0, 50, [INK, R.slate[0], R.slate[1], R.blue[0]]);
-  for (let y = 40; y < 86; y += 5) for (let x = -Math.floor(rnd() * 8); x < AW;) {
-    const w = 6 + Math.floor(rnd() * 9);
-    p.px(R.slate[0], x, y, w, 5).px(R.slate[rnd() > 0.8 ? 2 : 1], x, y, w - 1, 4).px(R.slate[2], x, y, w - 1, 1);
-    x += w;
-  }
+  const p = new Paint(AW, 180), rnd = seeded(70), torches = [108, 236];
+  sky(p, 0, 52, [INK, R.slate[0], R.slate[1], R.blue[0], R.slate[2]], 5);
+  masonry(p, rnd, 40, 86, 1);
+  for (let x = 0; x < AW; x += 14) p.px(R.slate[1], x, 35, 9, 6).px(R.slate[2], x, 35, 8, 1);
   for (const [cx, w] of [[44, 34], [286, 38], [172, 26]]) {
-    p.px(R.slate[1], cx - w * 0.75, 62, w * 1.5, 26);
-    for (let y = 63; y < 88; y += 4) for (let x = cx - w * 0.75; x < cx + w * 0.7; x += 7) p.px(R.slate[2], x + (y % 8 ? 2 : 0), y, 5, 3);
-    for (let y = 26; y < 64; y++) { const h = ((y - 26) / 38) * w; for (let x = Math.ceil(cx - h); x < cx + h; x++) p.px(R.wood[(x - cx) / h < -0.2 ? (rnd() > 0.6 ? 2 : 1) : rnd() > 0.7 ? 1 : 0], x, y); }
-    p.px(INK, cx - 6, 68, 12, 20).px(R.fire[0], cx - 3, 80, 6, 6);
+    for (let y = 60; y < 89; y += 4) for (let x = cx - w * 0.75, i = 0; x < cx + w * 0.7; x += 7, i++) p.px(R.slate[0], x, y, 7, 4).px(R.slate[x < cx - w * 0.2 ? 3 : x < cx + w * 0.3 ? 2 : 1], x + (y % 8 ? 2 : 0), y, 5, 3).px(R.slate[x < cx ? 3 : 2], x + (y % 8 ? 2 : 0), y, 4, 1);
+    for (let y = 24; y < 65; y++) {
+      const h = ((y - 24) / 40) * w + 1;
+      for (let x = Math.ceil(cx - h); x < cx + h; x++) {
+        const u = (x - cx) / h, curve = y - (1 - u * u) * 4 * ((y - 24) / 40), straw = hash(Math.round(u * 40), Math.floor(y / 4), cx);
+        p.px(Math.floor(curve) % 9 === 0 ? INK : R.wood[Math.max(0, Math.min(3, (u < -0.35 ? 2 : u < 0.25 ? 1 : 0) + (straw > 0.75 ? 1 : straw < 0.15 ? -1 : 0)))], x, y);
+      }
+    }
+    for (let i = 0; i < 24; i++) { const u = rnd() * 2 - 1; p.line(R.wood[1], cx + u * w, 63, cx + u * w * 1.04, 66 + rnd() * 2); }
+    p.px(R.wood[1], cx - 8, 67, 16, 2).px(R.wood[2], cx - 8, 67, 16, 1).px(INK, cx - 6, 69, 12, 20).px(R.fire[0], cx - 4, 79, 8, 9).px(R.fire[1], cx - 2, 83, 4, 5).px(R.fire[2], cx - 1, 85, 2, 3);
   }
-  for (let y = 86; y < 180; y++) for (let x = 0; x < AW; x++) p.px(R.slate[(y - 86) / 70 + bayer(x, y) * 0.6 + Math.sin(x * 0.08 + y * 0.2) * 0.1 > 0.75 ? 0 : 1], x, y);
-  for (let i = 0; i < 90; i++) { const x = rnd() * AW, y = 90 + rnd() * 80, w = 6 + rnd() * 10; p.px(R.slate[2], x, y, w, 3).px(R.slate[0], x, y + 3, w, 1); }
-  for (const x of [108, 236]) {
-    for (let dy = -30; dy < 30; dy++) for (let dx = -34; dx < 34; dx++) if ((1 - Math.hypot(dx, dy) / 32) * 0.4 > bayer(x + dx, 60 + dy)) p.px(R.fire[0], x + dx, 60 + dy);
-    p.line(R.wood[2], x, 62, x, 80, 2).px(R.fire[1], x - 2, 55, 6, 7).px(R.fire[2], x - 1, 52, 4, 8).px(R.fire[3], x, 55, 2, 5);
-  }
-  return p.c;
+  // Enlosado, y la lumbre de las teas sobre él.
+  p.fill((x, y) => {
+    const v = y - 87, s = 1 / (0.5 + v / 45), c = cells((x - 160) * s, y * 1.9 * s + 40, 17, 11), warm = Math.max(...torches.map((t) => 1 - Math.hypot(x - t, (y - 92) * 2.2) / 62));
+    if (c.edge < 1.2) return R.slate[0];
+    if (warm * 0.75 > bayer(x, y) + 0.08) return c.edge < 2.6 && c.lit ? R.bronze[0] : c.id > 0.5 ? R.wood[2] : R.wood[1];
+    return tone([R.slate[0], R.slate[1], R.slate[1], R.slate[2], R.slate[2]], 0.12 + fbm((x - 160) * 0.05 * s, y * 0.1 * s, 2) * 0.55 + (c.id - 0.5) * 0.24 + (c.edge < 2.6 ? (c.lit ? 0.18 : -0.1) : 0), x, y);
+  }, 87);
+  const lit = blend(p.c, R.fire[1], (x, y) => (y < 87 ? Math.max(...torches.map((t) => 0.5 * (1 - Math.hypot(x - t, y - 58) / 46))) : 0), 26);
+  const [c, g] = canvas(AW, 180);
+  g.drawImage(lit, 0, 0);
+  const q = new Paint(AW, 180);
+  for (const x of torches) q.px(INK, x - 1, 61, 4, 28).line(R.wood[2], x, 62, x, 87, 2).line(R.wood[3], x, 62, x, 87).px(R.iron[0], x - 2, 60, 6, 3);
+  g.drawImage(q.c, 0, 0);
+  return c;
 }
 
 /** El Alén: la misma tierra vista desde abajo, con los que esperan de pie al fondo. */
 function paintAlen(): HTMLCanvasElement {
-  const p = new Paint(AW, 180), g = p.c.getContext('2d')!, rnd = seeded(9), S = [INK, R.slate[0], ...R.seal];
-  gradient(g, 0, 86, [S[2], S[1], S[0], S[1], S[2], S[3]]);
+  const p = new Paint(AW, 180), rnd = seeded(9), S = [INK, R.slate[0], ...R.seal];
+  p.fill((x, y) => { const h = Math.abs(y - 40) / 44; return tone([S[0], S[1], S[1], S[2], S[2], S[3]], 0.05 + h * 0.62 + (fbm(x * 0.018, y * 0.07, 3) - 0.5) * 0.75, x, y); }, 0, 87);
   // Raíces que cuelgan del cielo.
-  for (let i = 0; i < 30; i++) { const x = rnd() * AW, l = 14 + rnd() * 40; p.limb([[x, -2], [x + rnd() * 14 - 7, l * 0.5], [x + rnd() * 20 - 10, l]], 1.5 + rnd() * 3, 0.5, [INK, S[1], S[2]]); }
-  for (let i = 0; i < 46; i++) { const x = (i * 7.3) % AW, h = 12 + (i * 5) % 9, y = 86 - (i % 3) * 2; p.px(S[2], x, y - h, 4, h).px(S[2], x + 1, y - h - 4, 3, 4).px(S[i % 5 ? 3 : 5], x + 2, y - h - 3); }
-  for (let y = 84; y < 180; y++) for (let x = 0; x < AW; x++) { const v = Math.sin(x * 0.04 + Math.sin(y * 0.2) * 2) * 0.3 + bayer(x, y) * 0.6 - (y - 84) / 150; p.px(v > 0.45 ? S[3] : v > 0 ? S[2] : S[1], x, y); }
-  for (let i = 0; i < 120; i++) p.px(S[i % 4 ? 3 : 4], rnd() * AW, 88 + rnd() * 84, 4 + rnd() * 14, 1);
+  for (let i = 0; i < 38; i++) {
+    const x = rnd() * AW, l = 14 + rnd() * 44, b = rnd() * 14 - 7, e = rnd() * 20 - 10;
+    p.limb([[x, -2], [x + b, l * 0.5], [x + e, l]], 1.5 + rnd() * 3, 0.5, [INK, S[1], S[2], S[3]]);
+    p.line(S[2], x + b, l * 0.5, x + b + (rnd() - 0.5) * 16, l * 0.5 + 6 + rnd() * 8);
+    if (rnd() > 0.6) p.px(S[5], x + e, l + 1, 1, 2);
+  }
+  // Los que esperan, en dos filas: la de atrás casi se borra.
+  for (const [n, dy, c, e] of [[60, -4, 1, 3], [40, 1, 2, 5]] as const) for (let i = 0; i < n; i++) {
+    const x = ((i * 53.7 + dy * 7) % (AW + 8)) - 4, h = 11 + (i * 5) % 8, y = 87 + dy;
+    p.px(S[c], x, y - h, 5, h).px(S[c], x - 1, y - h + 2, 7, h - 4).px(S[c], x + 1, y - h - 4, 3, 4).px(S[c + 1], x, y - h, 1, h - 2).px(S[c + 1], x + 1, y - h - 4, 1, 3);
+    if (i % 4 === 0) p.px(S[e], x + 1, y - h - 2).px(S[e], x + 3, y - h - 2);
+  }
+  p.fill((x, y) => {
+    const v = y - 86, s = 1 / (0.45 + v / 42), n = fbm((x - 160) * 0.03 * s, y * 0.16 * s, 5), vein = Math.abs(fbm((x - 160) * 0.022 * s, y * 0.07 * s, 9) - 0.5);
+    return vein < 0.008 ? S[4] : tone([S[0], S[1], S[2], S[2], S[3], S[3]], 0.18 + n * 0.7 - v / 200, x, y);
+  }, 86);
+  litter(rnd, 90, 70, (x, y, s) => void p.px(S[3], x, y, 2 + s * 9, 1).px(S[4], x + 1, y, 1 + s * 3, 1));
+  frame(p, rnd, GROUND, [INK, INK, S[1], S[2]]);
   return p.c;
 }
 
@@ -169,8 +227,8 @@ const SPECIAL: Record<string, [number, number][]> = { lupa: [[130, 118], [70, 10
 const CATURO: Place[] = [{ id: 'caturo', x: 134, y: 119 }, { id: 'estaca', x: 58, y: 105 }, { id: 'estaca', x: 96, y: 105 }];
 
 export class FieldStage implements Stage {
-  readonly slots = [[208, 96], [224, 106], [240, 116], [258, 125]] as const;
-  readonly bench = [292, 104] as const;
+  readonly slots = [[203, 95], [222, 105], [241, 116], [262, 126]] as const;
+  readonly bench = [295, 104] as const;
   readonly fadeSpeed: number;
   private t = 0;
   private rain = new Rain(60, GROUND + 4);
@@ -183,6 +241,8 @@ export class FieldStage implements Stage {
   /** Bajo tierra no llueve. */
   private dry: boolean;
   private held: boolean;
+  private torches: boolean;
+  private motes: Motes[];
   private captive = battler('sabela', 'hurt');
 
   constructor(place: Ground, enemies: string[]) {
@@ -190,21 +250,34 @@ export class FieldStage implements Stage {
     this.bg = place === 'praia' ? null : PAINT[place]();
     this.dry = ['cova', 'furna', 'alen'].includes(place);
     if (place === 'alen') [this.near, this.far] = [this.near, this.far].map((f) => blend(f, R.seal[1], () => 0.7));
+    const air: Partial<Record<Ground, [Drift, number][]>> = { camino: [['leaf', 12]], fraga: [['ember', 9]], monte: [['fly', 16], ['leaf', 5]], cova: [['dust', 26]], furna: [['dust', 14]], castro: [['ember', 14]], alen: [['soul', 34]] };
+    this.motes = (air[place] ?? []).map(([k, n]) => new Motes(k, n, GROUND));
+    this.torches = place === 'castro';
     this.held = enemies.includes('caturo');
     this.foes = this.held ? CATURO : enemies.map((id, i) => { const [x, y] = (SPECIAL[enemies[0]] ?? PLACES[enemies.length])[i]; return { id: id as FoeId, x, y }; });
     this.fadeSpeed = enemies.some(isHuge) ? 0.5 : 1.6;
     for (const f of this.foes) this.sheets[f.id] ??= foeSheet(f.id);
   }
 
-  update(dt: number): void { this.t += dt; if (this.shore) this.shore.update(dt); else this.rain.update(dt); }
-  back(g: G): void { if (!this.bg) return this.shore!.back(g); g.drawImage(this.bg, 0, 0); drawFog(g, this.far, 52, this.t * 6); }
-  front(g: G): void { if (this.shore) return this.shore.front(g); drawFog(g, this.near, 110, this.t * 10); if (!this.dry) this.rain.draw(g); }
+  update(dt: number): void { this.t += dt; if (this.shore) this.shore.update(dt); else this.rain.update(dt); this.motes.forEach((m) => m.update(dt)); }
+  back(g: G): void { if (!this.bg) return this.shore!.back(g); g.drawImage(this.bg, 0, 0); drawFog(g, this.far, 52, this.t * 6); if (this.torches) this.flames(g); if (!this.dry) drawSplashes(g, this.t, 14, 90, GROUND); }
+  front(g: G): void { if (this.shore) return this.shore.front(g); this.motes.forEach((m) => m.draw(g)); drawFog(g, this.near, 110, this.t * 10); if (!this.dry) this.rain.draw(g); }
+  private flames(g: G): void {
+    for (const x of [109, 237]) {
+      const f = Math.floor(this.t * 9 + x) % 4, r = (c: string, dx: number, dy: number, w: number, h: number) => { g.fillStyle = c; g.fillRect(x + dx, 58 + dy, w, h); };
+      r(R.fire[0], -4, -4, 8, 6);
+      r(R.fire[1], -3, -8 - (f % 2), 6, 10);
+      r(R.fire[2], -2 + (f > 2 ? 1 : 0), -10 + (f % 3), 4, 11);
+      r(R.fire[3], -1, -5, 2, 6);
+      r(R.fire[4], 0, -1, 1, 2);
+    }
+  }
   warn(): void {}
   reset(): void {}
   spot(i: number): [number, number] { const f = this.foes[i]; return [f.x, f.y - this.sheets[f.id]!.mid]; }
   portrait(g: G, x: number, y: number, n: number, i: number): void {
     const s = this.sheets[this.foes[i].id]!;
-    g.drawImage(s.pose.idle0, s.head[0] - n / 2, s.head[1] - n / 2, n, n, x, y, n, n);
+    crop(g, s.pose.idle0, s.head[0], s.head[1], n, x, y);
   }
   fall(fx: Fx, i: number): number {
     const [x, y] = this.spot(i), wood = this.foes[i].id === 'estaca';
@@ -252,6 +325,6 @@ export class FieldStage implements Stage {
         if (Math.abs(((time * 0.7) % 1) - (1 - u)) < 0.06) { g.fillStyle = R.seal[4]; g.fillRect(px, py - 1, 2, 2); }
       }
     });
-    g.drawImage(this.captive, Math.round(x) - SIZE.x, y - SIZE.y);
+    blit(g, this.captive, Math.round(x) - SIZE.x, y - SIZE.y);
   }
 }

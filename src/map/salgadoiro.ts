@@ -27,16 +27,13 @@ export function startSalgadoiro(m: MapScene, from: Checkpoint, { fight, save, en
   m.song = 'camino';
   m.fog = 0.4;
 
-  /** Los compañeros salen de detrás de Breixo para hablar y vuelven con él al terminar. */
+  /** Los compañeros dejan la fila para hablar y vuelven a ella al terminar. */
   const out = function* (...places: [string, number, number][]): Generator<ReturnType<MapScene['wait']>, Actor[]> {
-    const who = places.map(([id]) => m.add(id, p.x, p.y + 1, p.dir));
+    const who = places.map(([id]) => m.callOut(id, p.dir));
     yield m.all(...who.map((a, i) => m.walk(a, p.x + places[i][1], p.y + places[i][2], 50)));
     return who;
   };
-  const back = function* (who: Actor[]): Script {
-    yield m.all(...who.map((a) => m.walk(a, p.x, p.y + 1, 60)));
-    for (const a of who) a.hidden = true;
-  };
+  const back = (who: Actor[]): Script => m.rejoin(who);
   const face = (dir: Actor['dir'], ...who: Actor[]) => { for (const a of who) a.dir = dir; };
   const battle = battleOn(m, fight);
 

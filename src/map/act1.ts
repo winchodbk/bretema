@@ -110,8 +110,7 @@ export const startPonte: Chapter = (m, from, h) => {
     if (m.answer) return;
     yield m.say(P.leave);
     m.lights = [];
-    yield m.all(...camp.map((a) => m.walk(a, p.x, p.y, 50)));
-    for (const a of camp) a.hidden = true;
+    yield* m.rejoin(camp);
     m.take('lareira');
     d.patrol(PONTE_RONDA);
     m.goal = 'Baja a la orilla, junto al puente';

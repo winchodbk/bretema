@@ -6,7 +6,7 @@ import { levelOf, MAX_LEVEL, xpAt } from '../data/progress';
 import { SKILLS } from '../data/skills';
 import { statsAt } from '../combat/unit';
 import { choices, members, wear, type World } from '../save';
-import { INK, R } from '../scenes/pixels';
+import { blit, crop, INK, R } from '../scenes/pixels';
 import { battler, dress, outfitKey, SIZE, walker, type PoseId } from '../scenes/people';
 import { HEADS } from '../scenes/sprites';
 import { bar, C, cursor, panel, text, wrap } from './draw';
@@ -26,7 +26,7 @@ export function face(g: G, id: string, x: number, y: number, n: number): void {
   g.fillRect(x - 1, y - 1, n + 2, n + 2);
   g.fillStyle = R.slate[2];
   g.fillRect(x, y, n, n);
-  g.drawImage(img, cx - n / 2, cy - n / 2, n, n, x, y, n, n);
+  crop(g, img, cx, cy, n, x, y);
 }
 
 /** Parte del nivel ya recorrida, de 0 a 1. */
@@ -109,8 +109,8 @@ export class PartySheet {
       g.fillStyle = R.slate[2];
       g.fillRect(12, 150, 76, 10);
       const front = figure(id, 'front'), side = figure(id, this.slot === 0 ? (Math.floor(this.t * 1.4) % 2 ? 'strike' : 'windup') : 'idle0');
-      g.drawImage(front, 30 - SIZE.x, 154 - SIZE.y);
-      g.drawImage(side, 66 - SIZE.x, 154 - SIZE.y);
+      blit(g, front, 30 - SIZE.x, 154 - SIZE.y);
+      blit(g, side, 66 - SIZE.x, 154 - SIZE.y);
     }
 
     panel(g, 98, 4, 218, 50);

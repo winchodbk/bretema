@@ -1,4 +1,5 @@
 import { seeded } from '../combat/rng';
+import { noise, sky, tone } from './nature';
 import { bayer, blend, canvas, INK, Paint, R, rgb, tint } from './pixels';
 
 export const AW = 320;
@@ -10,17 +11,6 @@ export const TORCH = { x: 312, y: 70 };
 type Rnd = () => number;
 /** Borde izquierdo de la orilla a cada altura. */
 export const shore = (y: number): number => 214 - (y - 88) * 1.15 + Math.round(Math.sin(y * 0.7) * 2);
-
-/** Degradado vertical tramado. */
-export function gradient(g: CanvasRenderingContext2D, y0: number, y1: number, colors: readonly string[]): void {
-  for (let y = y0; y < y1; y++) {
-    const v = ((y - y0) / (y1 - y0)) * (colors.length - 1);
-    for (let x = 0; x < AW; x++) {
-      g.fillStyle = colors[Math.min(colors.length - 1, Math.floor(v) + (v % 1 > bayer(x, y) ? 1 : 0))];
-      g.fillRect(x, y, 1, 1);
-    }
-  }
-}
 
 /** Sillería: cada piedra con canto iluminado, sombra y picado. */
 function masonry(p: Paint, rnd: Rnd, x: number, y: number, w: number, h: number, ramp: readonly string[], size: number, shadeFrom = 1): void {
@@ -57,14 +47,8 @@ function hut(p: Paint, x: number, y: number, s: number, lit: boolean): void {
 
 /** Fondo fijo con la luz de la antorcha ya aplicada; dos versiones para el parpadeo. */
 export function makeBackdrops(): HTMLCanvasElement[] {
-  const p = new Paint(AW, AH), g = p.c.getContext('2d')!, rnd = seeded(44);
-  gradient(g, 0, 88, [R.slate[0], R.slate[1], R.slate[1], R.slate[2], R.slate[3], R.slate[4]]);
-
-  // Nubes en jirones.
-  for (let i = 0; i < 26; i++) {
-    const x = rnd() * AW, y = 28 + rnd() * 26, w = 14 + rnd() * 40, k = y < 40 ? 2 : 3;
-    for (let r = 0; r < 4; r++) p.px(R.slate[r === 0 ? k + 1 : k], x + r * 2 + rnd() * 5, y + r, Math.max(3, w * (1 - r * 0.22)), 1);
-  }
+  const p = new Paint(AW, AH), rnd = seeded(44);
+  sky(p, 0, 88, [R.slate[0], R.slate[1], R.slate[2], R.slate[2], R.slate[3], R.slate[4]], 12);
 
   const ridge = (base: number, amp: number, f: number, color: string, edge: string) => {
     for (let x = 0; x < AW; x++) {
@@ -85,7 +69,7 @@ export function makeBackdrops(): HTMLCanvasElement[] {
   ridge(76, 4, 0.05, R.slate[1], R.slate[2]);
   for (const [x, len] of [[162, 9], [219, 11], [262, 12], [285, 10]]) tree(p, rnd, x, 84, len, -Math.PI / 2 + (rnd() - 0.5) * 0.3, 2.4);
 
-  gradient(g, 84, 136, [R.water[2], R.water[1], R.water[1], R.water[0], R.water[0]]);
+  p.fill((x, y) => tone([R.water[3], R.water[2], R.water[1], R.water[1], R.water[0], R.water[0]], (y - 84) / 52 + (noise(x * 0.05, y * 0.7, 4) - 0.5) * 0.5, x, y, 0.7), 84, 136);
   p.px(R.slate[4], 0, 84, AW, 1);
   for (let i = 0; i < 90; i++) {
     const y = 86 + Math.floor(rnd() * 44);
@@ -193,7 +177,7 @@ function giantArm(p: Paint, rnd: Rnd, path: Pt[], fingers: number): void {
 
 export function makeBoss(): BossSheet {
   const make = (pose: BossPose) => {
-    const p = new Paint(BOSS_W, BOSS_H), rnd = seeded(21);
+    const p = new Paint(BOSS_W, BOSS_H, 2), rnd = seeded(21);
     pillar(p);
     giantArm(p, rnd, ARM_L, Math.PI / 2);
     giantArm(p, rnd, ARM_R[pose], pose === 'raise' ? -Math.PI / 2 : pose === 'slam' ? 0.7 : Math.PI / 2);
@@ -215,7 +199,7 @@ export function makeBoss(): BossSheet {
       const l = 2 + rnd() * 6;
       p.line(R.moss[1], x, y, x, y + l).px(R.moss[2 + (rnd() > 0.7 ? 1 : 0)], x, y, 2, 1);
     }
-    return p.finish(0.28);
+    return p.detail(0.22).finish(0.28);
   };
   const pose = { idle: make('idle'), raise: make('raise'), slam: make('slam') };
   return { pose, white: tint(pose.idle, R.iron[3]) };
@@ -223,7 +207,7 @@ export function makeBoss(): BossSheet {
 
 /** Lo que queda del pilar al romper el sello: mismo sillar, rajado y vacío. */
 export function makeCrackedPillar(): HTMLCanvasElement {
-  const p = new Paint(BOSS_W, BOSS_H), rnd = seeded(12);
+  const p = new Paint(BOSS_W, BOSS_H, 2), rnd = seeded(12);
   pillar(p);
   p.px(INK, SEAL.x - 14, SEAL.y - 13, 28, 26).px(R.slate[0], SEAL.x - 12, SEAL.y - 11, 25, 24);
   let x = 76;
@@ -232,7 +216,7 @@ export function makeCrackedPillar(): HTMLCanvasElement {
     p.px(INK, x, y, y > 40 && y < 90 ? 3 : 2, 1).px(R.slate[4], x - 1, y);
     if (rnd() > 0.88) p.line(INK, x, y, x + (rnd() > 0.5 ? 8 : -8), y + (rnd() - 0.5) * 6);
   }
-  return p.finish(0.28);
+  return p.detail(0.22).finish(0.28);
 }
 
 /** Puntos de la espiral del sello. */

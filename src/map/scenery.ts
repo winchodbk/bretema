@@ -2,69 +2,127 @@
 import { seeded } from '../combat/rng';
 import { TILE, type MapDef, type PropKind } from '../data/village';
 import { bayer, INK, Paint, R } from '../scenes/pixels';
+import { cells, fbm, fern, hash, leaves, noise, tone, trunk, tuft } from '../scenes/nature';
 import { paintStoneBoat } from '../scenes/stage';
 
-/** Ruido suave en [-1, 1]. */
-const wobble = (x: number, y: number) => Math.sin(x * 0.21 + y * 0.13) * 0.5 + Math.sin(x * 0.09 - y * 0.27 + 2) * 0.5;
+const DIRT = [R.wood[0], R.wood[1], R.wood[1], R.wood[2], R.wood[2], R.wood[3]], SAND = [R.wood[2], R.cloth[0], R.cloth[0], R.cloth[1], R.cloth[1], R.cloth[2]];
+const GRASS = [R.moss[0], R.moss[1], R.moss[1], R.moss[1], R.moss[2], R.moss[2]], STONE = [R.slate[0], R.slate[1], R.slate[1], R.slate[2], R.slate[2], R.slate[3]];
 
 export function paintGround({ grid, w: MAP_W, h: MAP_H, waterline: WATERLINE, dark }: MapDef): HTMLCanvasElement {
   const tileAt = (x: number, y: number) => grid[Math.max(0, Math.min(grid.length - 1, Math.floor(y / TILE)))][Math.max(0, Math.min(grid[0].length - 1, Math.floor(x / TILE)))];
+  // Se consulta la casilla con un desvío para que los bordes no salgan cuadrados.
+  const soft = (x: number, y: number) => tileAt(x + (fbm(x * 0.06, y * 0.06, 3) - 0.5) * 19, y + (fbm(x * 0.06, y * 0.06, 8) - 0.5) * 17);
   const area = MAP_W / 480;
   const p = new Paint(MAP_W, MAP_H), rnd = seeded(5);
-  for (let y = 0; y < MAP_H; y++) {
-    for (let x = 0; x < MAP_W; x++) {
-      // Se consulta la casilla con un desvío para que los bordes no salgan cuadrados.
-      const jx = x + wobble(x, y) * 6, jy = y + wobble(y + 40, x) * 5, c = tileAt(jx, jy), n = wobble(x * 0.6, y * 0.6) * 0.5 + 0.5, d = bayer(x, y);
-      if (tileAt(x, y) === '=') {
-        // Tablero del puente: losas claras a matajunta.
-        const row = Math.floor(y / 8), sx = (x + (row % 2) * 9) % 18, seam = y % 8 === 7 || sx === 17;
-        p.px(R.slate[seam ? 1 : y % 8 === 0 || sx === 0 ? 5 : n > 0.3 + d * 0.5 ? 4 : 3], x, y);
-      } else if ('%_wmn'.includes(c)) {
-        // Piedra: el borde de la roca deja el suelo en sombra.
-        const near = tileAt(x, y - 9) === '%' ? 0.35 : 0;
-        if (c === '%') p.px(dark ? INK : R.slate[2], x, y);
-        else if (c === 'w') p.px(R.water[n > 0.4 + d * 0.4 ? 1 : 0], x, y);
-        else if (c !== '_') p.px(R.moss[n > 0.5 + d * 0.4 ? 1 : 0], x, y);
-        else p.px(R.slate[n - near > 0.25 + d * 0.5 ? 2 : 1], x, y);
-      } else if (y > WATERLINE - 5) {
-        const deep = (y - WATERLINE) / 42;
-        p.px(R.water[deep > 1 + d * 0.8 ? 0 : deep > d ? 1 : 2], x, y);
-      } else if (c === ':' || y > WATERLINE - 24) p.px(y > WATERLINE - 14 + d * 6 ? R.cloth[0] : n > 0.35 + d * 0.5 ? R.cloth[1] : R.cloth[0], x, y);
-      else if (c === ',') p.px(n > 0.3 + d * 0.6 ? R.wood[2] : R.wood[1], x, y);
-      else p.px(n > 0.45 + d * 0.5 ? R.moss[2] : R.moss[1], x, y);
+  const kind = Array.from({ length: MAP_H }, (_, y) => Array.from({ length: MAP_W }, (_, x) => soft(x, y)));
+  const beach = (x: number, y: number) => kind[y]?.[x] === ':' || y > WATERLINE - 24;
+  p.fill((x, y) => {
+    const c = kind[y][x], n = fbm(x * 0.035, y * 0.045, 1), g = noise(x * 0.3, y * 0.42, 2), v = 0.08 + n * 0.62 + g * 0.24;
+    if (tileAt(x, y) === '=') {
+      // Tablero del puente: losas claras a matajunta, cada una de su tono.
+      const row = Math.floor(y / 8), off = x + (row % 2) * 9, sx = off % 18, sy = y % 8, own = hash(Math.floor(off / 18), row, 4);
+      if (sy === 7 || sx === 17) return own > 0.75 && g > 0.5 ? R.moss[1] : R.slate[1];
+      return tone(R.slate, (sy === 0 || sx === 0 ? 0.76 : sy === 6 || sx === 16 ? 0.5 : 0.6) + (own - 0.5) * 0.16 + (g - 0.5) * 0.12, x, y);
     }
-  }
+    if ('%_wmn'.includes(c)) {
+      if (c === '%') return dark ? INK : R.slate[2];
+      if (c === 'w') return tone([R.water[0], R.water[0], R.water[1], R.water[1]], n * 0.8 + g * 0.2, x, y);
+      if (c !== '_') return tone([R.moss[0], R.moss[0], R.moss[1], R.moss[1]], v, x, y);
+      // Roca pisada: lajas irregulares. Al pie de la pared, en sombra.
+      const s = cells(x, y * 1.35, 23, 2), foot = tileAt(x, y - 9) === '%' ? 0.24 : 0;
+      if (s.edge < 1.3) return R.slate[0];
+      return tone(STONE, v * 0.8 + 0.13 + (s.id - 0.5) * 0.22 + (s.edge < 2.8 ? (s.lit ? 0.17 : -0.12) : 0) - foot, x, y);
+    }
+    if (y > WATERLINE - 5) {
+      const deep = (y - WATERLINE) / 58;
+      return tone([R.water[2], R.water[1], R.water[1], R.water[0], R.water[0]], deep + (n - 0.5) * 0.5 + (noise(x * 0.09, y * 0.6, 5) - 0.5) * 0.3, x, y, 0.7);
+    }
+    if (beach(x, y)) {
+      // Arena: rizos del viento arriba, mojada y lisa abajo.
+      const wet = y > WATERLINE - 13 + n * 8, ripple = Math.sin(y * 0.9 + fbm(x * 0.04, y * 0.05, 6) * 16);
+      return wet ? tone([R.wood[1], R.cloth[0], R.cloth[0]], v, x, y) : tone(SAND, v * 0.82 + 0.08 + (ripple > 0.7 ? 0.12 : ripple < -0.8 ? -0.1 : 0), x, y);
+    }
+    // El prado asoma sobre el camino: un canto oscuro donde se corta.
+    if (c === ',') return kind[y - 1]?.[x] === '.' || kind[y - 2]?.[x] === '.' ? R.wood[0] : tone(DIRT, v * 0.92 + 0.02 + (Math.sin(y * 0.8 + n * 9) > 0.8 ? -0.1 : 0), x, y);
+    return tone(GRASS, v * 0.95, x, y);
+  });
   const scatter = (count: number, on: string, draw: (x: number, y: number) => void) => {
-    for (let i = 0; i < count * area; i++) {
-      const x = Math.floor(rnd() * MAP_W), y = Math.floor(rnd() * (WATERLINE - 10));
-      if (tileAt(x, y) === on) draw(x, y);
+    for (let i = 0; i < count * area * (MAP_H / 400); i++) {
+      const x = Math.floor(rnd() * MAP_W), y = Math.floor(rnd() * Math.min(MAP_H, WATERLINE - 10));
+      if (kind[y][x] === on && (on === '_' || !'=%'.includes(tileAt(x, y)))) draw(x, y);
     }
   };
-  scatter(1500, '_', (x, y) => p.px(R.slate[rnd() > 0.6 ? 3 : 0], x, y, 1 + rnd() * 3, 1));
-  scatter(160, '_', (x, y) => p.px(R.slate[3], x, y, 4, 2).px(R.slate[4], x, y, 3, 1).px(R.slate[0], x, y + 2, 4, 1));
-  scatter(2600, '.', (x, y) => p.px(R.moss[rnd() > 0.5 ? 3 : 0], x, y, 1, 2).px(R.moss[2], x + 1, y + 1));
-  scatter(260, '.', (x, y) => p.px(R.moss[3], x, y, 1, 3).px(R.moss[3], x + 2, y + 1, 1, 2).px(R.moss[4], x + 1, y - 1, 1, 3));
-  scatter(90, '.', (x, y) => p.px(R.cloth[4], x, y).px(R.bronze[3], x, y + 1));
+  scatter(260, '_', (x, y) => p.px(R.slate[rnd() > 0.5 ? 3 : 0], x, y, 1 + rnd() * 3, 1));
+  scatter(120, '_', (x, y) => p.px(R.slate[0], x, y + 1, 5, 2).px(R.slate[3], x, y, 4, 2).px(R.slate[4], x, y, 2, 1));
+  scatter(50, '_', (x, y) => { for (let i = 0; i < 9; i++) p.px(R.moss[i % 3 ? 0 : 1], x + rnd() * 9, y + rnd() * 5, 2, 1); });
+  // Hierba: briznas sueltas, matas donde el prado es más espeso, trébol.
+  scatter(5200, '.', (x, y) => p.px(R.moss[fbm(x * 0.035, y * 0.045, 1) > 0.5 ? 3 : 2], x, y, 1, 2).px(R.moss[0], x + 1, y + 1));
+  scatter(2100, '.', (x, y) => { if (fbm(x * 0.035, y * 0.045, 1) + rnd() * 0.25 > 0.6) tuft(p, rnd, x, y, 3 + rnd() * 4, [R.moss[0], R.moss[1], R.moss[2], R.moss[3]]); });
+  scatter(240, '.', (x, y) => tuft(p, rnd, x, y, 5 + rnd() * 3, [R.moss[0], R.moss[2], R.moss[3], R.moss[4]]));
+  scatter(100, '.', (x, y) => { for (let i = 0; i < 12; i++) p.px(R.moss[i % 4 ? 2 : 3], x + rnd() * 9, y + rnd() * 6, 2, 1); });
+  scatter(36, '.', (x, y) => fern(p, rnd, x, y, 6 + rnd() * 3, R.moss));
+  // Flores en corros: margaritas, chorimas y breixo.
+  scatter(34, '.', (x, y) => {
+    const [petal, heart] = [[R.cloth[4], R.bronze[3]], [R.bronze[3], R.bronze[2]], [R.red[3], R.red[2]]][Math.floor(rnd() * 3)];
+    for (let i = 0; i < 5 + rnd() * 5; i++) { const fx = x + (rnd() - 0.5) * 22, fy = y + (rnd() - 0.5) * 13; if (kind[Math.round(fy)]?.[Math.round(fx)] === '.') p.px(R.moss[0], fx, fy + 2, 1, 2).px(petal, fx - 1, fy, 3, 1).px(petal, fx, fy - 1, 1, 3).px(heart, fx, fy); }
+  });
+  scatter(70, '.', (x, y) => p.px(R.moss[0], x, y + 2, 6, 1).px(R.slate[3], x, y, 5, 2).px(R.slate[5], x + 1, y - 1, 3, 1).px(R.slate[4], x, y, 3, 1).px(R.slate[2], x + 3, y + 1, 2, 1));
+  // Camino: chinas, terrones y charcos.
   scatter(900, ',', (x, y) => p.px(R.wood[3], x, y, 2, 1).px(R.wood[0], x, y + 1, 2, 1));
-  scatter(260, ',', (x, y) => p.px(R.slate[4], x, y, 3, 1).px(R.slate[3], x, y + 1, 3, 1).px(R.wood[0], x, y + 2, 3, 1));
-  scatter(1500, ':', (x, y) => p.px(rnd() > 0.5 ? R.cloth[2] : R.wood[1], x, y, 1 + rnd() * 2, 1));
+  scatter(330, ',', (x, y) => p.px(R.wood[0], x, y + 2, 4, 1).px(R.slate[3], x, y, 3, 2).px(R.slate[5], x, y, 2, 1));
+  if (!dark) scatter(16, ',', (x, y) => {
+    const rx = 6 + rnd() * 6, ry = 2 + rnd() * 1.5;
+    for (let dy = -4; dy <= 4; dy++) for (let dx = -13; dx <= 13; dx++) {
+      const d = (dx / rx) ** 2 + (dy / ry) ** 2 + (noise((x + dx) * 0.4, (y + dy) * 0.4, 9) - 0.5) * 0.5;
+      if (d < 1.25 && kind[y + dy]?.[x + dx] === ',') p.px(d > 0.95 ? R.wood[0] : dy < 0 && dx < 0 ? R.slate[4] : R.slate[3], x + dx, y + dy);
+    }
+    p.px(R.slate[5], x - 3, y - 1, 4, 1);
+  });
+  // El prado se vence sobre los bordes del camino, la arena y la piedra.
+  for (let y = 3; y < MAP_H - 1; y++) for (let x = 1; x < MAP_W - 1; x++) if (kind[y][x] === '.' && ',:_'.includes(kind[y + 1][x]) && hash(x, y, 6) > 0.45 && y < WATERLINE - 12) {
+    const h = 1 + Math.floor(hash(x, y, 7) * 4);
+    p.px(R.moss[hash(x, y, 8) > 0.6 ? 3 : 2], x, y - h + 2, 1, h);
+  }
+  scatter(500, ':', (x, y) => p.px(rnd() > 0.5 ? R.cloth[2] : R.wood[2], x, y, 1 + rnd() * 2, 1));
+  scatter(46, ':', (x, y) => p.px(R.wood[1], x, y + 2, 4, 1).px(R.cloth[3], x, y, 3, 2).px(R.cloth[4], x, y, 2, 1).px(R.cloth[1], x + 2, y + 1));
   if (!dark) for (let i = 0; i < 90 * area; i++) {
     // Línea de algas que dejó la marea.
     const x = rnd() * MAP_W, y = WATERLINE - 22 + Math.sin(x * 0.05) * 4 + rnd() * 5;
     p.px(R.moss[rnd() > 0.5 ? 0 : 1], x, y, 3 + rnd() * 6, 1).px(R.moss[2], x + 1, y - 1, 2, 1);
+    if (rnd() > 0.7) p.line(R.moss[1], x, y, x + 3, y + 3);
   }
+  // Sombra al pie de árboles y muros, hacia donde no da la luz, y hojas caídas.
+  grid.forEach((row, ty) => [...row].forEach((c, tx) => {
+    const x = tx * TILE, y = (ty + 1) * TILE;
+    if (c === 'T') {
+      const cx = x + 13, cy = y - 1;
+      for (let dy = -9; dy <= 9; dy++) for (let dx = -20; dx <= 22; dx++) if ((dx / 21) ** 2 + (dy / 9) ** 2 < 0.55 + bayer(cx + dx, cy + dy) * 0.5) p.px(kind[cy + dy]?.[cx + dx] === ',' ? R.wood[0] : R.moss[0], cx + dx, cy + dy);
+      for (let i = 0; i < 9; i++) p.px([R.wood[3], R.bronze[1], R.moss[2]][i % 3], x + rnd() * 40 - 12, y + rnd() * 18 - 6, 2, 1);
+    }
+    if (c === '#' && grid[ty + 1]?.[tx] !== '#') for (let dy = 0; dy < 7; dy++) for (let dx = 0; dx < 18; dx++) if (dy < 2 || bayer(x + dx, y + dy) > dy / 8) p.px(kind[y + dy]?.[x + dx] === ',' ? R.wood[0] : R.moss[0], x + dx, y + dy);
+  }));
   return p.c;
 }
 
+/** Punto del suelo dentro del lienzo del árbol. */
+export const TREE = { x: 26, y: 61 };
 export function paintTree(seed: number): HTMLCanvasElement {
-  const p = new Paint(40, 52), rnd = seeded(seed);
-  p.tube(20, 48, 20, 28, 3.4, 2.4, R.wood).line(R.wood[1], 16, 49, 24, 49);
-  for (const [x, y, r] of [[13, 25, 9], [27, 26, 9], [20, 15, 11], [20, 27, 9]]) p.ball(x + rnd() * 2 - 1, y + rnd() * 2 - 1, r, r * 0.85, R.moss.slice(0, 4), -0.04);
-  for (let i = 0; i < 80; i++) {
-    const a = rnd() * 6.28, d = rnd() * 14, x = 20 + Math.cos(a) * d, y = 20 + Math.sin(a) * d * 0.85;
-    p.px(R.moss[y < 17 && x < 24 ? 3 : y < 25 ? 2 : 0], x, y, 2, 1);
-  }
-  return p.finish(0);
+  const p = new Paint(52, 64), rnd = seeded(seed), ramp = R.moss.slice(0, seed % 2 ? 4 : 5);
+  trunk(p, 26, 60, 36, 8, (rnd() - 0.5) * 3, seed);
+  p.line(R.wood[1], 25, 49, 14, 40, 2).line(R.wood[0], 28, 49, 38, 41, 2);
+  const at: [number, number, number, number][] = [[15, 33, 11, -0.16], [37, 34, 11, -0.18], [26, 37, 11, -0.2], [11, 25, 9, -0.08], [41, 25, 9, -0.12], [18, 20, 11, -0.02], [33, 20, 11, -0.06], [26, 13, 11, 0.04], [24, 26, 10, 0]];
+  at.forEach(([x, y, r, b], i) => leaves(p, x + rnd() * 3 - 1.5, 6 + y * 0.88 + rnd() * 3 - 1.5, r, r * 0.72, ramp, seed * 20 + i, b));
+  // Alguna hoja ya seca. El contorno, del verde más hondo: en la espesura las copas se funden.
+  for (let i = 0; i < seed * 5; i++) p.px(R.bronze[i % 3 ? 1 : 2], 8 + rnd() * 34, 10 + rnd() * 26, 2, 1);
+  return p.finish(0, R.moss[0]);
+}
+
+/** Piedra de mampostería: canto claro, umbría y alguna mella. */
+function stone(p: Paint, rnd: () => number, x: number, y: number, w: number, h: number, k: number): void {
+  const t = Math.max(1, Math.min(5, k + (rnd() > 0.75 ? 1 : rnd() > 0.75 ? -1 : 0)));
+  p.px(R.slate[t], x, y, w, h).px(R.slate[t + 1], x, y, w - 1, 1).px(R.slate[t - 1], x + w - 1, y + 1, 1, h - 1).px(R.slate[t - 1], x + 1, y + h - 1, w - 1, 1);
+  if (w > 4 && rnd() > 0.5) p.px(R.slate[t + 1], x + 1 + rnd() * (w - 4), y + 1, 2, 1);
+  if (rnd() > 0.6) p.px(R.slate[Math.max(0, k - 2)], x, y + h - 1);
 }
 
 export function paintWall(seed: number, faced: boolean): HTMLCanvasElement {
@@ -72,38 +130,45 @@ export function paintWall(seed: number, faced: boolean): HTMLCanvasElement {
   p.px(R.slate[1], 0, 0, 16, 26);
   for (let y = 0; y < 14; y += 5) for (let x = -Math.floor(rnd() * 4); x < 16;) {
     const w = 4 + Math.floor(rnd() * 5);
-    p.px(R.slate[4], x, y, w - 1, 4).px(R.slate[5], x, y, w - 1, 1);
+    stone(p, rnd, x, y, w - 1, 4, 4);
     x += w;
   }
-  if (rnd() > 0.5) p.px(R.moss[2], rnd() * 10, 3 + rnd() * 8, 5, 2).px(R.moss[3], rnd() * 10, 3, 3, 1);
+  for (let i = 0; i < 9; i++) p.px(R.moss[1 + Math.floor(rnd() * 3)], rnd() * 14, rnd() * 12, 2, 1);
   if (faced) {
     p.px(INK, 0, 13, 16, 1);
     for (let y = 14; y < 26; y += 4) for (let x = -Math.floor(rnd() * 5); x < 16;) {
       const w = 5 + Math.floor(rnd() * 5);
-      p.px(R.slate[2], x, y, w - 1, 3).px(R.slate[3], x, y, w - 1, 1);
+      stone(p, rnd, x, y, w - 1, 3, y < 18 ? 2 : 3);
       x += w;
     }
-    p.px(R.moss[1], 0, 25, 16, 1);
+    // Hiedra que cuelga y hierba al pie.
+    if (seed % 3 === 0) for (let i = 0; i < 26; i++) p.px(R.moss[i % 5 === 0 ? 3 : i % 2 ? 2 : 1], 3 + rnd() * 8, 9 + rnd() * rnd() * 15, 2, 1);
+    for (let x = 0; x < 16; x++) if (rnd() > 0.35) p.px(R.moss[rnd() > 0.6 ? 2 : 1], x, 25 - Math.floor(rnd() * 3), 1, 3);
   }
   return p.c;
 }
 
 /** Roca viva: por arriba se pierde en lo oscuro; de frente, cantos y grietas. */
-export function paintRock(seed: number, faced: boolean, dark: boolean): HTMLCanvasElement {
+export function paintRock(seed: number, faced: boolean, dark: boolean, plain = dark): HTMLCanvasElement {
   const p = new Paint(TILE, 26), rnd = seeded(seed), k = dark ? 0 : 2;
   p.px(dark ? INK : R.slate[2], 0, 0, 16, 26);
-  for (let i = 0; i < (dark ? 5 : 14); i++) p.px(R.slate[k + (rnd() > 0.6 ? 1 : 0)], rnd() * 14, rnd() * 24, 2 + rnd() * 4, 1 + rnd() * 2);
+  // A la luz, el lomo de la peña: bultos, musgo y liquen.
+  if (!plain) p.fill((x, y) => { const c = cells(x + seed * 40, y, 9, seed); return c.edge < 0.9 ? R.slate[1] : c.edge < 2.2 && c.lit ? R.slate[4] : noise(x * 0.3, y * 0.3, seed) > 0.72 ? R.moss[1] : R.slate[c.id > 0.55 ? 3 : 2]; });
+  else for (let i = 0; i < (dark ? 5 : 14); i++) p.px(R.slate[k + (rnd() > 0.6 ? 1 : 0)], rnd() * 14, rnd() * 24, 2 + rnd() * 4, 1 + rnd() * 2);
   if (!faced) return p.c;
   for (let x = 0; x < 16; x++) {
-    const top = 9 + Math.round(Math.sin(x * 0.8 + seed) * 1.5 + rnd());
-    for (let y = top; y < 26; y++) p.px(R.slate[k + (y === top ? 3 : (x + seed) % 5 === 0 ? 0 : bayer(x, y) < (y - top) / 22 ? 1 : 2)], x, y);
+    const top = 8 + Math.round(noise(x * 0.4, seed, 1) * 4);
+    for (let y = top; y < 26; y++) {
+      const c = cells(x + seed * 40, y * 0.75, 8, seed), v = (y - top) / 20;
+      p.px(y <= top + 1 ? R.slate[k + 3 - (y - top)] : c.edge < 0.9 ? R.slate[Math.max(0, k - 1)] : R.slate[k + (c.edge < 2 && c.lit ? 3 : v + c.id * 0.5 + bayer(x, y) * 0.3 > 1 ? 0 : v + c.id * 0.7 > 0.65 ? 1 : 2)], x, y);
+    }
   }
-  for (let i = 0; i < 4; i++) { const x = rnd() * 13, y = 12 + rnd() * 10; p.px(R.slate[k + 3], x, y, 3, 1).px(R.slate[k], x, y + 1, 4, 1); }
+  if (!dark || seed % 2) for (let i = 0; i < 6; i++) p.px(R.moss[i % 2], rnd() * 14, 10 + rnd() * 6, 2, 1);
   return p.c;
 }
 
 interface Art { img: HTMLCanvasElement; ox: number; oy: number }
-const art = (p: Paint, ox: number, oy: number, outline = true): Art => ({ img: outline ? p.finish(0) : p.c, ox, oy });
+const art = (p: Paint, ox: number, oy: number, outline = true): Art => ({ img: outline ? p.detail().finish(0) : p.c, ox, oy });
 
 export function paintProp(kind: PropKind): Art {
   switch (kind) {
@@ -131,6 +196,9 @@ export function paintProp(kind: PropKind): Art {
         p.line(R.wood[rnd() > 0.5 ? 2 : 1], 38 + u * 34, y - 3, 38 + u * 35, y + 1 + rnd() * 2);
       }
       for (let i = 0; i < 16; i++) p.px(R.moss[1 + Math.floor(rnd() * 2)], 18 + rnd() * 34, 22 + rnd() * 26, 4, 2);
+      // Sogas que atan la paja, con piedras de contrapeso.
+      for (const u of [-0.72, -0.3, 0.3, 0.72]) { p.line(R.cloth[0], 38 + u * 4, 9, 38 + u * 33, 53 + Math.sqrt(1 - u * u) * 2); p.px(R.slate[1], 37 + u * 33, 56, 3, 3).px(R.slate[4], 37 + u * 33, 55, 3, 2); }
+      for (const [x, y] of [[14, 62], [57, 60]]) p.px(INK, x, y, 5, 6).px(R.fire[1], x + 1, y + 1, 3, 4).px(R.fire[2], x + 1, y + 3, 3, 1).px(R.wood[1], x + 2, y, 1, 6);
       p.tube(38, 6, 38, 1, 2, 1.2, R.wood);
       return art(p, 38, 72);
     }

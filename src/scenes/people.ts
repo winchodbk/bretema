@@ -1,18 +1,21 @@
 /**
- * Todos los personajes, en mapa y combate: el mismo muñeco de 24 píxeles, al estilo de los 16 bits.
- * Cabezas y torsos son plantillas; brazos, piernas y armas se colocan según la postura.
+ * Todos los personajes, en mapa y combate. Cada uno es una ficha (`LOOKS`) que se viste sobre un mismo esqueleto:
+ * la pose coloca cadera, pecho, cabeza, manos y pies, y las piezas se modelan encima (`sculpt.ts`).
  */
 import type { Outfit } from '../data/gear';
-import { Figure, type Piece, type Pt } from './figure';
-import { H, INK, R, type Ramp } from './pixels';
+import type { Pt } from './figure';
+import { H, INK, mix, R, type Ramp } from './pixels';
+import { rich, Sculpt } from './sculpt';
 
-/** Tamaño del lienzo y punto entre los pies. */
-export const SIZE = { w: 60, h: 40, x: 32, y: 36 };
+export type View = 'left' | 'down' | 'up';
+/** `messy` queda para las criaturas; la gente lleva cinta, trenza, pano, corte, moño o melena suelta. */
+type Style = 'messy' | 'band' | 'plait' | 'scarf' | 'crop' | 'queen' | 'loose' | 'long' | 'bald' | 'boar' | 'helm';
+
+/** Tamaño del lienzo, en medidas del escenario, y punto entre los pies. */
+export const SIZE = { w: 76, h: 56, x: 40, y: 50 };
 const LINE = '#16101c';
 
 export type PoseId = 'idle0' | 'idle1' | 'windup' | 'strike' | 'cast' | 'guard' | 'hurt';
-type View = 'left' | 'down' | 'up';
-type Style = 'messy' | 'short' | 'long' | 'bald' | 'wave' | 'pony' | 'boar';
 type Weapon = 'sword' | 'staff' | 'sickle' | 'mace' | 'daggers' | 'spear' | 'hook' | 'bow';
 
 interface Look {
@@ -25,6 +28,7 @@ interface Look {
   cape?: Ramp;
   beard?: boolean;
   bun?: boolean;
+  /** Trencita en la sien. */
   braid?: boolean;
   spear?: boolean;
   /** Escudo alto en el otro brazo. */
@@ -33,43 +37,49 @@ interface Look {
   crest?: Ramp;
   child?: boolean;
   bare?: boolean;
+  /** Mandil sobre la saya. */
+  apron?: Ramp;
+  /** Coraza de láminas y hombreras. */
+  plate?: Ramp;
   weapon?: Weapon;
   /** Metal del arma, si no es el corriente. */
   blade?: Ramp;
   /** Piel que no es de vivo. */
   skin?: Ramp;
   eyes?: string;
+  /** Color del iris, si tiene ojos de persona. */
+  iris?: string;
   cap?: Ramp;
 }
 
 const BLOND: Ramp = ['#58310f', '#9a6420', '#dfa945', '#ffe9a0'];
 const LOOKS: Record<string, Look> = {
-  breixo: { style: 'messy', hair: H.brown, top: H.cream, legs: H.slate, trim: H.crimson, cape: H.crimson, weapon: 'sword' },
-  cernu: { style: 'long', hair: H.white, top: H.leaf, legs: H.leaf, trim: H.gold, robe: true, weapon: 'staff' },
-  sabela: { style: 'wave', hair: H.copper, top: H.indigo, legs: H.cream, trim: H.crimson, robe: true, weapon: 'sickle' },
-  xabarin: { style: 'boar', hair: H.boar, top: H.skin, legs: H.boar, trim: H.gold, bare: true, weapon: 'mace' },
-  eira: { style: 'pony', hair: H.raven, top: H.leaf, legs: H.leather, trim: H.gold, weapon: 'daggers' },
-  camala: { style: 'short', hair: H.white, top: H.indigo, legs: H.indigo, trim: H.cream, robe: true, bun: true },
-  reburro: { style: 'messy', hair: BLOND, top: H.leaf, legs: H.leather, trim: H.gold, child: true },
-  aunia: { style: 'short', hair: H.raven, top: H.crimson, legs: H.leather, trim: H.gold, braid: true, spear: true },
+  breixo: { iris: H.leaf[2], style: 'band', hair: H.brown, top: H.cream, legs: H.slate, trim: H.crimson, cape: H.crimson, weapon: 'sword' },
+  cernu: { iris: H.indigo[2], style: 'long', hair: H.white, top: H.leaf, legs: H.leaf, trim: H.gold, robe: true, weapon: 'staff' },
+  sabela: { apron: H.white, iris: H.leaf[2], style: 'scarf', hair: H.copper, top: H.indigo, legs: H.indigo, trim: H.crimson, robe: true, weapon: 'sickle' },
+  xabarin: { style: 'boar', hair: ['#1f1312', '#4a2f23', '#7d5139', '#bd8558'], top: H.skin, legs: H.boar, trim: H.gold, bare: true, weapon: 'mace' },
+  eira: { iris: H.indigo[2], style: 'plait', hair: H.raven, top: H.leaf, legs: H.leather, trim: H.gold, weapon: 'daggers' },
+  camala: { iris: H.slate[2], style: 'crop', hair: H.white, top: H.indigo, legs: H.indigo, trim: H.cream, robe: true, bun: true },
+  reburro: { style: 'crop', hair: BLOND, top: H.leaf, legs: H.leather, trim: H.gold, child: true },
+  aunia: { iris: H.leather[2], style: 'plait', hair: H.raven, top: H.crimson, legs: H.leather, trim: H.gold, spear: true },
   medamo: { style: 'bald', hair: H.white, top: H.slate, legs: H.leather, trim: H.cream },
-  teodoro: { style: 'short', hair: H.raven, top: H.cream, legs: H.cream, trim: H.crimson, robe: true, beard: true },
-  vixia: { style: 'short', crest: H.crimson, hair: H.gold, top: H.indigo, legs: H.leather, trim: H.gold, spear: true, weapon: 'spear' },
+  teodoro: { style: 'crop', hair: H.raven, top: H.cream, legs: H.cream, trim: H.crimson, robe: true, beard: true },
+  vixia: { style: 'crop', crest: H.crimson, hair: H.gold, top: H.indigo, legs: H.leather, trim: H.gold, spear: true, weapon: 'spear' },
   caturo: { style: 'bald', hair: H.raven, top: H.skin, legs: H.leather, trim: H.cream, bare: true, weapon: 'hook' },
   trasno: { style: 'messy', hair: H.boar, top: H.leaf, legs: H.bark, trim: H.crimson, child: true, cap: H.crimson, skin: [H.boar[0], H.boar[1], '#a8654f', '#e2a47e'], eyes: R.fire[0] },
   sombra: { style: 'long', hair: ['#0f1f27', INK, '#1a343e', '#2b525c'], top: ['#0b0f14', INK, '#1a343e', '#2b525c'], legs: ['#0b0f14', INK, '#1a343e', '#2b525c'], trim: R.seal, robe: true, skin: [INK, INK, INK, '#0f1f27'], eyes: R.seal[4] },
-  lavandeira: { style: 'wave', hair: H.white, top: H.slate, legs: H.cream, trim: H.indigo, robe: true, skin: [R.flesh[1], R.flesh[2], R.flesh[3], R.flesh[4]] },
-  moura: { style: 'wave', hair: H.gold, top: H.cream, legs: H.cream, trim: H.gold, robe: true },
+  lavandeira: { style: 'loose', hair: H.white, top: H.slate, legs: H.cream, trim: H.indigo, robe: true, skin: [R.flesh[1], R.flesh[2], R.flesh[3], R.flesh[4]] },
+  moura: { style: 'loose', hair: H.gold, top: H.cream, legs: H.cream, trim: H.gold, robe: true },
   afogado: { style: 'messy', hair: R.moss.slice(0, 4), top: R.moss.slice(0, 4), legs: R.moss.slice(0, 4), trim: R.slate.slice(0, 4), skin: [R.flesh[0], R.flesh[1], R.flesh[2], R.flesh[3]] },
-  artai: { style: 'short', hair: BLOND, top: H.indigo, legs: H.slate, trim: H.gold, cape: H.leaf, weapon: 'staff' },
-  lupa: { style: 'wave', hair: H.raven, top: H.crimson, legs: H.crimson, trim: H.gold, robe: true, cape: H.raven, weapon: 'sickle', blade: H.gold },
+  artai: { iris: H.indigo[2], style: 'crop', braid: true, hair: BLOND, top: H.indigo, legs: H.slate, trim: H.gold, cape: H.leaf, weapon: 'staff' },
+  lupa: { iris: H.gold[1], style: 'queen', hair: H.raven, top: H.crimson, legs: H.crimson, trim: H.gold, robe: true, cape: H.raven, weapon: 'sickle', blade: H.gold },
   tardo: { style: 'messy', hair: [H.boar[0], H.boar[0], H.boar[1], H.boar[2]], top: [H.boar[0], H.boar[0], H.boar[1], H.boar[2]], legs: H.boar, trim: H.boar, child: true, skin: [H.boar[0], H.boar[1], H.boar[2], H.boar[3]], eyes: R.fire[3] },
   estadea: { style: 'long', hair: [R.slate[3], R.slate[4], R.slate[5], R.slate[6]], top: [R.slate[2], R.slate[4], R.slate[5], R.slate[6]], legs: [R.slate[2], R.slate[4], R.slate[5], R.slate[6]], trim: R.seal, robe: true, skin: [INK, INK, R.slate[1], R.slate[1]], eyes: R.seal[4] },
-  lexionario: { style: 'short', crest: H.crimson, hair: H.steel, top: H.steel, legs: H.crimson, trim: H.crimson, spear: true, weapon: 'spear', shield: H.crimson },
-  sagitario: { style: 'short', hair: H.steel, top: H.leather, legs: H.crimson, trim: H.crimson, weapon: 'bow' },
-  decurion: { style: 'short', crest: H.white, hair: H.gold, top: H.steel, legs: H.crimson, trim: H.gold, cape: H.crimson, weapon: 'sword' },
+  lexionario: { plate: H.steel, style: 'helm', crest: H.crimson, hair: H.steel, top: H.steel, legs: H.crimson, trim: H.crimson, spear: true, weapon: 'spear', shield: H.crimson },
+  sagitario: { style: 'helm', hair: H.steel, top: H.leather, legs: H.crimson, trim: H.crimson, weapon: 'bow' },
+  decurion: { plate: H.steel, style: 'helm', crest: H.white, hair: H.gold, top: H.steel, legs: H.crimson, trim: H.gold, cape: H.crimson, weapon: 'sword' },
   esquecido: { style: 'bald', hair: [R.seal[0], R.seal[0], R.seal[1], R.seal[2]], top: ['#0b0f14', INK, R.seal[0], R.seal[1]], legs: ['#0b0f14', INK, R.seal[0], R.seal[1]], trim: R.seal, robe: true, skin: [INK, R.seal[0], R.seal[1], R.seal[2]], eyes: R.seal[4] },
-  atanasio: { style: 'short', hair: H.brown, top: H.leather, legs: H.leather, trim: H.cream, robe: true },
+  atanasio: { style: 'crop', hair: H.brown, top: H.leather, legs: H.leather, trim: H.cream, robe: true },
 };
 
 /** Lo que cambia cada pieza de equipo en el dibujo. */
@@ -80,7 +90,7 @@ export const OUTFITS: Record<string, Partial<Look>> = {
   acibeche: { blade: H.raven },
   sago: { cape: H.indigo, trim: H.indigo },
   coroza: { cape: H.sap, top: H.sap, trim: H.root },
-  capelo: { style: 'short', hair: H.gold, crest: H.crimson },
+  capelo: { style: 'helm', hair: H.gold, crest: H.crimson },
   lino: { top: H.white, legs: H.white, trim: H.gold },
   ferrada: { blade: H.steel },
   pelello: { cape: H.boar, top: H.boar },
@@ -88,7 +98,7 @@ export const OUTFITS: Record<string, Partial<Look>> = {
   hedra: { cape: H.leaf },
   lua: { blade: H.white },
   cairo: { blade: H.sap },
-  loriga: { top: H.steel, trim: H.crimson, legs: H.crimson },
+  loriga: { plate: H.steel, top: H.crimson, trim: H.crimson, legs: H.crimson },
   falcata: { blade: H.copper },
   teixo: { blade: H.leaf },
   manto: { cape: H.crimson, trim: H.gold },
@@ -100,218 +110,469 @@ export function dress(w: Record<string, Outfit>): void { worn = w; }
 export const outfitKey = (id: string): string => `${id}|${worn[id]?.arma ?? ''}|${worn[id]?.roupa ?? ''}`;
 const lookOf = (id: string): Look => Object.assign({}, LOOKS[id], OUTFITS[worn[id]?.arma ?? ''], OUTFITS[worn[id]?.roupa ?? '']);
 
-// h/H/i pelo de sombra a luz · s/S piel · e ojo · t adorno
-const SHORT = {
-  left: ['...HHHHH...', '..HiiHHHH..', '.HiiHHHHHH.', '.HiHHHHHHhh', '.HHHHHHHHhh', '.HSSHSHHHhh', '.SeSSeHSHh.', '.SeSSeSsHh.', '.SSSSSSsh..', '..SSSSs....'],
-  down: ['...HHHHH...', '..HiHHHHH..', '.HiiHHHHHh.', '.HiHHHHHHh.', '.HHHHHHHHh.', '.HSHSSHSHh.', '.HSeSSSeSh.', '.SSeSSSeSs.', '.SSSSSSSSs.', '..sSSSSSs..'],
-  up: ['...HHHHH...', '..HiiHHHH..', '.HiiHHHHHh.', '.HiHHHHHHh.', '.HHHHHHHHh.', '.HHHHHHHhh.', '.HHHHHHHhh.', '.hHHhHHhhh.', '..hHHhHhh..', '...hhhhh...'],
+/** Poses en píxeles de figura, con el origen entre los pies. Mira a la izquierda: `front` es el lado que avanza. */
+interface Rig {
+  hip: Pt; chest: Pt; head: Pt;
+  footF: Pt; footB: Pt;
+  handF: Pt; handB: Pt;
+  /** Ángulo del arma; sin él, cuelga del cinturón. */
+  angle?: number;
+  /** El arma pasa por detrás de la cabeza. */
+  behind?: boolean;
+  /** Vuelo de la capa y el pelo. */
+  sway: number;
+  /** De perfil, andando: hombros uno tras otro y no en tres cuartos. */
+  profile?: boolean;
+  shut?: boolean;
+}
+const POSES: Record<PoseId, Rig> = {
+  idle0: { hip: [1, -20], chest: [0, -32], head: [-2, -45], footF: [-9, 0], footB: [9, 0], handF: [-12, -21.5], handB: [9.5, -21.5], angle: 158, sway: 0 },
+  idle1: { hip: [1, -19], chest: [0, -31], head: [-2, -44], footF: [-9, 0], footB: [9, 0], handF: [-12, -20.5], handB: [9.5, -20.5], angle: 156, sway: 1.5 },
+  windup: { hip: [4, -19], chest: [5, -30], head: [3, -43], footF: [-7, 0], footB: [12, 0], handF: [7, -47], handB: [-6, -31], angle: -38, behind: true, sway: 1 },
+  strike: { hip: [-5, -16], chest: [-9, -27], head: [-13, -39], footF: [-20, 0], footB: [13, 0], handF: [-25, -27], handB: [5, -21], angle: 172, sway: 8 },
+  cast: { hip: [0, -20], chest: [0, -32], head: [-1, -46], footF: [-7, 0], footB: [7, 0], handF: [-13, -44], handB: [11, -43], angle: -98, sway: 5 },
+  guard: { hip: [3, -17], chest: [3, -28], head: [0, -40], footF: [-10, 0], footB: [12, 0], handF: [-12, -29], handB: [-7, -21], angle: -78, sway: 0 },
+  hurt: { hip: [4, -18], chest: [6, -29], head: [6, -41], footF: [-6, 0], footB: [13, 0], handF: [-8, -20], handB: [16, -25], angle: 118, sway: -2, shut: true },
 };
-const HEAD: Record<Style, Record<View, string[]>> = {
-  short: SHORT,
-  messy: {
-    left: ['....H..H...', '..HHiHHHH.H', '.HiiHHHHHHH', 'HHiHHHHHHHh', 'HiHHHHHHHhh', 'HHSHSHHHHhh', '.SeSSeHSHhh', '.SeSSeSsHh.', '.SSSSSSsh..', '..SSSSs....'],
-    down: ['..H..H.H...', '.HHiHHHHHH.', 'HHiiHHHHHHh', 'HiiHHHHHHhh', 'HiHHHHHHHhh', 'HHSHHSHHShh', 'HSSeSSSeSsh', '.SSeSSSeSs.', '.SSSSSSSSs.', '..sSSSSSs..'],
-    up: ['..H..H.H...', '.HHiiHHHHH.', 'HHiiHHHHHHh', 'HiiHHHHHHhh', 'HHHHHHHHHhh', 'HHHHHHHHhhh', '.HHHHHHHhh.', 'hHHhHHhHhhh', '.hHHhHHhh..', '..h.hhh.h..'],
+/** Fotogramas del paseo: el 0 es de pie y los demás dan dos pasos. */
+export const STEPS_OF_WALK = 8;
+const stride = (view: View, frame: number): Rig => {
+  const still = frame === 0, ph = (frame - 1) / STEPS_OF_WALK;
+  /** Un pie: medio ciclo apoyado, yéndose atrás, y medio en el aire, volviendo. */
+  const foot = (q: number): Pt => { const p = ((q % 1) + 1) % 1; return p < 0.5 ? [-7 + p * 28, 0] : [7 - (p - 0.5) * 28, -3.6 * Math.sin((p - 0.5) * 2 * Math.PI)]; };
+  if (view === 'left') {
+    if (still) return { hip: [0, -20], chest: [0, -32], head: [-1, -45], footF: [-2, 0], footB: [3, 0], handF: [-1, -20], handB: [3, -20.5], sway: 0, profile: true };
+    const f = foot(ph), b = foot(ph + 0.5), y = Math.abs(f[0]) > 5 ? 1 : Math.abs(f[0]) < 2 ? -0.6 : 0, hand = (x: number): Pt => [-0.5 - x * 0.95, -20.4 + y - Math.abs(x) * 0.3];
+    return { hip: [0, -20 + y], chest: [-0.6, -32 + y], head: [-1.6, -45 + y], footF: f, footB: b, handF: hand(f[0]), handB: hand(b[0]), sway: 2 + y * 0.6, profile: true };
+  }
+  if (still) return { hip: [0, -20], chest: [0, -32], head: [0, -45], footF: [-4, 0], footB: [4, 0], handF: [-9.6, -20.5], handB: [9.6, -20.5], sway: 0 };
+  // De frente los pies apenas se separan: se nota en lo que se levantan y en el braceo.
+  const s = Math.sin(ph * 2 * Math.PI), up = (v: number) => -3.4 * Math.max(0, v), y = Math.abs(s) > 0.8 ? -0.8 : 0;
+  return { hip: [0, -20 + y], chest: [0, -32 + y], head: [0, -45 + y], footF: [-4, up(s)], footB: [4, up(-s)], handF: [-9.6 + Math.max(0, -s) * 1.6, -20.5 + y - Math.max(0, -s) * 2.4], handB: [9.6 - Math.max(0, s) * 1.6, -20.5 + y - Math.max(0, s) * 2.4], sway: s };
+};
+
+const add = (a: Pt, x: number, y: number): Pt => [a[0] + x, a[1] + y];
+/** Codo o rodilla: dobla hacia `side` lo que sobre de largo. */
+function joint(a: Pt, b: Pt, len: number, side: number): Pt {
+  const dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1, k = Math.sqrt(Math.max(0, len * len - (d * d) / 4)) * side;
+  return [(a[0] + b[0]) / 2 + (dy / d) * k, (a[1] + b[1]) / 2 - (dx / d) * k];
+}
+
+/** La cabeza es pequeña: unas tres veces cabe en el cuerpo. Los peinados se miden a tamaño entero y se reducen aquí. */
+const HEAD = 0.82;
+const on = (o: Pt, x: number, y: number): Pt => [o[0] + x * HEAD, o[1] + y * HEAD];
+
+/**
+ * Ojos altos y sin adornos: pestaña, pupila hacia donde mira, iris que se aclara hacia abajo y blanco detrás.
+ * El del lado lejano es apenas una raya en el borde de la cara. Ni nariz ni boca: a este tamaño solo ensucian.
+ */
+const EYES = {
+  near: ['.KKKK', 'KKDGK', '.KIW.', '.KJW.'], far: ['K', 'K', 'K'],
+  one: ['.KKK', 'KPPK', 'WGIK', 'WIJ.'], two: ['KKK.', 'KPPK', 'KIGW', '.JIW'],
+};
+const LID = ['....', '....', 'KKKK', '....'];
+
+function face(s: Sculpt, l: Look, view: View, o: Pt, shut = false): void {
+  const skin = l.skin ?? H.skin, q = rich(skin), I = l.eyes ?? l.iris ?? H.leather[2];
+  const c = l.eyes ? { K: q[1], P: I, D: I, G: I, I, W: I, J: I } : { K: '#120c14', P: mix(LINE, I, 0.25), D: mix(LINE, I, 0.55), G: '#a9a3b8', I, W: '#ffffff', J: mix(I, '#8fe0ff', 0.4) };
+  const at = (pts: Pt[]) => pts.map(([x, y]) => add(o, x, y));
+  if (view === 'left') {
+    s.blob(at([[-6.4, -6], [-6.8, -1], [-6.6, 2.4], [-5.6, 4.6], [-3.8, 6.4], [-1.6, 6.6], [1.4, 5], [4, 2.4], [5.4, -1], [5, -6]]), skin, { bias: 0.42, round: 2 }).end(q[1]);
+    s.stamp(shut ? LID : EYES.near, o[0] - 3, o[1] - 1, c);
+    if (!shut) s.stamp(EYES.far, o[0] - 7, o[1], c);
+    if (l.style === 'bald') s.dot(q[2], o[0] - 3, o[1] - 3, 4, 1).dot(q[2], o[0] - 6, o[1] - 3, 2, 1);
+  } else {
+    s.blob(at([[-6.4, -6], [-6.8, 0], [-6, 3], [-3.8, 5.6], [-1.2, 7], [1.2, 7], [3.8, 5.6], [6, 3], [6.8, 0], [6.4, -6]]), skin, { bias: 0.42, round: 2 }).end(q[1]);
+    s.stamp(shut ? LID : EYES.one, o[0] - 5, o[1] - 1, c).stamp(shut ? LID : EYES.two, o[0] + 1, o[1] - 1, c);
+    if (l.style === 'bald') s.dot(q[2], o[0] - 6, o[1] - 3, 3, 1).dot(q[2], o[0] + 3, o[1] - 3, 3, 1);
+  }
+  s.end(null);
+}
+
+type Lock = readonly [number, number, number, number, number, number, number];
+/**
+ * Un peinado son masas de pelo peinadas en una dirección, más unos pocos mechones sueltos (raíz, curva, punta y ancho).
+ * Las medidas parten del centro de la cabeza.
+ */
+interface Hairdo { back?: Pt[][]; front?: Pt[][]; tips?: Lock[]; tail?: Lock[] }
+/** Repite cada mechón al otro lado. */
+const both = (locks: Lock[]): Lock[] => locks.flatMap((k): Lock[] => [k, [-k[0], k[1], -k[2], k[3], -k[4], k[5], k[6]]]);
+const flip = (m: Pt[]): Pt[] => m.map(([x, y]): Pt => [-x, y]);
+/** Casco de pelo visto por detrás, hasta la altura `n`. */
+const nape = (n: number, w = 10.5): Pt[] => [[-w, 0], [-10.8, -6], [-7, -12], [0, -14.6], [7, -12], [10.8, -6], [w, 0], [w - 1, n * 0.6], [w - 4, n], [0, n + 1], [4 - w, n], [1 - w, n * 0.6]];
+/** Raya al medio. */
+const MIDDLE: Pt[] = [[-10, 3], [-10.8, -6], [-7, -12], [0, -14.4], [7, -12], [10.8, -6], [10, 3], [8, 3], [7.6, -2], [4.4, -6], [0, -9.4], [-4.4, -6], [-7.6, -2], [-8, 3]];
+/** De lado: frente despejada, patilla y nuca. */
+const SIDE: Pt[] = [[-9.4, -4], [-9.6, -8.4], [-5, -13], [2, -14.6], [8.4, -12], [11.4, -6], [11, 1], [8, 5], [5.4, 5], [5, 0], [4.4, -3.6], [0, -6], [-4.6, -5.4]];
+const FALL_L: Pt[] = [[2, -8], [9, -9], [13, 0], [13.6, 10], [12, 20], [8, 24], [4, 20], [3, 8]], FALL_D: Pt[] = [[-5, -8], [-11, -3], [-12, 8], [-10.6, 18], [-7, 21], [-3, 18], [-3, 4]];
+const CUT: Record<Exclude<Style, 'messy' | 'boar' | 'bald' | 'helm'>, Record<View, Hairdo>> = {
+  band: {
+    left: { back: [[[4, -6], [9, -8], [11.6, -3], [10.6, 1], [8, 4.4], [5.4, 4], [4, 0]]], front: [[[-9, -5], [-9.6, -9], [-6, -13], [1, -15.6], [8, -13], [11.4, -7], [10.6, -1], [7.6, 1.6], [5.6, 1], [5, -2], [4.4, -4], [0, -6.6], [-4.6, -6]]], tips: [[-2, -12, -7, -12, -10, -7, 4.4], [1, -9, -5, -8, -7.4, -2, 3.8], [3, -9, -1, -7, -2.4, -3, 3.8], [3, -14, 5, -16, 7.6, -17.4, 2.8], [7, -12, 10, -13.4, 13.6, -13.6, 2.8], [9.4, -9, 12.4, -9.8, 15.4, -9.4, 2.8], [9.6, -1, 12, -0.4, 14.6, 0.8, 2.6], [8, 2, 10, 3.6, 12.4, 5.4, 2.6]] },
+    down: { back: [nape(2, 9)], front: [[[-9.4, -2], [-10.4, -7], [-7, -13], [0, -15.6], [7, -13], [10.4, -7], [9.4, -2], [8, -1], [7.4, -4], [5, -6.4], [-5, -6.4], [-7.4, -4], [-8, -1]]], tips: [[3, -9, -3, -8, -7, -2, 3.8], [3, -9, 0, -7, -1.6, -3.4, 3.6], [4, -9, 6.6, -7, 7.6, -2, 3.6], [2, -14, 3.4, -16, 5.4, -17.6, 2.8], [6.4, -12, 9, -13.4, 11.8, -14, 2.8], [8.6, -8, 11, -8.6, 13.4, -8.4, 2.6], [-7.6, -10.6, -9.8, -11.6, -12, -11.4, 2.6]] },
+    up: { front: [nape(5)], tips: [[-6, 2, -7.4, 5, -6.6, 8, 3.4], [-2, 3, -2.4, 7, -4, 9, 3.4], [2, 3, 3, 7, 2, 9.6, 3.4], [6, 2, 7.6, 5, 7.4, 8, 3.4], [2, -14, 3.4, -16, 5.4, -17.6, 2.8], [6.4, -12, 9, -13.4, 11.8, -14, 2.8], [8.6, -8, 11, -8.6, 13.4, -8.4, 2.6], [-7.6, -10.6, -9.8, -11.6, -12, -11.4, 2.6]] },
+  },
+  plait: {
+    left: { front: [[[-9.4, -3], [-9.8, -8.4], [-5, -13], [2, -14.2], [8.4, -11.6], [11, -6], [10.4, -1], [7, 1], [5, -1], [4, -5], [-1, -7.6], [-5, -5.6]]], tips: [[0, -11, -7, -9, -9.4, 1, 4.6], [2, -8, 4.6, -2, 4, 7.4, 3.6]] },
+    down: { front: [MIDDLE], tips: [[0, -11, -7, -9, -8.8, 3, 4], [0, -11, 6, -9, 8.8, 7, 4]] },
+    up: { front: [nape(4)] },
+  },
+  scarf: {
+    left: { back: [[[4, -4], [11, -2], [14, 4], [13, 10], [15, 16], [11.6, 21], [7, 20], [4, 14], [3.4, 5]]], front: [[[-9.2, -3], [-9.4, -8], [-4, -11], [2, -9], [5.6, -4], [6, 3], [4.6, 9], [3, 5], [3.4, -1], [0, -5.4], [-5, -5]]], tips: [[12, 12, 16, 15, 17, 20, 4], [7, 14, 6, 19, 8, 23, 4]] },
+    down: { back: [[[-5, -4], [-11, -2], [-13, 6], [-11.4, 12], [-12.6, 18], [-8, 20.4], [-3, 14]], [[5, -4], [11, -2], [13, 6], [11.4, 12], [12.6, 18], [8, 20.4], [3, 14]]], front: [MIDDLE], tips: [[-9, 1, -11.4, 7, -9, 14, 4], [9, 1, 11.4, 7, 9, 14, 4]] },
+    up: { back: [], front: [[[-9, -2], [-13, 6], [-11.6, 14], [-10, 20], [-3, 22], [4, 21], [10, 20], [12, 13], [13, 6], [9, -2]]], tips: [[-7, 15, -9, 19, -6, 24, 4], [6, 15, 7, 20, 9, 23, 4]] },
+  },
+  crop: {
+    left: { front: [[[-9.4, -5], [-9.6, -9], [-5, -13], [2, -14.4], [8.4, -11.6], [11, -6], [10.6, 0], [8, 3.6], [5.6, 2], [5, -2], [2, -5.4], [-3, -6.4]]], tips: [[0, -11, -7, -11, -9.6, -4, 4.4], [2, -11, -3, -9, -4.6, -3.6, 4.4], [5, -11, 1, -8, 0.6, -4, 4]] },
+    down: { front: [[[-9.6, 0], [-10.6, -6], [-7, -12], [0, -14.4], [7, -12], [10.6, -6], [9.6, 0], [8, -2], [6, -6], [-6, -6], [-8, -2]]], tips: [[2, -12, -5, -10, -7.4, -3, 4.4], [2, -12, -1, -8, -2.6, -3.4, 4.4], [2, -12, 4, -9, 3, -3.6, 4.4], [3, -12, 8, -9, 8, -2.6, 4.4]] },
+    up: { front: [nape(6)] },
+  },
+  queen: {
+    left: { back: [[[3, -8], [10, -8], [13, 1], [13.6, 12], [13, 22], [9, 27], [5, 22], [3.4, 8]]], front: [SIDE], tips: [[3, -8, 5.6, 0, 4.4, 12, 4]] },
+    down: { back: [FALL_D, flip(FALL_D)], front: [MIDDLE], tips: [[-9, 0, -10, 8, -8, 16, 4], [9, 0, 10, 8, 8, 16, 4]] },
+    up: { front: [nape(24)] },
+  },
+  loose: {
+    left: { back: [FALL_L], front: [SIDE], tips: [[2, -11, -6, -10, -9.6, 0, 4.6], [3, -8, 6, 0, 5, 13, 4], [10, 16, 13, 20, 15, 24, 4]] },
+    down: { back: [FALL_D, flip(FALL_D)], front: [MIDDLE], tips: [[-9, 0, -10.6, 8, -8, 17, 4], [9, 0, 10.6, 8, 8, 17, 4]] },
+    up: { front: [nape(22)] },
   },
   long: {
-    left: ['...HHHHH...', '..HiiHHHH..', '.HiiHHHHHH.', '.ttttttttth', '.HHSHHHHHHh', '.HHSHHSHHHh', '.SeSSeSHHHh', '.SeSSeSHHhh', '.iiHHHHHHhh', '.iiHHHhHHhh', '..iHHHhHHhh', '..iHHh..Hhh', '...Hh....h.'],
-    down: ['...HHHHH...', '..HiHHHHH..', '.HiiHHHHHh.', '.ttttttttt.', '.HHHSSSHHh.', '.HHHSSSHHh.', 'HHSeSSSeShh', 'HHSeSSSeShh', 'HHiHHHHHHhh', 'Hh.iHHHh.hh', 'Hh.iHHHh.hh', 'h...HHh...h', '.....h.....'],
-    up: ['...HHHHH...', '..HiiHHHH..', '.HiiHHHHHh.', '.ttttttttt.', '.HHHHHHHHh.', 'HHiHHHHHhhh', 'HHiHHHHHhhh', 'HHHHHHHHhhh', 'HHHHhHHHhhh', 'hHHhHHhHhhh', '.HHhHHhHhh.', '.hHhHHhHh..', '...h.hh....'],
-  },
-  bald: {
-    left: ['...SSSSS...', '..SSSSSSS..', '.SSSSSSSSs.', '.SSSSSSSHHh', '.SSSSSSHHHh', '.hhShhSHHHh', '.SeSSeSSHh.', '.SeSSeSsHh.', '.iiHHHHhh..', '..iHHHh....', '..iHHh.....', '...Hh......'],
-    down: ['...SSSSS...', '..SSSSSSS..', '.SSSSSSSSs.', '.SSSSSSSSs.', 'HSSSSSSSSsh', 'HShhSSShhsh', 'HSSeSSSeSsh', '.SSeSSSeSs.', '.siHHHHHhs.', '..iHHHHHh..', '...iHHHh...', '....HHh....'],
-    up: ['...SSSSS...', '..SSSSSSS..', '.SSSSSSSSs.', '.SSSSSSSSs.', 'HHSSSSSSshh', 'HHHSSSSshhh', 'HHHHHHHHhhh', '.HHHHHHHhh.', '.hHHhHHhhh.', '...hhhhh...'],
-  },
-  wave: {
-    left: ['...HHHHH...', '..HiiHHHtt.', '.HiiHHHHtt.', '.HiHHHHHHHh', 'HHHHHHHHHHh', 'HHSSHSHHHHh', 'HSeSSeHSHHh', '.SeSSeSsHHh', '.SSSSSSsHHh', '..SSSSsHHhh', '.......HHhh', '.......HHhh', '........Hh.', '........hh.'],
-    down: [...SHORT.down.slice(0, 5), 'HHSHSSHSHhh', 'HHSeSSSeShh', 'HHSeSSSeShh', 'HHSSSSSSShh', 'HH.SSSSSshh', 'Hh.......hh', 'Hh.......hh', '.h.......h.'],
-    up: [...SHORT.up.slice(0, 8), '.HHHhHHhhh.', '.HHHhHHhhh.', '.HHhhHHhhh.', '..HhhHhhh..', '...hhhhh...'],
-  },
-  pony: {
-    left: ['...HHHHH.....', '..HiiHHHHtHH.', '.HiiHHHHHtHHh', '.HiHHHHHHhHHh', 'HHHHHHHHHhhHh', 'HHSHHSHHHh.Hh', '.SeSSeHSHh.Hh', '.SeSSeSsHh.hh', '.SSSSSSsh..h.', '..SSSSs......'],
-    down: SHORT.down, up: SHORT.up,
-  },
-  boar: {
-    left: ['......i..i.i..', '.....iHi.HiHi.', '....HHHHHHHhHi', '...HiiHHHHhhH.', '..HiiHHHHHhhhi', '..HyyHHHHHhhH.', '.HHyeHHHHHhhh.', 'SSSiHHHHHHhhi.', 'SeSiHtHHHhhh..', 'SSStHtHHhhh...', '..ttttHhh.....'],
-    down: SHORT.down, up: SHORT.up,
+    left: { back: [FALL_L], front: [SIDE], tips: [[3, -8, 6, 0, 5, 14, 4.6]] },
+    down: { back: [FALL_D, flip(FALL_D)], front: [MIDDLE], tips: [[-9, 0, -11, 8, -9, 18, 4.6], [9, 0, 11, 8, 9, 18, 4.6]] },
+    up: { front: [nape(23)] },
   },
 };
-const BEARD: Record<View, string[]> = {
-  left: ['.iHHHHHhh..', '..HHHHh....', '...HHh.....'], down: ['.HHHHHHHHh.', '..HHHHHHh..', '....HHh....'], up: [],
+/** Pelo revuelto, a mechones: el de las criaturas. */
+const WILD: Record<View, { back?: Lock[]; front: Lock[] }> = {
+    left: {
+      back: [[6, -7, 14, -8, 18, -2, 8], [8, -3, 14, 0, 16, 7, 8], [7, 2, 11, 6, 11, 13, 7], [3, 4, 6, 9, 5, 13, 6]],
+      front: [[-1, -10, -5, -17, -12, -17, 7], [3, -11, 4, -19, 0, -22, 7], [5, -10, 11, -17, 16, -16, 7], [8, -7, 15, -12, 19, -8, 6], [4, -9, 6, -3, 5, 6, 6], [4, -11, 2, -5, 1, -2, 6], [1, -12, -4, -7, -4, -2, 7], [-1, -12, -9, -9, -10, 0, 7]],
+    },
+    down: {
+      back: both([[-7, -3, -14, 1, -13, 8, 7], [-5, 3, -9, 8, -8, 13, 6]]),
+      front: [...both([[-5, -9, -13, -13, -17, -8, 7], [-8, -5, -14, -4, -16, 2, 6], [-8, -5, -11, 1, -8, 8, 5]]), [-2, -11, -5, -19, -10, -18, 7], [3, -11, 4, -20, 1, -23, 7], [2, -11, 9, -8, 9, 1, 7], [-1, -11, -9, -8, -9, 1, 7], [1, -12, 4, -6, 3, -2, 6], [0, -12, -4, -6, -3, -2, 6]],
+    },
+    up: { front: [...both([[-5, -9, -13, -13, -17, -8, 7], [-8, -4, -14, -2, -16, 4, 7], [-6, 0, -11, 5, -11, 12, 7], [-3, 2, -5, 9, -5, 14, 7]]), [-2, -11, -5, -19, -10, -18, 7], [3, -11, 4, -20, 1, -23, 7], [0, 2, 1, 9, 0, 13, 7], [-1, -10, -4, -3, -4, 5, 6], [2, -10, 5, -3, 4, 5, 6]] },
+  };
+const CAP: Record<View, Pt[]> = { left: SIDE, down: MIDDLE, up: nape(7) };
+/** Hebras finas que bajan desde la raya, con un cerco de brillo en la curva del cráneo. */
+const strands = (o: Pt, view: View) => (x: number, y: number): number => {
+  const px = o[0] + (view === 'left' ? -1 : view === 'up' ? 0 : 1.5), py = o[1] - 11, dx = x - px, dy = Math.max(0.5, y - py), d = Math.hypot(dx, dy);
+  // Arriba se abren en abanico; por debajo de las orejas caen a plomo.
+  // El pelo se aclara donde da la luz y se apaga hacia la nuca.
+  const side = view === 'left' ? 0.08 - dx * 0.034 : -Math.abs(dx) * 0.012;
+  const u = dy < 13 ? Math.atan2(dx, dy) * 9 : (dx / 13) * 9 + dx * 0.25, v = Math.sin(u * 2.3) + Math.sin(u * 5.1 + 1.7) * 0.7;
+  return side + (v > 0.95 ? 0.3 : v < -0.7 ? -0.34 : 0) + (d > 3 && d < 6.4 + Math.sin(u * 3) * 1.4 ? 0.24 : 0) + (dy > 18 ? -0.1 : 0);
 };
-const CLOSED = (rows: string[]): string[] => rows.map((r, i) => (rows[i - 1]?.includes('e') && r.includes('e') ? r : r.replace(/ey|e/g, (m) => (m === 'ey' ? 'HH' : 'S'))));
-
-// a/A/B tela de sombra a luz · g/G cinturón y hebilla · t orla
-const TUNIC: Record<View, string[]> = {
-  left: ['.BAAAa.', 'BBAAAaa', 'BAAAAaa', 'BAAAAa.', 'gGggggg', 'BAAAAaa', 'ttttttt'],
-  down: ['.BAAAAa.', 'BBAAAAaa', 'BAAAAAaa', '.BAAAAa.', '.ggGGgg.', 'BBAAAAaa', 'tttttttt'],
-  up: ['.BAAAAa.', 'BBAAAAaa', 'BAAAAAaa', '.BAAAAa.', '.gggggg.', 'BBAAAAaa', 'tttttttt'],
-};
-const ROBE: Record<View, string[]> = {
-  left: ['..BAAAa..', '.BBAAAaa.', '.BAAAAaa.', '.BAAAAa..', '.gGggggg.', '.LMMMlMl.', '.LMMlMMl.', 'LLMMlMMll', 'LMMMlMMMl', 'LMMlMMMll', 'ttttttttt'],
-  down: ['..BAAAAa..', '.BBAAAAaa.', '.BAAAAAaa.', '..BAAAAa..', '..ggGGgg..', '.LMMMMMMl.', '.LMlMMlMl.', 'LLMlMMlMll', 'LMMlMMlMMl', 'LMlMMMMlMl', 'tttttttttt'],
-  up: ['..BAAAAa..', '.BBAAAAaa.', '.BAAAAAaa.', '..BAAAAa..', '..gggggg..', '.LMMMMMMl.', '.LMlMMlMl.', 'LLMlMMlMll', 'LMMlMMlMMl', 'LMlMMMMlMl', 'tttttttttt'],
-};
-const BRUTE = ['.BBAAAAaa.', 'BBBAAAAaaa', 'BBAAAAAaaa', '.BAAaAAaa.', '.BAAAAAaa.', '.gGGgggggg', 'LMMlMMlMMl', 'MlMMlMMlMl', '.M.l.M.l..'];
-
-interface Stance { dx: number; dip: number; front: number; back: number; hand: Pt; off: Pt; angle?: number; shut?: boolean }
-const STANCES: Record<PoseId, Stance> = {
-  idle0: { dx: 0, dip: 0, front: -3, back: 3, hand: [-3, 5], off: [3, 5] },
-  idle1: { dx: 0, dip: 1, front: -3, back: 3, hand: [-3, 5], off: [3, 5] },
-  windup: { dx: 1, dip: 0, front: -3, back: 4, hand: [5, -5], off: [-4, 3], angle: -50 },
-  strike: { dx: -2, dip: 1, front: -7, back: 4, hand: [-7, 1], off: [4, 3], angle: 172 },
-  cast: { dx: 0, dip: 0, front: -2, back: 3, hand: [-5, -5], off: [5, -5] },
-  guard: { dx: 1, dip: 2, front: -4, back: 4, hand: [-6, -1], off: [-3, 3], angle: -80 },
-  hurt: { dx: 2, dip: 2, front: -2, back: 5, hand: [-3, 5], off: [5, 3], shut: true },
-};
-
-const tones = (l: Look): Record<string, string> => ({
-  h: l.hair[1], H: l.hair[2], i: l.hair[3], s: (l.skin ?? H.skin)[2], S: (l.skin ?? H.skin)[3], e: l.eyes ?? LINE, y: H.gold[3],
-  a: l.top[1], A: l.top[2], B: l.top[3], l: l.legs[1], M: l.legs[2], L: l.legs[3], g: H.leather[1], G: H.gold[2], t: l.trim[2],
-});
-
-function thick(p: Piece, light: string, dark: string, a: Pt, b: Pt, w = 2): void {
-  const n = Math.max(1, Math.round(Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1]))));
-  for (let i = 0; i <= n; i++) {
-    const x = Math.round(a[0] + ((b[0] - a[0]) * i) / n), y = Math.round(a[1] + ((b[1] - a[1]) * i) / n);
-    p.rect(light, x, y, w - 1, w).rect(dark, x + w - 1, y, 1, w);
+const locks = (s: Sculpt, l: Look, o: Pt, list: readonly Lock[], sway: number, cast = 0, bias = 0, soft = false): void => {
+  for (const [ax, ay, bx, by, cx, cy, w] of list) {
+    const drop = Math.max(0, cy - 4) / 20, far = Math.max(0, cx - 12) / 12;
+    s.lock(on(o, ax, ay), on(o, bx + sway * drop * 0.6, by - Math.abs(sway) * drop * 0.2), on(o, cx + sway * (drop + far), cy - Math.abs(sway) * (drop * 0.6)), w * 0.88, l.hair, bias).end(soft ? rich(l.hair)[1] : l.hair, cast);
   }
+};
+/** Masas de pelo; lo que cuelga se mece. */
+const masses = (s: Sculpt, l: Look, view: View, o: Pt, list: readonly Pt[][], sway: number, cast: number, bias: number): void => {
+  for (const m of list) s.blob(m.map(([x, y]) => { const k = Math.max(0, y - 2) / 18; return on(o, x + sway * k, y - Math.abs(sway) * k * 0.35); }), l.hair, { relief: strands(o, view), round: 5, bias }).end(l.hair, cast);
+};
+/** Trenza de tres cabos, de más ancha a más fina, con su anilla. */
+function plait(s: Sculpt, l: Look, from: Pt, n: number, w: number, lean: number): void {
+  for (let i = 0; i < n; i++) {
+    const x = from[0] + lean * i * i * 0.12, y = from[1] + i * 3.1, r = w * (1 - (i / n) * 0.35), k = i % 2 ? 1 : -1;
+    s.limb([[x - k * r * 0.45, y - 1], [x + k * r * 0.35, y + 1.6]], [r * 0.72, r * 0.6], l.hair, k > 0 ? 0.12 : -0.08).end(rich(l.hair)[0]);
+  }
+  const x = from[0] + lean * n * n * 0.12, y = from[1] + n * 3.1;
+  s.lock([x, y], [x + lean, y + 2.4], [x + lean * 1.6, y + 5], w * 0.9, l.hair).end(l.hair).limb([[x - w * 0.4, y - 0.6], [x + w * 0.4, y - 0.6]], [1.1, 1.1], l.trim, 0.2).end(l.trim);
 }
 
-function leg(f: Figure, l: Look, hip: Pt, foot: Pt, side: boolean): void {
-  f.add(null, (p) => {
-    const skin = l.bare ? H.skin : l.legs;
-    thick(p, skin[2], skin[1], hip, [foot[0], foot[1] - 3], 3);
-    p.rect(H.leather[2], foot[0], foot[1] - 2, 3, 2).rect(H.leather[1], foot[0] + 2, foot[1] - 2, 1, 2);
-    if (side) p.rect(H.leather[2], foot[0] - 1, foot[1] - 1, 1, 1);
-  });
+const isCut = (st: Style): st is keyof typeof CUT => st in CUT;
+function hairBack(s: Sculpt, l: Look, view: View, o: Pt, sway: number): void {
+  if (l.style === 'messy') locks(s, l, o, WILD[view].back ?? [], sway, 1, -0.2);
+  if (!isCut(l.style)) return;
+  masses(s, l, view, o, CUT[l.style][view].back ?? [], sway, 1, -0.16);
+  // Cabos de la cinta, al viento.
+  if (l.style === 'band' && view === 'left') for (const [x, y] of [[17, 1], [15, 5]]) s.lock(on(o, 10, -4), on(o, 14, -4), on(o, x + sway * 0.7, y - Math.abs(sway) * 0.4), 3, l.trim).end(l.trim);
+  if (l.style === 'plait' && view === 'left') plait(s, l, on(o, 10, 1), 6, 3.4, 0.5 + sway * 0.5);
 }
-
-function arm(f: Figure, l: Look, from: Pt, to: Pt, near: boolean): void {
-  const w = l.bare ? 3 : 2;
-  f.add(near ? l.top[l.bare ? 1 : 0] : null, (p) => thick(p, l.top[near ? 3 : 2], l.top[near ? 2 : 1], from, to, w));
-  f.add(null, (p) => p.rect((l.skin ?? H.skin)[3], to[0], to[1], w, 2).rect((l.skin ?? H.skin)[2], to[0] + w - 1, to[1] + 1, 1, 1));
-}
-
-/** El arma solo se ve al usarla, como en los clásicos. */
-function weapon(f: Figure, kind: Weapon, hand: Pt, deg: number, blade?: Ramp): void {
-  const M = blade ?? H.steel, D = blade ?? H.gold;
-  const c = Math.cos((deg * Math.PI) / 180), s = Math.sin((deg * Math.PI) / 180);
-  const at = (d: number, n = 0): Pt => [hand[0] + 1 + c * d - s * n, hand[1] + 1 + s * d + c * n];
-  f.add(LINE, (p) => {
-    if (kind === 'sword') { thick(p, M[3], M[2], at(2), at(13)); p.line(H.gold[2], ...at(2, -2), ...at(2, 3)); }
-    if (kind === 'staff') { thick(p, H.leather[3], H.leather[2], at(-5), at(12)); p.rect(D[2], ...at(13, 1), 3, 3).rect(D[3], ...at(13, 1), 1, 1); if (blade) for (const d of [3, 7, 10]) p.rect(D[2], ...at(d, -1), 1, 1); }
-    if (kind === 'mace') { thick(p, H.leather[3], H.leather[2], at(0), at(7)); thick(p, (blade ?? H.leather)[2], (blade ?? H.leather)[1], at(8), at(13), 5); p.line(H.steel[2], ...at(9, -1), ...at(9, 4)).line(H.steel[3], ...at(12, -1), ...at(12, 4)); }
-    if (kind === 'sickle') {
-      p.line(H.leather[2], ...at(0), ...at(5));
-      for (let i = 0; i <= 14; i++) { const a = -0.3 + (i / 14) * 3.4, q = at(8 - Math.cos(a) * 4, 4 - Math.sin(a) * 5); p.rect(D[i % 5 === 1 ? 3 : blade ? 1 : 2], q[0], q[1], i > 10 ? 1 : 2, 1); }
+function hairFront(s: Sculpt, l: Look, view: View, o: Pt, sway: number): void {
+  const at = (pts: Pt[]) => pts.map(([x, y]) => on(o, x, y)), side = view === 'left', skin = l.skin ?? H.skin;
+  if (l.style === 'bald') {
+    s.blob(at(view === 'up' ? CAP.up : [[-9, -3], [-9, -8], [-4, -12.5], [3, -13], [8, -10], [10, -4], [9, 1], [4, -2], [-3, -4]]), skin, { bias: 0.34 }).end(null);
+    locks(s, l, o, side ? [[9, -4, 13, 1, 9, 9, 6], [6, 0, 10, 5, 6, 10, 6], [4, -3, 7, 1, 5, 6, 5]] : both([[-9, -4, -12, 1, -8, 8, 5], ...(view === 'up' ? [[-5, 1, -8, 6, -5, 11, 7], [-2, 2, -2, 7, -1, 12, 7]] as Lock[] : [])]), 0, 1);
+  } else if (l.style === 'helm') {
+    const M = l.hair;
+    s.blob(at(view === 'up' ? [[-10.5, 4], [-11, -6], [-7, -12], [0, -14.5], [7, -12], [11, -6], [10.5, 4], [0, 6]] : side ? [[-10.5, -3], [-9.5, -9], [-4, -13.5], [3, -14], [9.5, -10.5], [12, -3], [12, 5], [6, 4], [5, -3]] : [[-11, -3], [-10, -9], [-5, -13.5], [0, -14.5], [5, -13.5], [10, -9], [11, -3], [0, -4]]), M, { relief: (_, y) => (Math.abs(y - o[1] + 5) < 1 ? -0.4 : 0) }).end(M, 2);
+    // Visera, carrilleras y cubrenuca.
+    if (view !== 'up') s.limb([on(o, side ? -11 : -11, -4), on(o, side ? 4 : 11, side ? -4.5 : -4)], [1.7, 1.7], l.crest ? H.gold : M, 0.2).end(M, 1);
+    if (side) s.blob(at([[3, -3], [6, -3], [6, 5], [1, 9], [0, 6], [3, 2]]), M, { round: 2 }).end(M, 1).limb([on(o, 6, 6), on(o, 14, 7)], [2, 1.4], M).end(M);
+    else if (view === 'down') for (const k of [-1, 1]) s.blob(at([[k * 7, -3], [k * 10, -3], [k * 9.5, 5], [k * 5, 9], [k * 6, 3]]), M, { round: 2 }).end(M);
+    else s.limb([on(o, -11, 6), on(o, 11, 6)], [2, 2], M).end(M);
+  } else if (l.style === 'messy') {
+    s.blob(at(CAP[view]), l.hair, { relief: strands(o, view), round: 6 }).end(l.hair, 2);
+    locks(s, l, o, WILD[view].front, sway * 0.4, view === 'up' ? 0 : 1, 0.08);
+  } else if (isCut(l.style)) {
+    const cut = CUT[l.style][view];
+    masses(s, l, view, o, cut.front ?? [], view === 'up' ? sway : 0, 2, 0.04);
+    if (l.style === 'band') {
+      // Cinta de cuero teñido ceñida a la frente.
+      const y = view === 'up' ? -3 : -6;
+      s.limb(side ? [on(o, -9.6, -5.6), on(o, 1, -7.4), on(o, 11, -4.4)] : [on(o, -10.6, y + 1), on(o, 0, y - 1), on(o, 10.6, y + 1)], [1.5, 1.6, 1.5], l.trim, 0.05).end(l.trim, 1);
+      if (view === 'up') s.limb([on(o, 0, -4)], [2.2], l.trim, 0.2).end(l.trim).lock(on(o, -1, -3), on(o, -4, 2), on(o, -4 + sway, 8), 3, l.trim).end(l.trim).lock(on(o, 1, -3), on(o, 3, 1), on(o, 4 + sway, 5), 3, l.trim).end(l.trim);
     }
-    if (kind === 'daggers') { thick(p, M[3], M[2], at(2), at(7)); p.line(H.gold[2], ...at(2, -1), ...at(2, 2)); }
-    if (kind === 'spear') { thick(p, H.leather[3], H.leather[2], at(-7), at(11)); p.line(H.steel[3], ...at(12), ...at(15)).line(H.steel[2], ...at(12, 1), ...at(14, 1)); }
-    if (kind === 'bow') { for (let i = 0; i <= 16; i++) { const a = -1.4 + (i / 16) * 2.8, q = at(Math.cos(a) * 5, Math.sin(a) * 8); p.rect(H.leather[i % 5 ? 2 : 3], q[0], q[1], 2, 1); } p.line(H.cream[2], ...at(1, -8), ...at(1, 8)); }
-    if (kind === 'hook') { thick(p, H.leather[3], H.leather[2], at(-2), at(9)); for (let i = 0; i <= 12; i++) { const a = -0.2 + (i / 12) * 3.6, q = at(11 + Math.sin(a) * 4, 4 - Math.cos(a) * 4); p.rect(H.steel[i % 4 ? 2 : 3], q[0], q[1], 2, 1); } }
-  });
+    if (l.style === 'queen') {
+      // Trenza en corona y diadema.
+      const n = 7;
+      for (let i = 0; i < n; i++) { const k = i / (n - 1), x = side ? -6 + k * 15 : -9 + k * 18, y = -12 - Math.sin(k * Math.PI) * 3.4; s.limb([on(o, x - 0.8, y + 1), on(o, x + 1, y - 1)], [2.3, 2.1], l.hair, i % 2 ? 0.16 : -0.04).end(l.hair); }
+      if (view !== 'up') s.limb(side ? [on(o, -9.4, -7), on(o, 0, -9.4), on(o, 10, -8)] : [on(o, -10, -7.4), on(o, 0, -9.6), on(o, 10, -7.4)], [1.1, 1.2, 1.1], l.trim, 0.2).end(l.trim, 1).limb([on(o, side ? -5 : 0, side ? -8.8 : -9.8)], [1.9], H.crimson, 0.3).end(l.trim);
+    }
+    locks(s, l, o, cut.tips ?? [], sway * 0.5, view === 'up' ? 0 : 1, 0.08, true);
+    if (l.style === 'plait') {
+      if (view === 'up') plait(s, l, on(o, 0, 3), 7, 3.8, sway * 0.12);
+      if (view === 'down') plait(s, l, on(o, 9, 4), 6, 3, -0.2 + sway * 0.1);
+      if (side) s.limb([on(o, 9.6, -2), on(o, 11, 1)], [2, 1.7], l.trim, 0.1).end(l.trim);
+    }
+    if (l.style === 'scarf') {
+      // Pano de liño atado en la nuca.
+      const C = H.cream, fold = (x: number, y: number) => (Math.sin((x - o[0]) * 0.8 + (y - o[1]) * 0.55) > 0.72 ? -0.26 : 0.04);
+      const cloth: Pt[] = side ? [[-7.4, -9.4], [-4.6, -13.6], [2, -15.2], [9, -12.8], [12.6, -6], [12.4, 0], [9, 2.4], [6, -1.4], [2, -6.6], [-3, -9.2]] : view === 'up' ? [[-11, 0], [-11.2, -6], [-7, -12.6], [0, -15.2], [7, -12.6], [11.2, -6], [11, 0], [5, 4], [0, 7], [-5, 4]] : [[-10.8, -1], [-11.2, -6.4], [-7, -12.8], [0, -15.2], [7, -12.8], [11.2, -6.4], [10.8, -1], [8, -5.4], [4, -9], [0, -10.4], [-4, -9], [-8, -5.4]];
+      if (side) for (const [x, y] of [[16, 6], [12, 9]]) s.lock(on(o, 10, 0), on(o, 14, 1), on(o, x + sway * 0.4, y), 4.4, C).end(C);
+      s.blob(at(cloth), C, { relief: fold, round: 5, bias: 0.06, hem: { ramp: l.trim, n: 1 } }).end(C, 1);
+      if (view !== 'down') s.limb([on(o, side ? 11 : 0, side ? 0.6 : 5)], [2.2], C, 0.2).end(C);
+    }
+    if (l.style === 'long') {
+      s.limb(side ? [on(o, -10, -6), on(o, 1, -7), on(o, 11, -5)] : [on(o, -10.5, -5.5), on(o, 0, -7), on(o, 10.5, -5.5)], [1.2, 1.2, 1.2], l.trim).end(l.trim);
+      if (view !== 'up') s.dot(H.leaf[3], o[0] - (side ? 4 : 1), o[1] - 7, 2, 2).end(l.trim);
+    }
+  }
+  if (l.beard || l.style === 'long' || l.style === 'bald') {
+    const long = l.style === 'long' ? 9 : l.beard ? 2 : 5;
+    if (view === 'left') locks(s, l, o, [[2, 4, 3, 9, -1, 11 + long * 0.5, 6], [-7, 6, -9, 9, -7, 11 + long * 0.6, 5], [-4, 7, -4, 10, -4, 12 + long, 7], [-3, 5, -7, 5, -9, 8, 3], [-3, 5, 1, 5, 2, 8, 3]], 0, 1);
+    if (view === 'down') locks(s, l, o, [...both([[-6, 4, -8, 9, -4, 11 + long * 0.5, 6]]), [0, 7, 0, 10, 0, 12 + long, 8], ...both([[0, 5, -3, 5, -5, 8, 3]])], 0, 1);
+  }
+  if (l.crest) {
+    const C = l.crest;
+    if (side) {
+      for (let i = 0; i < 9; i++) { const a = -2.5 + i * 0.29, x = Math.cos(a), y = Math.sin(a); s.limb([on(o, 1 + x * 11, -2 + y * 12), on(o, 2 + x * 16 + sway * 0.2, -3 + y * 17.5)], [2, 1.7], C, i % 2 ? 0.1 : -0.08); }
+      s.end(C);
+    } else s.limb([on(o, 0, -19), on(o, 0, view === 'up' ? 3 : -11)], [2.6, 2.2], C).end(C);
+  }
+  if (l.cap) {
+    const C = l.cap;
+    s.blob(at(side ? [[-12, -4], [-9, -10], [-2, -16], [7, -20], [14, -17], [16, -11], [11, -13], [12, -4], [0, -6]] : [[-12, -4], [-8, -12], [0, -18], [9, -20], [13, -13], [8, -13], [12, -4], [0, -6]]), C, { relief: (x, y) => (Math.sin((x + y) * 0.7) > 0.7 ? -0.25 : 0) }).end(C, 2);
+    s.limb([on(o, -12, -4), on(o, 0, -6), on(o, 12, -4)], [2, 2, 2], C, -0.25).end(C, 1);
+  }
+  if (l.bun) s.limb([on(o, side ? 13 : 0, side ? -7 : -16)], [4.6], l.hair, 0.05).end(l.hair).limb([on(o, side ? 10 : -2, side ? -6 : -13), on(o, side ? 11 : 2, side ? -5 : -13)], [2, 2], l.trim).end(l.trim);
+  if (l.braid && view !== 'up') plait(s, l, on(o, side ? 5 : 8.6, 1), 4, 2, 0);
 }
 
-function head(f: Figure, l: Look, view: View, x: number, y: number, shut = false): void {
-  const rows = HEAD[l.style][view], c = tones(l);
-  if (l.style === 'boar') { c.t = H.cream[3]; c.s = H.skin[1]; c.S = H.skin[2]; }
-  f.add(LINE, (p) => p.stamp(shut ? CLOSED(rows) : rows, x, y, c));
-  if (l.beard) f.add(null, (p) => p.stamp(BEARD[view], x, y + 8, c));
-  if (l.cap) f.add(LINE, (p) => p.stamp(['......Cc', '...CCCc.', '..CCCCCc', '.CCCCCCc', 'CCCCCCCc'], x + 1, y - 3, { C: l.cap![2], c: l.cap![1] }));
-  if (l.crest) {
-    const side = view === 'left';
-    f.add(null, (p) => p.rect(l.crest![2], x + (side ? 3 : 4), y - 2, side ? 7 : 3, 2).rect(l.crest![3], x + (side ? 3 : 4), y - 2, side ? 4 : 2, 1));
+/** Cabeza de xabarín: hocico, colmillos y crin de cerdas. */
+function boarHead(s: Sculpt, l: Look, view: View, o: Pt, shut = false): void {
+  const F = l.hair, S: Ramp = [H.skin[0], H.skin[0], H.skin[1], H.skin[2]], T = H.cream, at = (pts: Pt[]) => pts.map(([x, y]) => add(o, x, y));
+  const fur = (x: number, y: number) => (Math.sin(x * 2.1 + Math.sin(y * 0.9) * 2) > 0.55 ? 0.22 : Math.sin(x * 1.3 - y * 0.8) > 0.6 ? -0.24 : 0);
+  if (view === 'left') {
+    locks(s, l, o, [[9, 2, 17, 6, 18, 14, 9], [6, 4, 11, 11, 10, 18, 9], [10, -3, 19, -3, 22, 4, 9], [9, -7, 18, -11, 23, -6, 8], [6, -9, 13, -18, 19, -16, 8], [2, -10, 6, -20, 12, -21, 7], [-2, -9, -1, -17, 4, -21, 6]], 0);
+    s.blob(at([[-10, -4], [-6, -10], [2, -13], [10, -9], [13, 0], [10, 9], [2, 11], [-6, 9], [-12, 5]]), F, { relief: fur, round: 6 }).end(F, 1);
+    s.blob(at([[-9, -1], [-16, 1], [-18.5, 4], [-17, 9], [-9, 9.5], [-5, 5]]), S, { bias: 0.2, relief: (x) => ((Math.round(x) - Math.round(o[0])) % 3 === 0 && x > o[0] - 14 ? -0.25 : 0) }).end(S, 1);
+    s.dot(LINE, o[0] - 18, o[1] + 4, 1, 2).dot(LINE, o[0] - 15, o[1] + 4, 2, 2).dot(S[0], o[0] - 15, o[1] + 8, 9, 1).end(null);
+    s.lock(add(o, -8, 9), add(o, -13, 8), add(o, -13, 1), 4, T, 0.2).end(H.bark).lock(add(o, -14, 9), add(o, -17, 8), add(o, -17, 4), 2.6, T, 0.2).end(H.bark);
+    s.blob(at([[1, -8], [5, -17], [9, -14], [8, -6]]), F, { bias: 0.1 }).end(F, 1).blob(at([[4, -9], [6, -14], [7, -8]]), S, { sharp: true }).end(null);
+    s.dot(LINE, o[0] - 8, o[1] - 3, 5, 1).dot(shut ? F[1] : H.gold[3], o[0] - 7, o[1] - 2, 3, 2).dot(LINE, o[0] - 7, o[1] - 2, 1, shut ? 0 : 2).end(null);
+    return;
   }
-  if (l.bun) f.add(LINE, (p) => p.stamp(['iHh', 'HHh'], view === 'left' ? x + 10 : x + 4, view === 'left' ? y + 2 : y - 1, c));
-  if (l.braid) f.add(LINE, (p) => p.stamp(['Hh', 'iH', 'Hh', 'iH', 'Hh', 'tt'], view === 'left' ? x + 8 : view === 'up' ? x + 5 : x + 9, y + 8, c));
+  locks(s, l, o, [...both([[-7, -2, -16, -2, -17, 6, 9], [-6, -7, -15, -13, -19, -8, 8], [-3, -9, -8, -20, -13, -19, 8], [-6, 3, -12, 9, -11, 16, 9]]), [0, -10, 1, -20, -1, -24, 8]], 0);
+  s.blob(at([[-11, -2], [-8, -10], [0, -13], [8, -10], [11, -2], [9, 8], [0, 12], [-9, 8]]), F, { relief: fur, round: 6 }).end(F, 1);
+  for (const k of [-1, 1]) s.blob(at([[k * 5, -9], [k * 10, -17], [k * 12, -8]]), F, { bias: 0.1 }).end(F, 1);
+  if (view === 'up') return locks(s, l, o, [[0, -10, 1, 0, 0, 12, 9], ...both([[-5, -8, -7, 2, -5, 14, 8]])], 0);
+  s.blob(at([[-5, 1], [5, 1], [6.5, 6], [4, 10], [-4, 10], [-6.5, 6]]), S, { bias: 0.2 }).end(S, 1);
+  s.dot(LINE, o[0] - 3, o[1] + 5, 2, 2).dot(LINE, o[0] + 2, o[1] + 5, 2, 2).end(null);
+  for (const k of [-1, 1]) { s.lock(add(o, k * 6, 10), add(o, k * 9, 8), add(o, k * 8, 2), 4, T, 0.2).end(H.bark); s.dot(LINE, o[0] + (k < 0 ? -8 : 4), o[1] - 3, 5, 1).dot(H.gold[3], o[0] + (k < 0 ? -7 : 4), o[1] - 2, 3, 2).dot(LINE, o[0] + (k < 0 ? -5 : 4), o[1] - 2, 1, 2).end(null); }
+}
+
+function arms(s: Sculpt, l: Look, from: Pt, to: Pt, bend: number, dim: number): void {
+  const e = joint(from, to, l.child ? 5.4 : l.bare ? 7.8 : 7.3, bend), skin = l.skin ?? H.skin, big = l.bare ? 1.4 : 1, on = (k: number): Pt => [e[0] + (to[0] - e[0]) * k, e[1] + (to[1] - e[1]) * k];
+  // El antebrazo adelgaza hasta la muñeca; el puño es apenas más ancho.
+  s.limb([e, on(0.9)], [2.1 * big, 1.5 * big], skin, 0.2 - dim).end(skin);
+  if (l.robe) s.limb([from, e, on(0.3), on(0.8)], [2.8, 2.5, 2.6, 3], l.top, 0.05 - dim).end(l.top, 1).limb([on(0.68), on(0.76)], [2.9, 3], l.trim, -dim).end(l.trim);
+  else {
+    if (l.weapon || l.bare) { const b = l.plate ?? H.leather; s.limb([on(0.3), on(0.7)], [2.3 * big, 1.9 * big], b, 0.1 - dim).end(b); }
+    s.limb([from, e, on(0.12)], [2.9 * big, 2.4 * big, 2.4 * big], l.top, 0.08 - dim).end(l.top, 1);
+  }
+  s.limb([on(0.98), on(1.2)], [2.2 * big, 1.9 * big], skin, 0.32 - dim).end(skin);
+  if (l.plate) s.limb([add(from, 0, -1), add(from, bend > 0 ? -1 : 1, 2)], [4, 3.2], l.plate, 0.05 - dim).end(l.plate, 1);
+}
+
+function legs(s: Sculpt, l: Look, hip: Pt, foot: Pt, side: boolean, dim: number): void {
+  const k = joint(hip, add(foot, 0, -2), l.child ? 7 : 10.2, side ? -0.8 : 0), P = l.bare ? H.skin : l.legs, B = H.leather, shin: Pt = [k[0] + (foot[0] - k[0]) * 0.35, k[1] + (foot[1] - 2 - k[1]) * 0.35];
+  s.limb([hip, k, shin], [4.4, 3.7, 3.2], P, 0.05 - dim).end(P);
+  // Bota alta con vuelta y suela.
+  s.limb([shin, add(foot, 0, -3)], [3.4, 2.8], B, 0.12 - dim).limb(side ? [add(foot, 0, -2.4), add(foot, -4, -1.8)] : [add(foot, -0.9, -3), add(foot, 0.9, -3)], side ? [2.8, 2.1] : [2.8, 2.8], B, 0.12 - dim).end(B);
+  s.limb([add(shin, -2.6, 0), add(shin, 2.6, 0.4)], [1.5, 1.5], l.bare ? H.boar : B, 0.4 - dim).end(B).dot(rich(B)[1], foot[0] - (side ? 6 : 3), foot[1] - 1, side ? 9 : 0, 1).end(null);
+}
+
+function torso(s: Sculpt, l: Look, view: View, c: Pt, h: Pt, sway: number, foot: number, slim: boolean): void {
+  const side = view === 'left', w = l.bare ? (slim ? 8.6 : 10.5) : slim ? 5.8 : side ? 6.8 : 7.6, at = (pts: Pt[], o: Pt) => pts.map(([x, y]) => add(o, x, y)), up = view === 'up', skin = l.skin ?? H.skin;
+  s.limb([add(c, side ? -1 : 0, -4), add(c, side ? -2 : 0, -8)], [2.8, 2.6], skin, -0.1).end(skin);
+  const ribs = l.plate ? (_: number, y: number) => ((Math.round(y - c[1]) + 40) % 4 === 0 ? -0.5 : 0.08) : l.bare ? () => 0 : (x: number, y: number) => (Math.sin((x - c[0]) * 0.9 + (y - c[1]) * 0.55) > 0.82 && y > c[1] ? -0.3 : 0);
+  s.blob([...at([[-w + 1, -5], [side ? -1 : 0, -6.5], [w - 1, -5], [w, -1]], c), ...at([[5.8, -3], [-5.8, -3]], h), add(c, -w, -1)], l.plate ?? l.top, { relief: ribs, bias: l.bare ? 0.16 : 0.02 }).end(l.top);
+  if (l.bare && !up) {
+    // Pecho, vientre y la pintura de guerra.
+    const q = rich(l.top), x = c[0] - (side ? 3 : 0);
+    s.line(q[2], [x, c[1] - 3], [x, h[1] - 6]).line(q[2], [x - 6, c[1] + 1], [x - 1, c[1] + 2]).line(q[2], [x + 1, c[1] + 2], [x + 7, c[1]]).line(q[2], [x - 3, c[1] + 5], [x + 3, c[1] + 5]);
+    for (const k of [0, 3]) s.line(H.indigo[2], [x + 3 + k, c[1] - 4], [x + 6 + k, c[1] + 1]).line(H.indigo[2], [x - 7 + k, c[1] - 3], [x - 5 + k, c[1]]);
+    s.end(null);
+  }
+  if (!l.bare && !up) {
+    const x = c[0] - (side ? 2 : 0), q = rich(l.trim);
+    s.blob(at([[-3, -7], [3, -7], [0, -1.5]], [x, c[1]]), skin, { sharp: true, bias: 0.1, round: 2 }).end(null).line(q[4], [x - 3, c[1] - 6], [x, c[1] - 1]).line(q[3], [x + 3, c[1] - 6], [x, c[1] - 1]);
+    if (l.robe) s.line(q[4], [x, c[1] - 1], [h[0] - (side ? 2 : 0), h[1] - 5]).line(q[2], [x + 1, c[1] - 1], [h[0] - (side ? 1 : -1), h[1] - 5]);
+    s.end(null);
+    // Correa cruzada con hebilla.
+    if (l.weapon && !l.robe) s.line(rich(H.leather)[3], [c[0] - w + 2, c[1] - 4], [h[0] + 5, h[1] - 6], 2).dot(H.gold[2], c[0] - 1, c[1] + 1, 2, 2).dot(H.gold[3], c[0] - 1, c[1] + 1).end(null);
+  }
+  // Faldón: corto en la túnica, hasta los pies en el hábito.
+  const fold = (x: number, y: number) => Math.sin((x - h[0]) * (l.robe ? 0.95 : 1.05) - ((y - h[1]) * (x - h[0])) * 0.022) * 0.34 - 0.04;
+  if (l.robe) {
+    const b = -h[1] + foot - 3.5, f = side ? 10.5 : 11;
+    s.blob(at([[-5.6, -5], [5.6, -5], [8, b * 0.4], [f + sway * 0.8, b - 1], [f * 0.4 + sway * 0.6, b + 1.6], [-f * 0.4 + sway * 0.4, b + 1.2], [-f + sway * 0.3, b - 0.5], [-7.6, b * 0.4]], h), l.legs, { relief: fold, hem: { ramp: l.trim, n: 2 } }).end(l.legs, 1);
+    if (!up && l.apron) s.blob(at([[-4.5, -4], [3.5, -4], [5, b * 0.68], [-6, b * 0.7]], add(h, side ? -2 : 0, 0)), l.apron, { relief: fold, bias: 0.1, hem: { ramp: l.top, n: 1 } }).end(l.apron, 1);
+  } else if (l.bare) {
+    for (const [i, x] of [-7, 6, -4, 4, 0].entries()) s.lock(add(h, x, -5), add(h, x * 1.25, 1), add(h, x * 1.35 + sway * 0.3, 7 - (i % 2)), 7, H.boar).end(H.boar);
+  } else {
+    s.blob(at([[-5.8, -5], [5.8, -5], [8.6 + sway * 0.5, 4], [3 + sway * 0.3, 6], [-3, 5.4], [-8.4, 4.4]], h), l.plate ? l.legs : l.top, { relief: fold, hem: { ramp: l.trim, n: 2 } }).end(l.top, 2);
+    if (l.plate) for (const x of [-6, -2, 2, 6]) s.limb([add(h, x, -2), add(h, x * 1.15, 3)], [1.6, 1.6], H.leather).end(H.leather);
+  }
+  s.limb([add(h, -5.8, -4.6), add(h, side ? -1 : 0, -3.6), add(h, 5.8, -4.6)], [1.7, 1.7, 1.7], H.leather, 0.1).end(H.leather, 1);
+  if (!up) s.dot(H.gold[2], h[0] - (side ? 4 : 2), h[1] - 6, 4, 4).dot(H.gold[3], h[0] - (side ? 4 : 2), h[1] - 6, 3, 1).dot(H.leather[1], h[0] - (side ? 3 : 1), h[1] - 5, 2, 2).end(H.leather);
+}
+
+/** El arma, en la mano. */
+function weapon(s: Sculpt, kind: Weapon, hand: Pt, deg: number, blade?: Ramp): void {
+  const M = blade ?? H.steel, D = blade ?? H.gold, W = H.leather, c = Math.cos((deg * Math.PI) / 180), n = Math.sin((deg * Math.PI) / 180);
+  const at = (d: number, o = 0): Pt => [hand[0] + c * d - n * o, hand[1] + n * d + c * o], q = rich(M);
+  /** Hoja: un filo a la luz y el otro en sombra, con acanaladura. */
+  const edge = (a: number, b: number, w: number) => {
+    for (let i = 0; i <= (b - a) * 2; i++) { const d = a + i / 2, half = d > b - w * 1.6 ? ((b - d) / (w * 1.6)) * w : w; for (let o = -half; o <= half; o += 0.4) { const lit = o * (c - n * 0.2) < 0; s.dot(Math.abs(o) < 0.45 && d < b * 0.7 ? q[2] : lit ? q[5] : q[4 - (o * o > half * half * 0.4 ? 1 : 0)], ...at(d, o)); } }
+    s.end(M);
+  };
+  const shaft = (a: number, b: number, r = 1.5) => { s.limb([at(a), at(b)], [r, r], W, 0.1).end(W); for (let d = a + 3; d < b; d += 7) s.dot(rich(W)[1], ...at(d), 1, 1); s.end(null); };
+  if (kind === 'sword') { edge(4, 31, 2.6); s.limb([at(-4), at(3)], [1.4, 1.4], W).end(W).limb([at(3.5, -5), at(3.5, 5)], [1.5, 1.5], H.gold, 0.2).end(H.gold).limb([at(-5)], [2], H.gold, 0.2).end(H.gold); }
+  if (kind === 'daggers') { edge(3, 18, 2); s.limb([at(-3), at(2)], [1.3, 1.3], W).end(W).limb([at(2.6, -3), at(2.6, 3)], [1.2, 1.2], H.gold, 0.2).end(H.gold); }
+  if (kind === 'staff') {
+    shaft(-21, 22);
+    const ring: Pt[] = Array.from({ length: 12 }, (_, i) => { const a = (i / 11) * 5.2; return at(28 - Math.cos(a) * 6, Math.sin(a) * 6); });
+    s.limb(ring, ring.map((_, i) => 1.9 - i * 0.06), D, 0.1).end(D).limb([at(28)], [2.4], R.seal, 0.4).end(R.seal);
+    if (blade) for (const d of [4, 10, 16]) s.lock(at(d), at(d + 3, 3), at(d + 5, 5), 3, D).end(D);
+    s.limb([at(19, -2), at(19, 2)], [1.4, 1.4], H.gold).end(H.gold);
+  }
+  if (kind === 'mace') { shaft(-6, 14, 1.8); s.limb([at(15), at(27)], [3.6, 6.4], blade ?? H.bark, 0.05).end(blade ?? H.bark); for (const [d, o] of [[18, -5], [24, -7], [19, 5], [25, 7], [30, 0]]) s.lock(at(d, o * 0.6), at(d + 1, o), at(d + 2, o * 1.5), 3.6, H.steel, 0.2).end(H.steel); s.limb([at(15, -3.6), at(15, 3.6)], [1.2, 1.2], H.steel).end(H.steel); }
+  if (kind === 'sickle') { shaft(-4, 8); const arc: Pt[] = Array.from({ length: 14 }, (_, i) => { const a = -0.2 + (i / 13) * 3.5; return at(18 - Math.cos(a) * 9, 9 - Math.sin(a) * 11); }); s.limb(arc, arc.map((_, i) => 2.5 - (i / 13) * 1.9), D, 0.15).end(D); s.limb([at(8, -2), at(8, 2)], [1.4, 1.4], H.gold).end(H.gold); }
+  if (kind === 'spear') { shaft(-24, 28, 1.3); edge(28, 41, 2.8); s.limb([at(27, -2), at(27, 2)], [1.3, 1.3], H.gold).end(H.gold); }
+  if (kind === 'bow') { const b: Pt[] = Array.from({ length: 13 }, (_, i) => { const a = -1.35 + (i / 12) * 2.7; return at(Math.cos(a) * 10 - 9, Math.sin(a) * 21); }); s.line(H.cream[2], b[0], b[12]).end(null).limb(b, b.map((_, i) => 1.9 - Math.abs(i - 6) * 0.12), W, 0.15).end(W); }
+  if (kind === 'hook') { shaft(-6, 20, 1.6); const arc: Pt[] = Array.from({ length: 12 }, (_, i) => { const a = -0.2 + (i / 11) * 3.9; return at(24 + Math.sin(a) * 8, 8 - Math.cos(a) * 8); }); s.limb(arc, arc.map((_, i) => 2 - i * 0.1), H.steel, 0.15).end(H.steel); }
+}
+/** Cómo se sostiene cada arma en guardia baja. */
+const HOLD: Partial<Record<Weapon, number>> = { staff: -94, spear: -92, mace: -112, sickle: -118, hook: -104, bow: 180, daggers: 200 };
+
+function cloak(s: Sculpt, C: Ramp, view: View, c: Pt, h: Pt, sway: number, foot: number): void {
+  const side = view === 'left', y = foot - h[1];
+  const pts: Pt[] = side
+    ? [add(c, -3, -5), add(c, 7, -4), [h[0] + 10 + sway, h[1]], [h[0] + 15 + sway * 2, h[1] + y * 0.72 - Math.abs(sway)], [h[0] + 10 + sway * 1.6, h[1] + y * 0.8 - Math.abs(sway) * 0.7], [h[0] + 5 + sway, h[1] + y * 0.78], [h[0], h[1] + 2]]
+    : [add(c, -7.5, -5), add(c, 7.5, -5), [h[0] + 10.5, h[1] + 2], [h[0] + 12 + sway, h[1] + y * 0.84], [h[0] + 4 + sway, h[1] + y * 0.9], [h[0] - 4 + sway, h[1] + y * 0.87], [h[0] - 12 + sway, h[1] + y * 0.84], [h[0] - 10.5, h[1] + 2]];
+  s.blob(pts, C, { relief: (x, z) => Math.sin((x - c[0]) * 0.85 - (z - c[1]) * (side ? 0.26 : 0)) * 0.4 - (view === 'up' ? 0 : 0.22), hem: { ramp: [C[0], C[1], C[3], C[3]], n: 1 } }).end(C);
+}
+/** Vuelta de la capa sobre los hombros, con su fíbula. */
+function mantle(s: Sculpt, l: Look, view: View, c: Pt): void {
+  const C = l.cape!, side = view === 'left';
+  s.blob([[-8, -5], [side ? -1 : 0, -8], [8, -5], [7.5, -1], [side ? -1 : 0, 1.5], [-7.5, -1]].map(([x, y]) => add(c, x, y)), C, { relief: (x) => Math.sin((x - c[0]) * 1.1) * 0.25, bias: 0.08 }).end(C, 2);
+  if (view !== 'up') s.limb([add(c, side ? -4 : 0, 0)], [2], H.gold, 0.3).end(H.gold);
+}
+
+function person(l: Look, rig: Rig, view: View): HTMLCanvasElement {
+  const s = new Sculpt(SIZE.w * 2, SIZE.h * 2), X = SIZE.x * 2, Y = SIZE.y * 2, side = view === 'left', up = view === 'up', low = l.child ? 6 : 0;
+  const at = ([x, y]: Pt, d = 0): Pt => [X + x, Y + y + d], grow = l.child ? 1.02 : 1.065, tall = ([x, y]: Pt): Pt => [x, y * grow], h = at(tall(rig.hip), low), c = at(tall(rig.chest), low * 1.3), o = at(tall(rig.head), low * 1.35), handF = at(tall(rig.handF), low), handB = at(tall(rig.handB), low);
+  const slim = !!rig.profile, w = l.bare ? 8.6 : side ? 5 : 6.4, armed = rig.angle !== undefined && l.weapon, base = armed && rig.angle! > 150 && rig.angle! < 160 ? (HOLD[l.weapon!] ?? rig.angle!) : rig.angle ?? 0;
+  const hip = h, sF = slim ? add(c, 0.6, -2.4) : add(c, -w, -2.2), sB = slim ? add(c, 1.4, -2.8) : add(c, w, side ? -2.8 : -2.2);
+  // Lo que queda detrás.
+  if (l.cape && !up) cloak(s, l.cape, view, c, h, rig.sway, Y);
+  if (l.weapon === 'sword' && !armed && !up) s.limb([add(h, 5, -4), add(h, 13, 8)], [1.8, 1.4], H.leather).end(H.leather).limb([add(h, 4, -6), add(h, 2, -9)], [1.4, 1.6], H.gold).end(H.gold);
+  const outer = side && !slim ? -1 : 1, high = rig.handF[1] < -28;
+  if (side || up) arms(s, l, sB, handB, outer, side ? 0.22 : 0);
+  if (l.weapon === 'daggers' && armed) { weapon(s, 'daggers', handB, base === 172 ? 196 : base + 10, l.blade); arms(s, l, sB, handB, outer, 0.22); }
+  legs(s, l, add(hip, 3, 0), at(rig.footB), side, side ? 0.24 : 0);
+  legs(s, l, add(hip, -3, 0), at(rig.footF), side, 0);
+  torso(s, l, view, c, h, rig.sway, Y, slim);
+  if (l.weapon === 'daggers' && !armed && !up) s.limb([add(h, 5, -5), add(h, 7, 3)], [1.6, 1.1], H.leather).end(H.leather).limb([add(h, 5, -8), add(h, 5, -6)], [1.2, 1.2], l.blade ?? H.steel).end(H.steel);
+  if ((l.weapon === 'staff' || l.weapon === 'sickle') && !up) s.blob([[3, -4], [8, -4], [8, 2], [3, 2]].map(([x, y]) => add(h, x, y)), H.leather, { round: 2, bias: 0.1 }).end(H.leather).dot(H.gold[2], h[0] + 5, h[1] - 1, 2, 2).end(null);
+  if (l.shield) {
+    const S = l.shield, p = add(c, 6, 4);
+    s.blob([[-7, -11], [6, -11], [8, 0], [6, 13], [-7, 13], [-8, 0]].map(([x, y]) => add(p, x, y)), S, { round: 4, hem: { ramp: H.gold, n: 1 } }).end(S, 1).line(H.gold[2], add(p, -1, -9), add(p, -1, 11)).line(H.gold[2], add(p, -6, 1), add(p, 6, 1)).line(H.gold[1], add(p, -7, -10), add(p, 6, -10)).end(null).limb([add(p, -1, 1)], [3.4], H.gold, 0.2).end(H.gold);
+  }
+  if (l.cape && up) cloak(s, l.cape, view, c, h, rig.sway, Y);
+  if (l.cape) mantle(s, l, view, c);
+  const frontArm = () => {
+    if (l.spear && !armed) weapon(s, 'spear', add(handF, side ? 0 : -1, 0), -90);
+    if (armed) weapon(s, l.weapon!, handF, base, l.blade);
+    if (!side && !up) arms(s, l, sB, handB, 1, 0.08);
+    arms(s, l, sF, handF, side ? 1 : -1, 0);
+  };
+  if (!rig.behind && !high) frontArm();
+  if (armed && rig.behind) { weapon(s, l.weapon!, handF, base, l.blade); arms(s, l, add(sF, 2, 0), handF, 1, 0); }
+  if (l.style === 'boar') boarHead(s, l, view, add(o, side ? -1 : 0, 1), rig.shut);
+  else {
+    hairBack(s, l, view, o, rig.sway);
+    if (up) s.blob(CAP.up.map(([x, y]) => on(o, x * 0.9, y * 0.95)), l.skin ?? H.skin).end(l.hair);
+    else face(s, l, view, o, rig.shut);
+    hairFront(s, l, view, o, rig.sway);
+  }
+  if (high && !rig.behind) frontArm();
+  return s.render();
 }
 
 /** Postura de combate, mirando a la izquierda. */
 export function battler(id: string, pose: PoseId): HTMLCanvasElement {
-  if (id === 'pincheroto') return stump(pose);
-  const f = new Figure(SIZE.w, SIZE.h), l = lookOf(id), q = STANCES[pose], X = SIZE.x, Y = SIZE.y, c = tones(l);
-  const x = X + q.dx, top = Y - 13 + q.dip - (l.bare ? 1 : 0) + (l.child ? 2 : 0), flying = pose === 'strike' || pose === 'cast' ? 4 : pose === 'idle1' ? 1 : 0;
-  if (l.cape) f.add(null, (p) => p.poly(l.cape![1], [[x, top], [x + 5, top + 1], [x + 7 + flying, Y - 5 - flying], [x + 2, Y - 4 - flying * 0.5]]).line(l.cape![2], x + 4, top + 2, x + 5 + flying, Y - 6 - flying));
-  const so: Pt = [x + (l.bare ? 4 : 2), top + 1], sh: Pt = [x - (l.bare ? 5 : 4), top + (l.bare ? 2 : 1)];
-  const hand: Pt = [sh[0] + q.hand[0] + 1, sh[1] + q.hand[1]], off: Pt = [so[0] + q.off[0], so[1] + q.off[1]];
-  arm(f, l, so, off, false);
-  if (l.weapon === 'daggers' && q.angle !== undefined) weapon(f, 'daggers', off, pose === 'strike' ? 200 : q.angle - 40, l.blade);
-  leg(f, l, [x, Y - 6 + q.dip], [X + q.back - 1, Y], true);
-  leg(f, l, [x - 3, Y - 6 + q.dip], [X + q.front - 2, Y], true);
-  if (l.bare) f.add(null, (p) => p.stamp(BRUTE, x - 5, top, c).line(H.indigo[2], x - 4, top + 3, x - 2, top + 1));
-  else f.add(null, (p) => p.stamp((l.robe ? ROBE : TUNIC).left.filter((_, i) => !l.child || (i !== 1 && i !== 2)), x - (l.robe ? 5 : 4), top, c));
-  if (l.cape) f.add(null, (p) => p.rect(l.cape![2], x - 4, top, 8, 2).rect(l.cape![3], x - 4, top, 3, 1));
-  if (l.shield) f.add(LINE, (p) => p.rect(l.shield![2], x + 1, top + 1, 6, 11).rect(l.shield![3], x + 1, top + 1, 1, 10).rect(l.shield![1], x + 6, top + 2, 1, 10).rect(H.gold[3], x + 3, top + 6, 2, 2));
-  const behind = pose === 'windup';
-  if (q.angle !== undefined && l.weapon && behind) weapon(f, l.weapon, hand, q.angle, l.blade);
-  head(f, l, 'left', x - (l.style === 'boar' ? 8 : 6), top - (l.style === 'boar' ? 11 : 9), q.shut);
-  if (q.angle !== undefined && l.weapon && !behind) weapon(f, l.weapon, hand, q.angle, l.blade);
-  arm(f, l, behind ? [sh[0] + 4, sh[1]] : sh, hand, true);
-  return f.outline(LINE).render();
+  return id === 'pincheroto' ? stump(POSES[pose], pose) : person(lookOf(id), POSES[pose], 'left');
 }
-
 /** Fotograma de paseo: 0 y 2 quieto, 1 y 3 paso. */
 export function walker(id: string, view: View, frame: number): HTMLCanvasElement {
-  if (id === 'pincheroto') return stump(frame % 2 ? 'idle1' : 'idle0');
-  const f = new Figure(SIZE.w, SIZE.h), l = lookOf(id), X = SIZE.x, Y = SIZE.y, c = tones(l), side = view === 'left';
-  const step = [0, 1, 0, -1][frame], bob = step ? 1 : 0, small = l.child ? 2 : 0, top = Y - 13 - bob + small, w = side ? 3 : 4;
-  const cape = () => f.add(null, (p) => {
-    if (side) p.poly(l.cape![1], [[X, top], [X + 5, top + 1], [X + 6 + bob * 2, Y - 5], [X + 2, Y - 4]]);
-    else p.poly(l.cape![view === 'up' ? 2 : 1], [[X - 5, top], [X + 5, top], [X + 6 + step, Y - 3], [X - 6 + step, Y - 3]]).line(l.cape![1], X + 2, top + 3, X + 2 + step, Y - 5).line(l.cape![view === 'up' ? 3 : 1], X - 3, top + 2, X - 4 + step, Y - 5);
-  });
-  if (l.cape && view !== 'up') cape();
-  const hands = (k: number): [Pt, Pt] => side
-    ? [[X - 1, top + 2], [X - 1 - k * step * 3, top + 6 - bob]]
-    : [[k < 0 ? X - 6 : X + 4, top + 2], [k < 0 ? X - 6 : X + 4, top + 6 - (k * step > 0 ? 1 : 0)]];
-  if (side) arm(f, l, ...hands(-1), false);
-  for (const k of [1, -1]) {
-    const foot: Pt = side ? [X - 1 + k * (step ? step * 3 : 1), Y] : [k < 0 ? X - 4 : X + 1, Y - (k * step > 0 ? 1 : 0)];
-    leg(f, l, [side ? X - 1 : foot[0], Y - 6 - bob], foot, side);
-  }
-  const body = (l.robe ? ROBE : TUNIC)[view];
-  f.add(null, (p) => p.stamp(small ? body.filter((_, i) => i !== 1 && i !== 2) : body, X - w - (l.robe ? 1 : 0), top + (small ? 1 : 0), c));
-  if (l.cape && view === 'up') cape();
-  if (l.cape && view !== 'up') f.add(null, (p) => p.rect(l.cape![2], X - w, top, w * 2, 2).rect(l.cape![3], X - w, top, 3, 1));
-  if (!side) arm(f, l, ...hands(-1), false);
-  arm(f, l, ...hands(1), side);
-  if (l.spear) f.add(LINE, (p) => p.rect(H.leather[2], X - 7, top - 8, 1, Y - top + 8).stamp(['.w.', 'wWw', '.w.'], X - 8, top - 11, { w: H.steel[2], W: H.steel[3] }));
-  head(f, l, view, X - (side ? 6 : 5), top - 9);
-  return f.outline(LINE).render();
+  return id === 'pincheroto' ? stump(stride('left', frame), 'idle0') : person(lookOf(id), stride(view, frame), view);
 }
 
 // ───────────── Pincheroto ─────────────
 
-const STUMP = [
-  '.........vV...', '......vV.v....', '..mMmTTTTvmM..', '.mTTrrrTTTTTm.', '.TTTTrTTTTTTB.', '.FFFFFFFFFTBb.', '.FFEFFFEFFBbb.', '.FEEFFEEFfBBb.', '.FEEFFEEFfBbb.',
-  '.FFFFFFFFfBBb.', '.BFFFFFFfBBbb.', '.BFFFFFfBBbBb.', '.BBFFFfBBBbBb.', '.BBBFfBBbBBb..', '..BbBBBbBBBb..', '...BbBbBBb....',
-];
-const REACH: Record<PoseId, [Pt, Pt]> = {
-  idle0: [[-3, 6], [3, 6]], idle1: [[-3, 6], [3, 6]], windup: [[-4, 3], [5, 0]], strike: [[-4, 4], [5, 3]], cast: [[-4, -7], [4, -7]], guard: [[-4, 0], [-3, 4]], hurt: [[-4, 3], [5, 4]],
-};
-function stump(pose: PoseId): HTMLCanvasElement {
-  const gear = worn.pincheroto ?? {}, nose = gear.arma ? H.crimson : H.sap;
-  const f = new Figure(SIZE.w, SIZE.h), q = STANCES[pose], X = SIZE.x, Y = SIZE.y, x = X - 7 + q.dx, y = Y - 20 + q.dip, lit = pose === 'cast' || pose === 'strike';
-  const limb = (a: Pt, b: Pt, near: boolean) => f.add(near ? LINE : null, (p) => {
-    thick(p, H.root[near ? 3 : 2], H.root[near ? 2 : 1], a, b);
-    const d = b[1] < a[1] ? -1 : 1;
-    p.dot(H.root[2], b[0] - 1, b[1] + d * 2).dot(H.root[2], b[0] + 1, b[1] + d * 2).dot(H.root[2], b[0] + 2, b[1] + d);
-  });
-  const [l, r] = REACH[pose];
-  limb([x + 1, y + 11], [x - 1 + l[0], y + 11 + l[1]], false);
-  for (const [hx, fx] of [[x + 8, X + q.back], [x + 3, X + q.front - 1]]) f.add(null, (p) => {
-    thick(p, H.root[2], H.root[1], [hx, Y - 6 + q.dip], [fx, Y - 2], 3);
-    p.rect(H.root[2], fx - 2, Y - 1, 6, 1).dot(H.root[3], fx, Y - 2);
-  });
-  f.add(LINE, (p) => p.stamp(pose === 'hurt' ? STUMP.map((s, i) => (i === 8 ? s : s.replace(/E/g, 'F'))) : STUMP, x, y, {
-    v: H.mossy[2], V: H.mossy[3], m: H.mossy[1], M: H.mossy[2], T: H.sap[2], r: H.root[2], F: H.sap[2], f: H.sap[1], E: LINE, B: H.bark[2], b: H.bark[1],
-  }));
-  if (lit) f.add(null, (p) => p.rect(R.seal[3], x + 2, y + 8, 1, 1).rect(R.seal[3], x + 6, y + 8, 1, 1));
-  // Hiedra que le baja por la espalda.
-  if (gear.roupa) f.add(LINE, (p) => { for (let i = 0; i < 26; i++) p.rect(H.leaf[i % 4 === 0 ? 3 : i % 3 ? 2 : 1], x + 7 + ((i * 5) % 7), y + 2 + Math.floor(i / 2), 2, 2); });
-  const n = pose === 'strike' ? 9 : 5;
-  f.add(H.bark[1], (p) => p.rect(nose[3], x + 4 - n, y + 10, n, 1).rect(nose[2], x + 4 - n, y + 11, n, 1).rect(H.root[3], x + 4 - n, y + 10, 1, 2));
-  limb([x + 10, y + 10], [x + 11 + r[0], y + 10 + r[1]], true);
-  return f.outline(LINE).render();
+/** Tocón vivo: corteza con vetas, cara en el corte claro, nariz de rama, musgo y brotes en la cabeza. */
+function stump(rig: Rig, pose: PoseId): HTMLCanvasElement {
+  const gear = worn.pincheroto ?? {}, nose: Ramp = gear.arma ? H.crimson : H.sap, s = new Sculpt(SIZE.w * 2, SIZE.h * 2), X = SIZE.x * 2, Y = SIZE.y * 2;
+  const c: Pt = [X + rig.hip[0] * 0.8, Y - 27 + (rig.hip[1] + 20) * 0.8], T = H.root, B = H.bark, lit = pose === 'cast' || pose === 'strike', at = (pts: Pt[]) => pts.map(([x, y]) => add(c, x, y));
+  const limb = (a: Pt, b: Pt, bend: number, dim: number) => {
+    const e = joint(a, b, 9, bend), d = Math.atan2(b[1] - e[1], b[0] - e[0]);
+    for (const k of [-0.7, 0, 0.7]) s.limb([b, [b[0] + Math.cos(d + k) * 5, b[1] + Math.sin(d + k) * 5]], [1.5, 0.8], T, -dim);
+    s.end(T).limb([a, e, b], [2.6, 2.9, 2], T, 0.05 - dim).end(T).dot(rich(T)[1], e[0], e[1], 2, 1).end(null);
+  };
+  const far = lit ? [13, -22] as Pt : pose === 'hurt' ? [20, 4] as Pt : [18, 13] as Pt, near = pose === 'strike' ? [-24, 2] as Pt : pose === 'cast' ? [-17, -22] as Pt : pose === 'windup' ? [-10, -14] as Pt : pose === 'guard' ? [-18, -5] as Pt : [-17, 13] as Pt;
+  limb(add(c, 11, 1), add(c, ...far), -1, 0.25);
+  for (const [x, f, dim] of [[5, rig.footB, 0.25], [-5, rig.footF, 0]] as [number, Pt, number][]) {
+    const t: Pt = [X + f[0], Y + f[1] - 1];
+    for (const k of [-6, -2, 4]) s.limb([add(t, 0, -3), add(t, k, 0)], [2, 1.1], T, -dim);
+    s.end(T).limb([add(c, x, 12), joint(add(c, x, 12), t, 7, -0.6), add(t, 0, -3)], [4.4, 3.6, 2.8], T, -dim).end(T);
+  }
+  const bark = (x: number, y: number) => (Math.sin((x - c[0]) * 1.5 + Math.sin((y - c[1]) * 0.35) * 1.6) > 0.5 ? -0.4 : Math.sin((x - c[0]) * 0.9 + 2) > 0.8 ? 0.25 : 0);
+  s.blob(at([[-15, -13], [-8, -19], [6, -20], [15, -14], [16, 0], [13, 13], [4, 18], [-8, 17], [-14, 9]]), B, { relief: bark, round: 7 }).end(B, 1);
+  for (const [x, y] of [[11, -4], [9, 8]]) s.limb([add(c, x, y)], [2.6], B, 0.3).end(B).dot(rich(B)[0], c[0] + x - 1, c[1] + y - 1, 2, 2).end(null);
+  // Corte de arriba con sus anillos, y la cara.
+  s.blob(at([[-14, -13], [-7, -18.5], [6, -19.5], [14, -14], [6, -10], [-7, -9]]), H.sap, { round: 2, bias: 0.25, relief: (x, y) => (Math.sin(Math.hypot((x - c[0]) * 0.45, (y - c[1] + 14.5)) * 2.6) > 0.55 ? -0.4 : 0) }).end(H.sap);
+  s.blob(at([[-15, -9], [-4, -8], [4, -9], [6, 0], [1, 9], [-6, 12], [-12, 7], [-15, 0]]), H.sap, { bias: 0.12, relief: (x, y) => (Math.sin((x - c[0]) * 0.5 + (y - c[1]) * 0.9) > 0.9 ? -0.25 : 0) }).end(H.sap);
+  for (const [x, w] of [[-13, 4], [-3, 6]]) {
+    if (rig.shut) { s.dot(LINE, c[0] + x, c[1] - 1, w, 1); continue; }
+    s.limb([add(c, x + w / 2, -3), add(c, x + w / 2, 0)], [w / 2 + 0.3, w / 2 + 0.6], [LINE, LINE, LINE, LINE]).dot(lit ? R.seal[4] : '#ffffff', c[0] + x + 1, c[1] - 4, 2, 2).dot(lit ? R.seal[3] : H.leather[2], c[0] + x + w / 2, c[1] + 1, 2, 1);
+  }
+  s.dot(rich(H.sap)[1], c[0] - 9, c[1] + 8, 6, 1).dot(rich(H.sap)[1], c[0] - 10, c[1] + 7, 1, 1).dot(rich(H.sap)[1], c[0] - 3, c[1] + 7, 1, 1).end(null);
+  const n = pose === 'strike' ? 24 : 14;
+  s.limb([add(c, -6, 3), add(c, -6 - n * 0.6, 3.5), add(c, -6 - n, 2)], [2.6, 2.1, 1.4], nose, 0.15).end(nose, 2);
+  // Musgo, brotes y seta.
+  for (const [x, y, k] of [[-13, -13, -3], [-8, -16, -4], [8, -17, 4], [13, -13, 4], [15, -9, 3], [10, -12, 2]]) s.lock(add(c, x, y - 2), add(c, x + k * 0.5, y + 2), add(c, x + k, y + 7), 6, H.mossy).end(H.mossy, 1);
+  s.limb([add(c, 2, -15), add(c, 4, -22), add(c, 3, -27)], [1.4, 1.1, 0.8], T).end(T);
+  for (const [x, y, u, v] of [[3, -26, -6, -31], [3, -27, 8, -33], [4, -22, 11, -25]]) s.lock(add(c, x, y), add(c, (x + u) / 2, v), add(c, u, v), 5, H.mossy, 0.2).end(H.mossy);
+  s.limb([add(c, 14, 3), add(c, 17, 2)], [1.4, 1.2], H.cream).end(H.cream).limb([add(c, 16, 0), add(c, 20, 0)], [2.4, 1.6], H.crimson, 0.2).end(H.crimson);
+  if (gear.roupa) for (let i = 0; i < 16; i++) { const x = 5 + ((i * 7) % 12), y = -14 + i * 1.9; s.lock(add(c, x, y), add(c, x + 3, y), add(c, x + 4, y + 5), 5, H.leaf, i % 3 ? 0 : 0.2).end(H.leaf); }
+  limb(add(c, -12, 4), add(c, ...near), 1, 0);
+  return s.render();
 }

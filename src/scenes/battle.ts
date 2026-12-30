@@ -20,7 +20,7 @@ import { measure } from '../ui/pixelfont';
 import { AH, AW, GROUND } from './backdrop';
 import { CREATURE, creatureSheet } from './creatures';
 import { Fx } from './fx';
-import { bayer, canvas, dissolve, INK, Paint, R } from './pixels';
+import { bayer, blit, canvas, crop, density, dissolve, INK, Paint, R } from './pixels';
 import type { Scene } from './scene';
 import { dress } from './people';
 import { FOOT, HEADS, heroSheet, type HeroSheet, type PoseId } from './sprites';
@@ -226,6 +226,7 @@ export class BattleScene implements Scene {
     this.warned = false;
     this.queue = this.b.upcoming(9);
     this.phase = 'battle';
+    audio.sfx('encontro');
   }
 
   private commit(a: Action): void {
@@ -807,11 +808,11 @@ export class BattleScene implements Scene {
       }
       if (pose === 'hurt') x += Math.round(4 * (v?.flash ?? 0));
       at(v && v.flash > 0.7 ? sheet.white : sheet.pose[pose], x, y);
-      if (pointed === id) this.drawPointer(g, x, y - 34);
+      if (pointed === id) this.drawPointer(g, x, y - 41);
     });
     if (this.called && this.called.t < CALL.end) this.drawCalled(g);
     const foe = pointed ? this.b.enemies.findIndex((u) => u.id === pointed) : -1;
-    if (foe >= 0) this.drawPointer(g, this.stage.spot(foe)[0], this.stage.spot(foe)[1] - (this.b.enemies[foe].enemy!.big ? 30 : 22));
+    if (foe >= 0) this.drawPointer(g, this.stage.spot(foe)[0], this.stage.spot(foe)[1] - (this.b.enemies[foe].enemy!.big ? 30 : 26));
   }
 
   /** Sale de la néboa junto a quien la llama, embiste y se queda detrás a la espera de repetir. */
@@ -856,7 +857,7 @@ export class BattleScene implements Scene {
 
   private drawFallen(g: CanvasRenderingContext2D, id: string, x: number, y: number, k: number): void {
     const img = this.heroes[id].fallen;
-    dissolve(g, img, Math.round(x) - (img.width - FOOT.y) - 12, Math.round(y) - FOOT.x - 5, k);
+    dissolve(g, img, Math.round(x) - (img.width / density(img) - FOOT.y) - 12, Math.round(y) - FOOT.x - 5, k);
   }
 
   private portrait(g: CanvasRenderingContext2D, u: Unit, x: number, y: number, s: number, frame: string): void {
@@ -868,7 +869,7 @@ export class BattleScene implements Scene {
     if (u.enemy) this.stage.portrait(g, x + 2, y + 2, n, this.b.enemies.indexOf(u));
     else {
       const [cx, cy] = HEADS[u.id];
-      g.drawImage(this.heroes[u.id].pose.idle0, cx - n / 2, cy - n / 2, n, n, x + 2, y + 2, n, n);
+      crop(g, this.heroes[u.id].pose.idle0, cx, cy, n, x + 2, y + 2);
     }
   }
 
@@ -1003,7 +1004,7 @@ export class BattleScene implements Scene {
       g.beginPath();
       g.rect(x + 3, y + 3, w - 6, 37);
       g.clip();
-      g.drawImage(this.heroes[id].pose[pose], x + Math.round(w / 2) + 3 - FOOT.x, y + 38 - FOOT.y);
+      blit(g, this.heroes[id].pose[pose], x + Math.round(w / 2) + 3 - FOOT.x, y + 38 - FOOT.y);
       g.restore();
       text(g, i > 3 ? 'Res.' : `${i + 1}`, x + 6, y + 12, { color: i > 3 ? C.gold : C.dim, outline: true });
       const s = statsAt(def, this.o.levels?.[id] ?? this.o.encounter.level, this.o.worn?.[id]);

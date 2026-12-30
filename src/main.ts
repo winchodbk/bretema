@@ -27,7 +27,12 @@ import { Input } from './ui/input';
 
 const el = document.querySelector<HTMLCanvasElement>('#game')!;
 const g = el.getContext('2d')!;
-const [buffer, pixels] = canvas(W, H);
+// El escenario mide 320×180; por dentro se pinta al doble para que las figuras tengan más detalle.
+const [buffer, pixels] = canvas(W * 2, H * 2);
+pixels.scale(2, 2);
+pixels.imageSmoothingEnabled = false;
+/** Paso intermedio cuando la ampliación es impar: cada medio píxel se reparte por igual. */
+const [mid, wide] = canvas(1, 1);
 
 /** Ampliación siempre entera en píxeles físicos: ningún píxel sale más grande que otro. */
 function resize(): void {
@@ -35,6 +40,8 @@ function resize(): void {
   const n = Math.max(1, Math.floor(Math.min((innerWidth * dpr) / W, (innerHeight * dpr) / H)));
   el.width = W * n;
   el.height = H * n;
+  mid.width = n % 2 ? el.width * 2 : 1;
+  mid.height = n % 2 ? el.height * 2 : 1;
   el.style.width = `${el.width / dpr}px`;
   el.style.height = `${el.height / dpr}px`;
 }
@@ -222,8 +229,13 @@ function frame(now: number): void {
   update(dt);
   input.endFrame();
   draw();
-  g.imageSmoothingEnabled = false;
-  g.drawImage(buffer, 0, 0, el.width, el.height);
+  const odd = mid.width > 1;
+  if (odd) {
+    wide.imageSmoothingEnabled = false;
+    wide.drawImage(buffer, 0, 0, mid.width, mid.height);
+  }
+  g.imageSmoothingEnabled = odd;
+  g.drawImage(odd ? mid : buffer, 0, 0, el.width, el.height);
   requestAnimationFrame(frame);
 }
 document.fonts.load(NUMBER_FONT).finally(() => {

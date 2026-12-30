@@ -2,21 +2,28 @@
  * Dibujo de personajes por piezas, como se pinta un sprite a mano: cada pieza
  * (mechón, manga, faldón) lleva su propio contorno del tono más oscuro de su color.
  */
-import { canvas, type Ramp } from './pixels';
+import { canvas, dense, INK, type Ramp } from './pixels';
+import { pick } from './sculpt';
 
 export type Pt = readonly [number, number];
 
 export class Piece {
   readonly px = new Map<number, string>();
-  constructor(readonly w: number, readonly h: number) {}
+  /** `k`: píxeles del dibujo por cada uno del escenario. Las medidas que se dan son siempre del escenario. */
+  constructor(readonly w: number, readonly h: number, readonly k = 1) {}
 
   dot(c: string, x: number, y: number): this {
+    const k = this.k, X = Math.round(x * k), Y = Math.round(y * k);
+    for (let j = 0; j < k; j++) for (let i = 0; i < k; i++) this.raw(c, X + i, Y + j);
+    return this;
+  }
+  private raw(c: string, x: number, y: number): this {
     const X = Math.round(x), Y = Math.round(y);
     if (X >= 0 && Y >= 0 && X < this.w && Y < this.h) this.px.set(Y * this.w + X, c);
     return this;
   }
   rect(c: string, x: number, y: number, w: number, h: number): this {
-    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) this.dot(c, Math.round(x) + i, Math.round(y) + j);
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) this.dot(c, x + i, y + j);
     return this;
   }
   line(c: string, ax: number, ay: number, bx: number, by: number): this {
@@ -26,7 +33,8 @@ export class Piece {
   }
 
   /** Recorre un polígono por filas, con `u` = posición de 0 a 1 en el ancho de la fila. */
-  private scan(pts: readonly Pt[], fn: (x: number, y: number, u: number, v: number) => void): void {
+  private scan(at: readonly Pt[], fn: (x: number, y: number, u: number, v: number) => void): void {
+    const pts = at.map(([x, y]): Pt => [x * this.k, y * this.k]);
     const top = Math.floor(Math.min(...pts.map((p) => p[1]))), bottom = Math.ceil(Math.max(...pts.map((p) => p[1])));
     for (let y = top; y <= bottom; y++) {
       const cy = y + 0.5, xs: number[] = [];
@@ -43,7 +51,7 @@ export class Piece {
   }
 
   poly(c: string, pts: readonly Pt[]): this {
-    this.scan(pts, (x, y) => this.dot(c, x, y));
+    this.scan(pts, (x, y) => this.raw(c, x, y));
     return this;
   }
 
@@ -56,14 +64,15 @@ export class Piece {
         if (f < -0.55 && v > 0.2) k = Math.max(1, k - 1);
         if (f > 0.86 && v > 0.12 && u < 0.8) k = Math.min(3, k + 1);
       }
-      this.dot(ramp[k], x, y);
+      this.raw(ramp[k], x, y);
     });
     return this;
   }
 
   /** Miembro o cuerda: curva que se afina, con un lado en luz y otro en sombra. */
-  strand(pts: readonly Pt[], w0: number, w1: number, ramp: Ramp, bright = 0): this {
-    const n = 28, at = (t: number): Pt => {
+  strand(path: readonly Pt[], a0: number, a1: number, ramp: Ramp, bright = 0): this {
+    const K = this.k, pts = path.map(([x, y]): Pt => [x * K, y * K]), w0 = a0 * K, w1 = a1 * K;
+    const n = 28 * K, at = (t: number): Pt => {
       if (pts.length === 2) return [pts[0][0] + (pts[1][0] - pts[0][0]) * t, pts[0][1] + (pts[1][1] - pts[0][1]) * t];
       const [a, b, c] = pts, s = 1 - t;
       return [s * s * a[0] + 2 * s * t * b[0] + t * t * c[0], s * s * a[1] + 2 * s * t * b[1] + t * t * c[1]];
@@ -73,15 +82,16 @@ export class Piece {
       for (let dy = -Math.ceil(r); dy <= Math.ceil(r); dy++) for (let dx = -Math.ceil(r); dx <= Math.ceil(r); dx++) {
         if (dx * dx + dy * dy > r * r + 0.3) continue;
         const l = (-dx * 0.8 - dy * 0.6) / Math.max(1, r) + bright;
-        this.dot(ramp[l > 0.45 ? 3 : l > -0.35 ? 2 : 1], x + dx, y + dy);
+        this.raw(K > 1 ? pick(ramp, l * 0.8 + 0.3) : ramp[l > 0.45 ? 3 : l > -0.35 ? 2 : 1], x + dx, y + dy);
       }
     }
     return this;
   }
 
   /** Mechón: base gruesa, punta afilada y un brillo corto cerca del nacimiento. */
-  lock(a: Pt, b: Pt, c: Pt, w: number, ramp: Ramp, shine = true): this {
-    const n = 26, at = (t: number): Pt => {
+  lock(p0: Pt, p1: Pt, p2: Pt, width: number, ramp: Ramp, shine = true): this {
+    const K = this.k, [a, b, c] = [p0, p1, p2].map(([x, y]): Pt => [x * K, y * K]), w = width * K;
+    const n = 26 * K, at = (t: number): Pt => {
       const s = 1 - t;
       return [s * s * a[0] + 2 * s * t * b[0] + t * t * c[0], s * s * a[1] + 2 * s * t * b[1] + t * t * c[1]];
     };
@@ -91,7 +101,7 @@ export class Piece {
       const side = nx * -0.8 + ny * -0.6 > 0 ? 1 : -1;
       for (let o = -r; o <= r; o += 0.5) {
         const k = (o * side) / Math.max(0.5, r);
-        this.dot(ramp[k < -0.35 ? 1 : shine && k > 0.05 && t > 0.18 && t < 0.52 ? 3 : 2], x + nx * o, y + ny * o);
+        this.raw(ramp[k < -0.35 ? 1 : shine && k > 0.05 && t > 0.18 && t < 0.52 ? 3 : 2], x + nx * o, y + ny * o);
       }
     }
     return this;
@@ -104,13 +114,20 @@ export class Piece {
   }
 }
 
+const DARK = new Set(['#16101c', INK]);
+
 export class Figure {
   private px = new Map<number, string>();
-  constructor(readonly w: number, readonly h: number) {}
+  readonly w: number;
+  readonly h: number;
+  constructor(w: number, h: number, readonly k = 1) {
+    this.w = w * k;
+    this.h = h * k;
+  }
 
   /** Añade una pieza encima, separada de lo anterior por su línea. Sin `line`, se funde. */
   add(line: string | null, draw: (p: Piece) => void): this {
-    const p = new Piece(this.w, this.h);
+    const p = new Piece(this.w, this.h, this.k);
     draw(p);
     if (line) for (const k of p.px.keys()) {
       const x = k % this.w;
@@ -122,9 +139,10 @@ export class Figure {
     return this;
   }
 
-  /** Contorno de toda la silueta. */
+  /** Contorno de toda la silueta. Donde una pieza ya trae su línea no se repite. */
   outline(color: string): this {
-    for (const k of [...this.px.keys()]) {
+    for (const [k, c] of [...this.px]) {
+      if (DARK.has(c)) continue;
       const x = k % this.w;
       for (const n of [x > 0 ? k - 1 : -1, x < this.w - 1 ? k + 1 : -1, k - this.w, k + this.w]) if (n >= 0 && n < this.w * this.h && !this.px.has(n)) this.px.set(n, color);
     }
@@ -137,6 +155,6 @@ export class Figure {
       g.fillStyle = color;
       g.fillRect(k % this.w, Math.floor(k / this.w), 1, 1);
     }
-    return c;
+    return this.k > 1 ? dense(c) : c;
   }
 }

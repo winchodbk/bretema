@@ -63,7 +63,7 @@ const INKY = '#0d1a1c';
 
 export function creatureSheet(): Record<CreatureId, HTMLCanvasElement> {
   return Object.fromEntries((Object.keys(DRAW) as CreatureId[]).map((id) => {
-    const f = new Figure(CREATURE.w, CREATURE.h);
+    const f = new Figure(CREATURE.w, CREATURE.h, 2);
     DRAW[id](f);
     return [id, f.render()];
   })) as Record<CreatureId, HTMLCanvasElement>;

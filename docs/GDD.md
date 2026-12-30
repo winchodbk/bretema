@@ -372,12 +372,13 @@ Todo lo extraño sale de la tradición gallega, llevado a antes de los nombres c
 
 Pixel art estricto, al estilo de los 16 bits.
 
-- **Una sola rejilla de 320×180**, también para interfaz, texto y efectos. Se amplía siempre por un factor entero.
+- **Rejilla de 320×180** para escenarios, interfaz, texto y efectos. **Las figuras van al doble de densidad**: ocupan lo mismo, con cuatro veces más píxeles, como en *Final Fantasy Resonance*. Por dentro se pinta a 640×360 y se amplía por un factor entero.
 - **Paleta única** (`R` en `src/scenes/pixels.ts`), en rampas de sombra a luz. Nada usa colores fuera de ella.
 - **Sin transparencias ni degradados suaves:** niebla, luz, sombras y fundidos van con trama.
 - **Luz:** fría desde arriba a la izquierda; canto cálido a la derecha por la antorcha. Contorno oscuro.
-- **Personajes:** muñecos sencillos de unos 24 px, al estilo de *Final Fantasy VI*: cabeza grande, pocos tonos y contorno oscuro. El mismo dibujo sirve para el mapa y para el combate (`src/scenes/people.ts`). En combate hay siete poses y el arma solo se ve al usarla. Tienen rampas propias (`H` en `pixels.ts`); los escenarios siguen con `R`.
-- **Enemigos:** a la escala del grupo. Solo son enormes los guardianes de los sellos y O Que Bebe.
+- **Personajes:** unas tres cabezas de alto y unos 60 px propios (30 del escenario), con pliegues, correajes y seis tonos por material. La cara son los ojos: sin nariz ni boca. Cada uno tiene su peinado: cinta y pelo corto Breixo, trenza Eira, pano de liño Sabela, trenza en la sien Artai. Cada pieza se contornea con el tono más hondo de su color, no con negro. Una ficha por personaje (`LOOKS` en `src/scenes/people.ts`) se viste sobre un esqueleto común; las piezas se modelan con `sculpt.ts`. En combate hay siete poses y el arma está siempre en la mano; en el mapa cuelga del cinturón. Andan en ocho pasos y todo el grupo va en fila detrás de quien se maneja, reserva incluida. Tienen rampas propias (`H` en `pixels.ts`); los escenarios siguen con `R`.
+- **Paisaje:** `src/scenes/nature.ts` reúne ruido, follaje, hierba, nubes y suelos, comunes a mapas y combates. Hay hojas, luciérnagas, polvo o chispas en el aire según el sitio, salpicaduras de lluvia, humo en las casas y charcos en los caminos.
+- **Enemigos:** a la escala del grupo; las bestias, en `beasts.ts`. Solo son enormes los guardianes de los sellos y O Que Bebe.
 - **Rótulos:** mayúsculas de inscripción romana con interpuntos (`src/ui/capitals.ts`).
 - **El Alén** se ve con la misma escena reducida a los tonos del sello.
 - **Letra propia de 5×7** en `src/ui/pixelfont.ts`. Un test avisa si un texto usa un carácter sin dibujar.
@@ -386,8 +387,9 @@ Pixel art estricto, al estilo de los 16 bits.
 
 Todo se sintetiza en el navegador (`src/audio/`), sin archivos. Empieza con la primera pulsación y **M** lo silencia.
 
-- **Música:** siete piezas en 6/8, en modo dórico y sobre un bordón continuo de gaita: aldea, camino, cueva, Alén, alba, combate y jefe. Lluvia y mar siempre de fondo.
-- **Efectos:** uno por elemento y por gesto. El aviso de golpe es siempre igual: se aprende de oído.
+- **Música:** siete piezas en 6/8, en modo dórico y sobre un bordón continuo: aldea, camino, cueva, Alén, alba, combate y jefe. Gaita, frauta, arpa, voces y cuerna se turnan la melodía en cada vuelta; arpa, bombo y pandeireta acompañan. Tras un combate, la del mapa sigue donde estaba.
+- **Lugar:** lluvia, mar, río, viento, lumbre y gotas suben o bajan según dónde se esté. Bajo tierra todo suena con más eco, y los pasos cambian con el suelo.
+- **Efectos:** uno por elemento y por gesto. Los que más se repiten varían un poco de tono. El aviso de golpe es siempre igual: se aprende de oído.
 
 ## 10. Código
 

@@ -7,7 +7,7 @@ import { CATURO, COLADA, ENTE, LATER, LAVADOIRO, O_QUE_SOSTEN, RESACA, REVOLTA, 
 import { CHARACTERS } from '../src/data/characters';
 import { award, join, levelOf, levels, xpAt } from '../src/data/progress';
 import { SKILLS } from '../src/data/skills';
-import { SONGS } from '../src/audio/songs';
+import { CHORDS, hz, SONGS } from '../src/audio/songs';
 import { blocked, SALGADOIRO, type MapDef } from '../src/data/village';
 import { FURNAS, MAMOA } from '../src/data/dungeons';
 import { GEAR } from '../src/data/gear';
@@ -380,6 +380,18 @@ it('las canciones tienen drones y paso válidos', () => {
   for (const s of Object.values(SONGS)) {
     expect(s.step).toBeGreaterThan(0.05);
     for (const f of s.drone) expect(f).toBeGreaterThan(20);
+  }
+});
+it('las partituras cuadran: compases de seis, notas y acordes que existen', () => {
+  for (const [id, s] of Object.entries(SONGS)) {
+    const bars = s.lead.split('|').map((b) => b.trim().split(/\s+/));
+    for (const b of bars) expect(b, `${id}: ${b.join(' ')}`).toHaveLength(6);
+    for (const n of `${s.lead} ${s.bass}`.split(/[\s|]+/).filter((c) => /[A-Z]/.test(c))) expect(hz(n), `${id} ${n}`).toBeGreaterThan(40);
+    if (s.chords) {
+      expect(s.chords.split(' '), id).toHaveLength(bars.length);
+      for (const c of s.chords.split(' ').filter((c) => c !== '.')) expect(CHORDS[c]?.split(' '), c).toHaveLength(6);
+    }
+    for (const part of [s.bass, s.drum]) expect(part ? part.split(' ').length % 6 : 0, id).toBe(0);
   }
 });
 

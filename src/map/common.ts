@@ -35,13 +35,13 @@ export function director(m: MapScene, h: Hooks) {
   const BEHIND: [number, number][] = [[-20, 5], [-18, -15], [-38, -4], [-37, 13], [-56, 4]];
   const kit = {
     p, chat, flags, battle: battleOn(m, h.fight),
-    /** Los compañeros salen de detrás de Breixo y se colocan a su espalda. */
+    /** Los compañeros dejan la fila y se colocan a su espalda. */
     *gather(dir: Actor['dir'], skip: string[] = []): Generator<ReturnType<MapScene['wait']>, Record<string, Actor>> {
       p.dir = dir;
       m.low = true;
       const ids = members(m.world!).filter((id) => id !== 'breixo' && !skip.includes(id));
       const spin = ([x, y]: [number, number]): [number, number] => (dir === 'right' ? [x, y] : dir === 'left' ? [-x, y] : dir === 'up' ? [y, -x] : [y, x]);
-      const who = ids.map((id) => m.add(id, p.x, p.y + 1, dir));
+      const who = ids.map((id) => m.callOut(id, dir));
       yield m.all(...who.map((a, i) => { const [x, y] = spin(BEHIND[i]); return m.walk(a, p.x + x, p.y + y, 60); }));
       for (const a of who) a.dir = dir;
       return Object.fromEntries(who.map((a) => [a.id, a]));
@@ -50,8 +50,7 @@ export function director(m: MapScene, h: Hooks) {
     *fold(): Script {
       m.low = false;
       const who = members(m.world!).map((id) => m.actors.get(id)).filter((a): a is Actor => !!a && a !== p && !a.hidden);
-      yield m.all(...who.map((a) => m.walk(a, p.x, p.y + 1, 70)));
-      for (const a of who) a.hidden = true;
+      yield* m.rejoin(who, 70);
     },
     /** Quienes rondan: pelean al tocar al grupo. */
     patrol(list: Prowler[]): void {

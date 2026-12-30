@@ -145,6 +145,7 @@ export const startAlen: Chapter = (m, from, h) => {
 
 /** La aldea, unos días después. Se puede pasear; al hablar con Camala se acaba. */
 export const startCasa: Chapter = (m, _from, h) => {
+  m.alone = true;
   const d = director(m, h), { p } = d;
   m.song = 'alba';
   m.fog = 0.05;

@@ -21,6 +21,7 @@ export class TitleScene implements Scene {
   update(dt: number): void {
     this.t += dt;
     audio.play('aldea');
+    audio.ambience({ rain: 1, sea: 1 });
     const was = this.index;
     this.stage.update(dt);
     const { keys, mouse } = this.input, n = this.choices.length;

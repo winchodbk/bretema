@@ -1,9 +1,9 @@
 import { blocked, LANDING, TILE, VILLAGE, type Dir, type Loot, type MapDef, type Prop } from '../data/village';
 import type { Line } from '../data/script';
 import { AH, AW, makeFog } from '../scenes/backdrop';
-import { bayer, canvas, INK, R, rgb } from '../scenes/pixels';
+import { bayer, blit, canvas, density, INK, R, rgb } from '../scenes/pixels';
 import type { Scene } from '../scenes/scene';
-import { drawFog, Rain } from '../scenes/weather';
+import { drawFog, drawSplashes, Motes, Rain } from '../scenes/weather';
 import { heroSheet } from '../scenes/sprites';
 import { WOLF, wolfSheet } from '../scenes/wolf';
 import { Dialog } from '../ui/dialog';
@@ -11,14 +11,15 @@ import { C, cursor, panel, text } from '../ui/draw';
 import { title } from '../ui/capitals';
 import { audio } from '../audio/audio';
 import type { SongId } from '../audio/songs';
+import type { SoundId } from '../audio/sounds';
 import { GEAR } from '../data/gear';
 import { ITEMS } from '../data/items';
-import type { World } from '../save';
+import { members, type World } from '../save';
 import { dress } from '../scenes/people';
 import type { Input } from '../ui/input';
 import { PartySheet } from '../ui/party';
 import { measure } from '../ui/pixelfont';
-import { paintGround, paintLadenBoat, paintLitter, paintProp, paintRock, paintTree, paintWall } from './scenery';
+import { paintGround, paintLadenBoat, paintLitter, paintProp, paintRock, paintTree, paintWall, TREE } from './scenery';
 import { WALK, walkSheet, type WalkSheet } from './walkers';
 
 type G = CanvasRenderingContext2D;
@@ -30,6 +31,8 @@ export interface Actor { id: string; x: number; y: number; dir: Dir; walk: numbe
 
 const SPEED = 66;
 const REACH = 24;
+/** Separación entre los que van en fila. */
+const GAP = 13;
 /** Siluetas que se reutilizan para los muertos de la visión. */
 const DEAD = ['medamo', 'camala', 'reburro', 'aunia'];
 const DIRS: Record<Dir, [number, number]> = { down: [0, 1], up: [0, -1], left: [-1, 0], right: [1, 0] };
@@ -73,6 +76,11 @@ export class MapScene implements Scene {
   /** Luces fijas, además de la tea. */
   lights: { x: number; y: number; r: number }[] = [];
   private night: { c: HTMLCanvasElement; g: G; spots: Map<number, HTMLCanvasElement> } | null = null;
+  /** Breixo va sin compañía, aunque el grupo siga siendo suyo. */
+  alone = false;
+  /** Por dónde ha pasado Breixo, del punto más viejo al más nuevo: sobre esas huellas camina el grupo. */
+  private trail: { x: number; y: number; dir: Dir }[] = [];
+  private marching = false;
   /** Punto que sigue la cámara; sin él, al protagonista. */
   look: { x: number; y: number } | null = null;
 
@@ -89,23 +97,26 @@ export class MapScene implements Scene {
   private stride = 0;
   private sheets: Record<string, WalkSheet> = {};
   private props: Record<string, ReturnType<typeof paintProp>> = {};
-  private trees = [1, 2, 3, 4].map(paintTree);
+  private trees = [1, 2, 3, 4].map((n) => paintTree(n));
   private walls = [1, 2, 3].map((s) => [paintWall(s, false), paintWall(s + 9, true)]);
   private rocks: HTMLCanvasElement[][];
   private laden = paintLadenBoat();
   private litterImg = paintLitter();
   private wolf = wolfSheet();
   private rain = new Rain(70, AH);
+  private motes: Motes;
   private mist = [makeFog(384, 60, R.slate[4], 0.5, 13), makeFog(384, 60, R.slate[4], 0.5, 17)];
 
   constructor(private input: Input, private def: MapDef = VILLAGE, readonly world: World | null = null) {
     if (world) dress(world.worn);
-    this.rocks = [1, 2, 3, 4].map((n) => [paintRock(n, false, !!def.dark), paintRock(n + 5, true, !!def.dark)]);
+    this.rocks = [1, 2, 3, 4].map((n) => [paintRock(n, false, !!def.dark, !!(def.dark || def.deep)), paintRock(n + 5, true, !!def.dark)]);
     if (def.dark) {
       const [c, g] = canvas(AW, AH);
       this.night = { c, g, spots: new Map() };
     }
     this.ground = paintGround(def);
+    const wild = def.grid.some((r) => r.includes('T'));
+    this.motes = def.deep ? new Motes('soul', 40) : def.dark ? new Motes(wild ? 'fly' : 'dust', wild ? 22 : 34) : new Motes('leaf', 13);
     this.player = this.add('breixo', def.start.x, def.start.y);
     for (const n of def.npcs) this.add(n.id, n.x, n.y, n.dir);
     for (const p of def.props) this.props[p.kind] ??= paintProp(p.kind);
@@ -297,7 +308,9 @@ export class MapScene implements Scene {
     this.t += dt;
     this.quake = Math.max(0, this.quake - dt);
     audio.play(this.song);
+    this.listen(dt);
     this.rain.update(dt);
+    this.motes.update(dt);
     if (this.sheet) {
       if (this.sheet.update(dt, this.input)) this.undress();
       return;
@@ -317,6 +330,9 @@ export class MapScene implements Scene {
         this.play(this.zones.shift()!.run());
       }
     }
+    this.track();
+    // Se dibuja un paso por fotograma, antes de que haga falta.
+    ['breixo', ...this.company].some((id) => (this.sheets[id] ??= walkSheet(id)).warm());
     const f = this.look ?? this.player, k = Math.min(1, dt * 5);
     this.cam.x += (this.clampX(f.x) - this.cam.x) * k;
     this.cam.y += (this.clampY(f.y + (this.low ? 22 : 0)) - this.cam.y) * k;
@@ -353,9 +369,69 @@ export class MapScene implements Scene {
     return false;
   }
 
+  // ───────────── El grupo, en fila ─────────────
+
+  private get company(): string[] { return this.world && !this.alone ? members(this.world).filter((id) => id !== 'breixo') : []; }
+
+  /** Al aparecer en un sitio, la fila se tiende por suelo libre a su espalda. */
+  private lineUp(): void {
+    const p = this.player, S = 8, steps = Math.ceil((GAP * 5) / S) + 1, solids = this.solids(), key = (x: number, y: number) => `${x},${y}`;
+    type Node = { x: number; y: number; n: number; from: Node | null };
+    const seen = new Set([key(0, 0)]), queue: Node[] = [{ x: 0, y: 0, n: 0, from: null }], [fx, fy] = DIRS[p.dir];
+    let best = queue[0], top = -Infinity;
+    for (const c of queue) {
+      const score = c.n * 10 - (c.x * fx + c.y * fy) * 2 - Math.abs(c.x * fy) - Math.abs(c.y * fx);
+      if (score > top) { top = score; best = c; }
+      if (c.n < steps) for (const [dx, dy] of Object.values(DIRS)) {
+        const x = c.x + dx, y = c.y + dy;
+        if (seen.has(key(x, y)) || blocked(p.x + x * S, p.y + y * S, solids, this.def, this.flood)) continue;
+        seen.add(key(x, y));
+        queue.push({ x, y, n: c.n + 1, from: c });
+      }
+    }
+    this.trail = [];
+    for (let c: Node | null = best; c; c = c.from) {
+      const to: Node = c.from ?? c, dx = to.x - c.x, dy = to.y - c.y;
+      this.trail.push({ x: p.x + c.x * S, y: p.y + c.y * S, dir: dx < 0 ? 'left' : dx > 0 ? 'right' : dy < 0 ? 'up' : dy > 0 ? 'down' : p.dir });
+    }
+  }
+
+  /** Apunta las huellas. Un salto grande no es un paseo: se vuelve a formar. */
+  private track(): void {
+    const p = this.player, last = this.trail[this.trail.length - 1], d = last ? Math.hypot(p.x - last.x, p.y - last.y) : Infinity;
+    this.marching = d > 0.05 && d < 24;
+    if (d >= 24) this.lineUp();
+    else if (d > 0.05) {
+      this.trail.push({ x: p.x, y: p.y, dir: p.dir });
+      if (this.trail.length > 400) this.trail.splice(0, 100);
+    }
+  }
+
+  /** Sitio en la fila de un compañero. */
+  slot(id: string): { x: number; y: number; dir: Dir } {
+    const last = this.trail[this.trail.length - 1], n = this.company.indexOf(id);
+    if (!last || Math.hypot(this.player.x - last.x, this.player.y - last.y) >= 24) this.lineUp();
+    // Quien aún no es del grupo se pone al final.
+    let left = GAP * (n < 0 ? this.company.length + 1 : n + 1), at = this.trail[this.trail.length - 1];
+    for (let i = this.trail.length - 2; i >= 0 && left > 0; i--) {
+      const b = this.trail[i], d = Math.hypot(at.x - b.x, at.y - b.y);
+      if (d >= left) { const k = left / d; return { x: at.x + (b.x - at.x) * k, y: at.y + (b.y - at.y) * k, dir: b.dir }; }
+      left -= d;
+      at = b;
+    }
+    return at;
+  }
+  /** Sale de la fila y pasa a ser uno más del guion. */
+  callOut(id: string, dir: Dir): Actor { const { x, y } = this.slot(id); return this.add(id, x, y, dir); }
+  /** Vuelven a la fila. */
+  *rejoin(who: Actor[], speed = 60): Script {
+    yield this.all(...who.map((a) => { const s = this.slot(a.id); return this.walk(a, s.x, s.y, speed); }));
+    for (const a of who) a.hidden = true;
+  }
+
   private clampX(x: number): number { return Math.max(0, Math.min(this.def.w - AW, x - AW / 2)); }
   private clampY(y: number): number { return Math.max(0, Math.min(this.def.h - AH, y - AH / 2 - 8)); }
-  snap(): void { this.cam = { x: this.clampX(this.player.x), y: this.clampY(this.player.y) }; }
+  snap(): void { this.trail = []; this.cam = { x: this.clampX(this.player.x), y: this.clampY(this.player.y) }; }
 
   private control(dt: number): void {
     const { held, mouse, keys } = this.input, p = this.player;
@@ -399,8 +475,33 @@ export class MapScene implements Scene {
     p.walk += s;
     if ((this.stride += s) > 14) {
       this.stride = 0;
-      audio.sfx('step');
+      audio.sfx(this.footing(p.x, p.y));
     }
+  }
+
+  // ───────────── Sonido ─────────────
+
+  private heard = 0;
+  /** Fondo del sitio: cambia con lo cerca que estén el agua y la lumbre. */
+  private listen(dt: number): void {
+    if ((this.heard -= dt) > 0) return;
+    this.heard = 0.25;
+    const { def, player: p } = this, cave = this.indoors;
+    if (def.deep) return audio.ambience({ wind: 0.7, room: 1 });
+    const near = (d: number, reach: number) => Math.max(0, 1 - d / reach);
+    let water = 1e9;
+    const tx = Math.floor(p.x / TILE), ty = Math.floor(p.y / TILE);
+    for (let y = -9; y <= 9; y++) for (let x = -11; x <= 11; x++) if ('~w'.includes(def.grid[ty + y]?.[tx + x] ?? '.')) water = Math.min(water, Math.hypot(x, y) * TILE);
+    const fire = Math.max(0, ...def.props.filter((o) => o.kind === 'hearth').map((o) => near(Math.hypot(o.x - p.x, o.y - p.y), 130)));
+    const sea = def.waterline < def.h ? 0.35 + 0.65 * near(def.waterline - p.y, 260) : 0;
+    audio.ambience(cave ? { drips: 1, wind: 0.25, river: near(water, 120) * 0.6, fire, room: 1 } : { rain: 1, sea, river: sea ? 0 : near(water, 170), wind: sea ? 0.15 : 0.35, fire });
+  }
+  /** Bajo techo de roca: el monte de noche también es oscuro, pero está al aire. */
+  private get indoors(): boolean { return !!this.def.dark && this.def.grid.some((r) => r.includes('%')); }
+  private footing(x: number, y: number): SoundId {
+    const c = this.def.grid[Math.floor(y / TILE)]?.[Math.floor(x / TILE)] ?? '.';
+    if ('wmn~'.includes(c)) return 'charco';
+    return '_=#'.includes(c) || this.def.deep || this.indoors ? 'pedra' : c === '.' || c === 'T' ? 'herba' : 'step';
   }
 
   // ───────────── Dibujo ─────────────
@@ -416,17 +517,19 @@ export class MapScene implements Scene {
     const items: { y: number; draw: () => void }[] = [];
     const put = (img: HTMLCanvasElement, x: number, y: number, ax: number, ay: number, sort = y) => {
       const sx = Math.round(x) - ax - ox, sy = Math.round(y) - ay - oy;
-      if (sx < AW && sy < AH && sx + img.width > 0 && sy + img.height > 0) items.push({ y: sort, draw: () => g.drawImage(img, sx, sy) });
+      if (sx < AW && sy < AH && sx + img.width > 0 && sy + img.height > 0) items.push({ y: sort, draw: () => blit(g, img, sx, sy) });
     };
     this.def.grid.forEach((row, ty) => [...row].forEach((c, tx) => {
       const x = tx * TILE, y = (ty + 1) * TILE, n = (tx * 7 + ty * 13) % 12;
       if (c === '#') put(this.walls[n % 3][this.def.grid[ty + 1]?.[tx] === '#' ? 0 : 1], x, y, 0, 26);
       if (c === '%') put(this.rocks[(tx * 5 + ty * 3) % 4][(this.def.grid[ty + 1]?.[tx] ?? '%') === '%' ? 0 : 1], x, y, 0, 26);
-      if (c === 'T') put(this.trees[n % 4], x + 8 + (n % 5) - 2, y - (n % 3), 20, 49);
+      if (c === 'T') put(this.trees[n % 4], x + 8 + (n % 5) - 2, y - (n % 3), TREE.x, TREE.y);
     }));
     for (const p of this.def.props) {
       const a = this.props[p.kind];
+      if (p.solid) { const sh = this.shade(p.kind, a.img.width); put(sh, p.x + 3, p.y, sh.width >> 1, sh.height >> 1, -1); }
       put(a.img, p.x, p.y, a.ox, a.oy, p.solid ? p.y : 0);
+      if (p.kind === 'hut' && !this.night) items.push({ y: p.y + 0.1, draw: () => this.drawSmoke(g, p.x - ox, p.y - 72 - oy) });
       if (p.kind === 'lamp' && this.lights.some((l) => l.x === p.x)) items.push({ y: p.y + 0.1, draw: () => this.drawFlame(g, p.x - ox, p.y - 17 - oy) });
       if (p.kind === 'hearth') items.push({ y: p.y + 0.1, draw: () => this.drawFire(g, p.x - ox, p.y - 8 - oy) });
     }
@@ -436,15 +539,20 @@ export class MapScene implements Scene {
     }
     if (this.boat) put(this.boat.laden ? this.laden : this.props.stoneboat.img, this.boat.x, this.boat.y + Math.sin(this.t * 1.6), 38, 22, this.boat.y);
     if (this.litter) put(this.litterImg, this.litter.x, this.litter.y, 10, 30);
-    for (const a of this.actors.values()) {
-      if (a.hidden) continue;
-      const frame = a.walk ? Math.floor(a.walk / 7) % 4 : 0;
+    const figures = [...this.actors.values()].filter((a) => !a.hidden);
+    if (!this.player.hidden && !this.adrift) this.company.forEach((id, i) => {
+      if (this.actors.get(id)?.hidden === false) return;
+      this.sheets[id] ??= walkSheet(id);
+      // Cada cual lleva su paso; quietos, todos a la vez.
+      figures.push({ id, ...this.slot(id), walk: this.marching ? this.player.walk + 1 + (i + 1) * 11 : 0, hidden: false });
+    });
+    for (const a of figures) {
       items.push({ y: a.y - 0.5, draw: () => this.drawShadow(g, Math.round(a.x) - ox, Math.round(a.y) - oy, 6) });
-      put(this.sheets[a.id].frames[a.dir][frame], a.x, a.y, WALK.x, WALK.y);
+      put(this.sheets[a.id].frame(a.dir, a.walk), a.x, a.y, WALK.x, WALK.y);
     }
     if (this.adrift) {
       const { id, x, y } = this.adrift, img = (this.lying ??= heroSheet(id).fallen);
-      put(img, x, y + Math.sin(this.t * 1.3) * 1.5, img.width / 2, img.height / 2, y);
+      put(img, x, y + Math.sin(this.t * 1.3) * 1.5, img.width / density(img) / 2, img.height / density(img) / 2, y);
     }
     this.wolves.forEach((w, i) => put(this.wolf.pose[Math.floor(this.t * 4 + i) % 2 ? 'idle0' : 'idle1'], w.x, w.y, WOLF.x, WOLF.y));
     if (this.vision > 0.3 && !this.def.deep && this.sheets.medamo) for (let i = 0; i < 26; i++) {
@@ -454,9 +562,13 @@ export class MapScene implements Scene {
     }
     items.sort((a, b) => a.y - b.y).forEach((i) => i.draw());
 
+    if (!this.night && !this.def.deep) drawSplashes(g, this.t, 16, 0, Math.max(1, Math.min(AH, this.def.waterline - 6 - oy)), ox, oy);
+    // Las luciérnagas alumbran solas; el polvo solo se ve donde hay luz.
+    if (!this.motes.glows) this.motes.draw(g, ox, oy);
     if (this.night) this.drawNight(g, ox, oy);
+    if (this.motes.glows) this.motes.draw(g, ox, oy);
     const near = !this.task && this.target();
-    if (near && near.loot?.kind !== 'glint') this.drawPrompt(g, Math.round(this.player.x) - ox, Math.round(this.player.y) - 30 - oy);
+    if (near && near.loot?.kind !== 'glint') this.drawPrompt(g, Math.round(this.player.x) - ox, Math.round(this.player.y) - 36 - oy);
 
     if (this.vision > 0) this.drawVision(g);
     else if (!this.night) {
@@ -502,6 +614,12 @@ export class MapScene implements Scene {
       g.fillStyle = R.water[5];
       g.fillRect(sx, y, 2, 1);
       if ((x >> 1) % 3) { g.fillStyle = R.water[4]; g.fillRect(sx, y + 1, 2, 1); }
+      // Dos olas más por detrás, y el brillo que la última dejó en la arena.
+      for (const [d, c, s] of [[11, R.water[4], 0.031], [23, R.water[3], 0.027]] as const) {
+        const w = Math.sin(x * s + d + this.t * 0.5) + Math.sin(x * 0.13 + d) * 0.5;
+        if (w > -0.35) { g.fillStyle = c; g.fillRect(sx, Math.round(top + d + tide * 0.7 + Math.sin(x * 0.05 + d) * 3), 2, 1); }
+      }
+      if (tide < 0 && (x >> 1) % 4) { g.fillStyle = R.cloth[1]; g.fillRect(sx, Math.round(top + 1 + Math.sin(x * 0.045) * 3 - 1), 2, 1); }
     }
     for (let i = 0; i < 60; i++) {
       const wx = (i * 97 + this.t * (4 + (i % 5))) % this.def.w, wy = this.def.waterline + 8 + ((i * 41) % 70);
@@ -562,6 +680,26 @@ export class MapScene implements Scene {
     g.drawImage(n.c, 0, 0);
   }
 
+  private shades: Record<string, HTMLCanvasElement> = {};
+  /** Sombra de un objeto en el suelo, de su mismo ancho. */
+  private shade(kind: string, w: number): HTMLCanvasElement {
+    if (this.shades[kind]) return this.shades[kind];
+    const h = Math.max(8, Math.round(w * 0.3)), [c, s] = canvas(w + 4, h);
+    s.fillStyle = R.moss[0];
+    if (this.def.deep || !this.def.grid.some((r) => r.includes('.'))) s.fillStyle = INK;
+    for (let y = 0; y < h; y++) for (let x = 0; x < c.width; x++) if (1.25 - ((x - c.width / 2) / (c.width / 2)) ** 2 - ((y - h / 2) / (h / 2)) ** 2 > bayer(x, y) + 0.1) s.fillRect(x, y, 1, 1);
+    return (this.shades[kind] = c);
+  }
+
+  /** Humo que se filtra por la paja y se lleva el viento. */
+  private drawSmoke(g: G, x: number, y: number): void {
+    for (let i = 0; i < 9; i++) {
+      const k = (this.t * 0.22 + i / 9) % 1, r = 1 + k * 5, cx = Math.round(x - k * k * 26 + Math.sin(this.t + i * 2) * 2), cy = Math.round(y - k * 34);
+      g.fillStyle = R.slate[k < 0.5 ? 4 : 5];
+      for (let dy = -Math.ceil(r); dy <= r; dy++) for (let dx = -Math.ceil(r); dx <= r; dx++) if (dx * dx + dy * dy < r * r && (1 - k) * 0.55 > bayer(cx + dx, cy + dy)) g.fillRect(cx + dx, cy + dy, 1, 1);
+    }
+  }
+
   private drawFire(g: G, x: number, y: number): void {
     const f = Math.floor(this.t * 8) % 4, r = (c: string, dx: number, dy: number, w: number, h: number) => { g.fillStyle = c; g.fillRect(x + dx, y + dy, w, h); };
     for (let py = -26; py < 26; py++) for (let px = -40; px < 40; px += 1) {
@@ -573,6 +711,8 @@ export class MapScene implements Scene {
     r(R.fire[2], -2 + (f % 3) - 1, -9 + (f % 2), 3, 8);
     r(R.fire[3], -1, -4, 3, 5);
     r(R.fire[4], 0, -1, 1, 2);
+    // Chispas que suben y se apagan.
+    for (let i = 0; i < 6; i++) { const k = (this.t * 0.6 + i / 6) % 1; if (k < 0.85) r(R.fire[k < 0.4 ? 3 : k < 0.65 ? 2 : 1], Math.round(Math.sin(this.t * 2 + i * 2.4) * (2 + k * 6)), Math.round(-9 - k * 24), 1, 1); }
   }
 
   private drawFlame(g: G, x: number, y: number): void {
@@ -599,11 +739,11 @@ export class MapScene implements Scene {
 
   /** El Alén: la misma escena, reducida a los tonos del sello. */
   private drawVision(g: G): void {
-    const img = g.getImageData(0, 0, AW, AH), d = img.data, ramp = [INK, R.slate[0], ...R.seal].map(rgb);
-    for (let y = 0, i = 0; y < AH; y++) for (let x = 0; x < AW; x++, i += 4) {
-      const b = bayer(x, y);
+    const img = g.getImageData(0, 0, AW * 2, AH * 2), d = img.data, ramp = [INK, R.slate[0], ...R.seal].map(rgb);
+    for (let y = 0, i = 0; y < AH * 2; y++) for (let x = 0; x < AW * 2; x++, i += 4) {
+      const b = bayer(x >> 1, y >> 1);
       if (b > this.vision) continue;
-      const l = (d[i] * 0.3 + d[i + 1] * 0.55 + d[i + 2] * 0.15) / 255, wave = Math.sin(y * 0.12 - this.t * 2.4 + Math.sin(x * 0.03)) * 0.06;
+      const l = (d[i] * 0.3 + d[i + 1] * 0.55 + d[i + 2] * 0.15) / 255, wave = Math.sin(y * 0.06 - this.t * 2.4 + Math.sin(x * 0.015)) * 0.06;
       const k = Math.max(0, Math.min(ramp.length - 1, Math.floor((l * 1.15 + wave) * ramp.length + b - 0.5)));
       [d[i], d[i + 1], d[i + 2]] = ramp[k];
     }
