@@ -115,14 +115,14 @@ export function boulder(pose: FoePose, z: Size): HTMLCanvasElement {
 }
 
 /** Sapo de pozo: ancho, verrugoso y muy seguro de sí mismo. */
-export function toad(pose: FoePose, z: Size): HTMLCanvasElement {
-  const s = start(z.w, z.h), X = z.x * 2, Y = z.y * 2, S: Ramp = ['#20260f', '#555a24', '#8d8f3d', '#cfc873'], B: Ramp = H.sap, b = pose === 'idle1' ? 1 : 0, out = pose === 'leap', up = pose === 'crouch', h = out ? -14 : up ? 5 : 0, at = (x: number, y: number): Pt => [X + x + (out ? -8 : 0), Y + y + h * (y < -4 ? 1 : out ? 0.6 : 0)];
+export function toad(pose: FoePose, z: Size, k = 1, S: Ramp = ['#20260f', '#555a24', '#8d8f3d', '#cfc873']): HTMLCanvasElement {
+  const s = start(z.w, z.h), X = z.x * 2, Y = z.y * 2, B: Ramp = H.sap, b = pose === 'idle1' ? 1 : 0, out = pose === 'leap', up = pose === 'crouch', h = out ? -14 : up ? 5 : 0, at = (x: number, y: number): Pt => [X + (x + (out ? -8 : 0)) * k, Y + (y + h * (y < -4 ? 1 : out ? 0.6 : 0)) * k], w = (...r: number[]) => r.map((v) => v * k);
   const wart = (x: number, y: number) => (Math.sin(x * 0.9) * Math.sin(y * 1.1 + x * 0.3) > 0.62 ? 0.4 : Math.sin(x * 0.9 + 0.6) * Math.sin(y * 1.1 + x * 0.3 + 0.6) > 0.66 ? -0.3 : 0);
-  s.limb([at(14, -10), at(26, -13), at(24, -3)], [8, 6.5, 4], S, -0.2).limb([at(24, -3), at(14, -2)], [3, 2.4], S, -0.2).end(S, 1);
-  s.blob([[-20, -14], [-15, -27], [0, -31 - b], [16, -25], [23, -11], [16, -2], [-8, -1], [-19, -5]].map(([x, y]) => at(x, y)), S, { round: 9, relief: wart }).end(S, 1);
+  s.limb([at(14, -10), at(26, -13), at(24, -3)], w(8, 6.5, 4), S, -0.2).limb([at(24, -3), at(14, -2)], w(3, 2.4), S, -0.2).end(S, 1);
+  s.blob([[-20, -14], [-15, -27], [0, -31 - b], [16, -25], [23, -11], [16, -2], [-8, -1], [-19, -5]].map(([x, y]) => at(x, y)), S, { round: 9 * k, relief: wart }).end(S, 1);
   s.blob([[-21, -12], [-9, -11], [-3, -4], [-9, -1], [-18, -3]].map(([x, y]) => at(x, y + (b && !out ? 1 : 0))), B, { round: 6, bias: 0.1 }).end(S);
-  s.limb([at(-6, -10), at(-10, -5), at(-14, -1)], [5, 3.6, 2.6], S, 0.05).limb([at(-14, -1), at(-20, -1)], [2.4, 1.8], S).end(S, 1);
-  for (const [x, y] of [[-14, -27], [-3, -31]]) { s.limb([at(x, y - b)], [5], S, 0.15).end(S, 1); const [ex, ey] = at(x - 3, y - 2 - b); s.dot(pose === 'hurt' ? S[1] : H.gold[3], ex, ey, 6, 4).dot(INK, ex + 1, ey + 1, 4, pose === 'hurt' ? 1 : 2); }
+  s.limb([at(-6, -10), at(-10, -5), at(-14, -1)], w(5, 3.6, 2.6), S, 0.05).limb([at(-14, -1), at(-20, -1)], w(2.4, 1.8), S).end(S, 1);
+  for (const [x, y] of [[-14, -27], [-3, -31]]) { s.limb([at(x, y - b)], w(5), S, 0.15).end(S, 1); const [ex, ey] = at(x - 3, y - 2 - b); s.dot(pose === 'hurt' ? S[1] : H.gold[3], ex, ey, 6, 4).dot(INK, ex + 1, ey + 1, 4, pose === 'hurt' ? 1 : 2); }
   s.end(null).line(S[0], at(-22, -15), at(-10, -12)).line(S[0], at(-10, -12), at(2, -15)).end(null);
   if (out) s.limb([at(-20, -13), at(-34, -10), at(-46, -4)], [2, 1.7, 2.6], H.crimson, 0.15).end(H.crimson);
   return s.render();
@@ -209,5 +209,94 @@ export function rootling(pose: FoePose, z: Size): HTMLCanvasElement {
   for (let i = 0; i < 5; i++) s.dot(R.seal[4], h[0] - 16 + i * 3, h[1], 1, 3).dot(R.seal[4], h[0] - 14 + i * 3, h[1] + open, 1, 2);
   s.dot(INK, h[0] - 6, h[1] - 6, 6, 3).dot(R.seal[4], h[0] - 5, h[1] - 5, 3, 2).end(null);
   for (const [u, v] of [[14, -20], [5, -23], [20, -10]]) s.lock(g(4, -6), g(u * 0.6, v), g(u, v), 5, T).end(T);
+  return s.render();
+}
+
+/** Lagarto verde, a ras de suelo: así van a Teixido los que no fueron de vivos. */
+export function lizard(pose: FoePose, z: Size): HTMLCanvasElement {
+  const s = start(z.w, z.h), X = z.x * 2, Y = z.y * 2, b = pose === 'idle1' ? 1 : -1, G: Ramp = ['#12301c', '#2f7a3a', '#6dbb4a', '#d3ee86'], at = (x: number, y: number): Pt => [X + x, Y + y];
+  s.limb([at(7, -4), at(15, -4 + b), at(23, -3 - b * 2)], [2.6, 1.8, 0.7], G).end(G);
+  for (const [x, d] of [[-5, b], [6, -b]]) s.limb([at(x, -4), at(x + d * 3, -1)], [1.6, 1.1], G, -0.2).end(G);
+  s.blob([[-9, -4], [-5, -8], [3, -8], [9, -5], [8, -2], [-7, -2]].map(([x, y]) => at(x, y)), G, { round: 3, relief: wag(0.3) }).end(G, 1);
+  s.limb([at(-9, -6), at(-15, -6)], [3, 2], G, 0.1).end(G);
+  s.dot(INK, ...at(-14, -8), 2, 2).dot(H.gold[3], ...at(-14, -8)).end(null);
+  return s.render();
+}
+
+/** Cuervo del cabo, con las alas abiertas contra el viento. */
+export function crow(pose: FoePose, z: Size): HTMLCanvasElement {
+  const s = start(z.w, z.h), X = z.x * 2, b = pose === 'idle1', out = pose === 'leap', up = pose === 'crouch', Y = z.y * 2 - 34 + (b ? 2 : 0) + (out ? 10 : up ? -6 : 0), at = (x: number, y: number): Pt => [X + x + (out ? -10 : 0), Y + y];
+  const F: Ramp = ['#0a0b14', '#20233a', '#434a6e', '#8d9ac6'], h = b ? 7 : up ? -20 : out ? -2 : -14;
+  for (const [k, d] of [[1, -0.18], [-1, 0.06]] as const) {
+    const w = k > 0 ? 1 : 0.86;
+    for (let i = 0; i < 5; i++) s.lock(at(k * (8 + i * 4) * w, -2 + h * 0.3), at(k * (14 + i * 6) * w, h * 0.7 + 4), at(k * (17 + i * 6) * w, h + 17 - i * 3.4), 6, F, d - i * 0.02).end(F);
+    s.limb([at(k * 4, -3), at(k * 17 * w, h), at(k * 36 * w, h + 3)], [4, 3.2, 1.4], F, d).end(F, 1);
+  }
+  for (const y of [8, 11, 14]) s.lock(at(5, 4), at(13, y - 2), at(22, y + 2), 5, F, -0.1).end(F);
+  s.blob([[-11, -4], [-6, -10], [3, -9], [10, 0], [8, 8], [-2, 10], [-9, 5]].map(([x, y]) => at(x, y)), F, { round: 6, relief: wag(0.26) }).end(F, 1);
+  s.limb([at(-10, -9)], [6.5], F, 0.06).end(F, 1);
+  const K: Ramp = ['#2a2118', '#5d4a34', '#a38a5f', '#e6cf98'], open = out || pose === 'hurt' ? 4 : 0;
+  s.limb([at(-15, -9), at(-25, -7 - open * 0.3)], [2.8, 0.8], K).end(K);
+  if (open) s.limb([at(-15, -7), at(-23, -4 + open)], [2, 0.7], K).end(K);
+  for (const x of [-2, 4]) s.limb([at(x, 9), at(x - 1, 16)], [1.4, 1], K).limb([at(x - 1, 16), at(x - 5, 17)], [1, 0.7], K).end(K);
+  s.dot(pose === 'hurt' ? INK : R.fire[3], ...at(-13, -12), 3, pose === 'hurt' ? 1 : 3).dot(INK, ...at(-13, -11)).end(null);
+  return s.render();
+}
+
+/** Centolla vieja: un caparazón con algas y púas, y dos pinzas que no hacen juego. */
+export function crab(pose: FoePose, z: Size): HTMLCanvasElement {
+  const s = start(z.w, z.h), X = z.x * 2, Y = z.y * 2, b = pose === 'idle1' ? 1 : 0, out = pose === 'leap', up = pose === 'crouch', at = (x: number, y: number): Pt => [X + x + (out ? -9 : 0), Y + y + (y < -8 ? b : 0)];
+  const C: Ramp = ['#3a0f12', '#8e2f24', '#cf6236', '#ffb98a'];
+  for (const k of [1, -1]) for (let i = 0; i < 4; i++) {
+    const x = 8 + i * 5, r = 26 + i * 4 - (i === 0 ? 4 : 0);
+    s.limb([at(k * x, -16), at(k * (x + 11), -27 + i * 5 + (k > 0 ? b : -b)), at(k * r, -1)], [2.6, 2.1, 0.8], C, k > 0 ? -0.22 : -0.08).end(C);
+  }
+  s.blob([[-19, -14], [-14, -26], [0, -33], [14, -26], [19, -14], [10, -6], [-10, -6]].map(([x, y]) => at(x, y)), C, { round: 9, relief: wag(0.3) }).end(C, 1);
+  for (const [x, y, u, v] of [[-14, -25, -19, -31], [-6, -31, -8, -38], [5, -32, 6, -39], [14, -25, 20, -30], [-18, -16, -24, -18], [18, -16, 24, -18]]) s.limb([at(x, y), at(u, v)], [2, 0.6], C, 0.1).end(C);
+  for (const [x, y] of [[-8, -27], [2, -29], [10, -23]]) s.lock(at(x, y), at(x + 3, y + 6), at(x + 1, y + 12), 4, WEED).end(WEED);
+  const claw = (x: number, y: number, k: number) => { s.limb([at(-13, -14), at(x + 9, y + 9), at(x, y)], [3, 2.8, 3], C).end(C); s.blob([[0, 5], [-7, 3], [-14, -4], [-9, -4], [-7, -1], [-6, -7], [-12, -11], [-3, -11], [4, -4]].map(([u, v]) => at(x + u * k, y + v * k)), C, { round: 4, bias: 0.08 }).end(C, 1); };
+  claw(out ? -34 : -25, out ? -20 : up ? -38 : -14, 1.25);
+  claw(-11, up ? -2 : -6, 0.75);
+  for (const x of [-7, 1]) s.limb([at(x, -20), at(x - 1, -25)], [1.3, 1.6], C).end(C).dot(INK, ...at(x - 2, -26), 3, pose === 'hurt' ? 1 : 3).dot('#ffffff', ...at(x - 2, -26)).end(null);
+  s.dot(INK, ...at(-7, -11), 8, out ? 3 : 1).end(null);
+  return s.render();
+}
+
+/** El Vákner: un lobo de monte más grande de lo que cabe, con tojo en el lomo y cuernos de corzo. */
+export function vakner(pose: FoePose, z: Size): HTMLCanvasElement {
+  const s = start(z.w, z.h), low = pose === 'crouch', out = pose === 'leap', X = z.x * 2, Y = z.y * 2, F: Ramp = ['#0f1712', '#2b3b2c', '#5a6c4c', '#a8b184'], N: Ramp = ['#2f2418', '#6e573a', '#b59a68', '#ecdcae'];
+  canine(s, pose, { fur: F, eye: R.fire[3], k: 1.12, ox: X + 2, oy: Y });
+  const dx = out ? -10 : low ? -4 : 0, dy = low ? 9 : out ? -1 : pose === 'idle1' ? 1 : 0, at = (x: number, y: number): Pt => [X + x + dx, Y + y + dy];
+  for (const [x, d] of [[-16, 0.05], [-26, -0.12]]) {
+    const q = x < -20 ? -1 : 1;
+    s.limb([at(x, -52), at(x + q * 5, -61), at(x + q * 4, -71)], [2.4, 1.9, 0.8], N, d).end(N);
+    s.limb([at(x + q * 5, -60), at(x + q * 12, -65)], [1.6, 0.7], N, d).limb([at(x + q * 4, -65), at(x - q * 2, -69)], [1.4, 0.6], N, d).end(N);
+  }
+  // Tojo florecido en el lomo.
+  for (let i = 0; i < 9; i++) { const x = -6 + i * 4, y = -38 - Math.sin(i * 1.7) * 2; s.lock([X + x + 2, Y + y + 4 + dy * 0.6], [X + x + 3, Y + y - 4 + dy * 0.6], [X + x + (i % 2 ? 7 : -1), Y + y - 9 + dy * 0.6], 3.4, WEED).end(WEED); }
+  for (let i = 0; i < 7; i++) s.dot(H.gold[3], X - 4 + i * 5, Y - 44 + ((i * 3) % 5) + dy * 0.6, 2, 2);
+  s.end(null);
+  return s.render();
+}
+
+/** O Solpor: el sol de cerca, con cara de pocos amigos. No es más grande que una persona, pero quema igual. */
+export function sunset(pose: FoePose, z: Size): HTMLCanvasElement {
+  const s = start(z.w, z.h), X = z.x * 2 + (pose === 'leap' ? -9 : 0), b = pose === 'idle1' ? 1 : 0, up = pose === 'crouch', Y = z.y * 2 - 38 - b * 2, k = up ? 1.16 : pose === 'leap' ? 1.08 : 1;
+  const A: Ramp = ['#6b1420', '#c93a1e', '#f58a2a', '#ffd873'], B: Ramp = ['#c4481c', '#f59a2e', '#ffd257', '#fff6c8'];
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * 6.283 + b * 0.12, r = (i % 2 ? 31 : 38) * k, w = a + 0.22;
+    s.lock([X + Math.cos(a) * 17, Y + Math.sin(a) * 17], [X + Math.cos(w) * 26, Y + Math.sin(w) * 26], [X + Math.cos(a + 0.06) * r, Y + Math.sin(a + 0.06) * r], 8, A, i % 2 ? -0.12 : 0.05).end(A);
+  }
+  s.blob(Array.from({ length: 14 }, (_, i): Pt => [X + Math.cos((i / 14) * 6.283) * 21 * k, Y + Math.sin((i / 14) * 6.283) * 21 * k]), B, { round: 11, bias: 0.06 }).end(A[1], 1);
+  const shut = pose === 'hurt', E = '#7a1d14';
+  for (const x of [-12, 1]) {
+    s.line(E, [X + x - 1, Y - 9 + (x < 0 ? 0 : 3)], [X + x + 7, Y - 9 + (x < 0 ? 3 : 0)], 2);
+    s.dot(shut ? E : '#fffbe6', X + x, Y - 5, 7, shut ? 2 : 5);
+    if (!shut) s.dot(E, X + x + 1, Y - 4, 3, 4);
+  }
+  s.line(B[1], [X - 3, Y - 2], [X - 5, Y + 4], 2);
+  if (up || pose === 'leap') s.dot(E, X - 9, Y + 8, 14, 7).dot('#fffbe6', X - 7, Y + 8, 10, 2); else s.line(E, [X - 9, Y + 11], [X - 2, Y + 8], 2).line(E, [X - 2, Y + 8], [X + 6, Y + 11], 2);
+  for (const x of [-15, 11]) s.dot('#f58a2a', X + x, Y + 3, 4, 2);
+  s.end(null);
   return s.render();
 }

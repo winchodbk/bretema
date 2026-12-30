@@ -442,6 +442,7 @@ export class Battle {
     }
     if (phase && !t.phased && alive(t) && t.hp <= t.stats.hp * phase.at) {
       t.phased = true;
+      if (phase.weak) t.weak = phase.weak;
       t.actions = 0;
       ev.push({ type: 'phase', unit: t.id, text: phase.line });
     }

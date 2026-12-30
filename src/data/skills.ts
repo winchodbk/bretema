@@ -142,6 +142,20 @@ const list: Skill[] = [
   { id: 'w_ouveo', name: 'Ouveo', mp: 0, desc: '', kind: 'status', target: 'self', status: { id: 'defUp', turns: 2, value: 0.3 }, line: 'Aúlla. Abajo, en el valle, atrancan una puerta.' },
   { id: 'w_salto', name: 'Salto', mp: 0, desc: '', kind: 'physical', target: 'enemies', power: 1, hits: [1.5], brace: true, line: 'Pasa por encima del fuego, y por encima de todos.' },
 
+  // El camino del oeste
+  { id: 'y_garfio', name: 'Garfio', mp: 0, desc: '', kind: 'physical', target: 'enemy', power: 1.1, hits: [0.9], rhythms: [{ hits: [0.9, 1.4] }, { hits: [1.9], feints: [1] }, { hits: [0.9, 1.3, 2.2] }] },
+  { id: 'y_fanal', name: 'Fanal', mp: 0, desc: '', kind: 'magic', target: 'enemy', power: 1, element: 'fuego', hits: [1.3], rhythms: [{ hits: [2], feints: [1.1] }, { hits: [1.1, 1.9] }], status: { id: 'blind', turns: 2 }, line: 'El raqueiro levanta el farol. Parece un barco amigo.' },
+  { id: 'y_peteiro', name: 'Peteiro', mp: 0, desc: '', kind: 'physical', target: 'enemy', power: 0.95, element: 'oscuro', hits: [0.8], rhythms: [{ hits: [0.8, 1.2, 1.6] }, { hits: [1.7], feints: [0.8] }] },
+  { id: 'y_tenaza', name: 'Tenaza', mp: 0, desc: '', kind: 'physical', target: 'enemy', power: 1.25, hits: [1.3], rhythms: [{ hits: [1.3, 2.1] }, { hits: [2.3], feints: [1.4] }] },
+  { id: 'y_gadoupa', name: 'Gadoupa', mp: 0, desc: '', kind: 'physical', target: 'enemy', power: 1.2, hits: [0.9, 1.5], rhythms: [{ hits: [0.9, 1.3, 2.1] }, { hits: [1.8], feints: [0.9] }, { hits: [1, 2.2], feints: [1.6] }] },
+  { id: 'y_paso', name: 'Paso pechado', mp: 0, desc: '', kind: 'physical', target: 'enemies', power: 1, hits: [1.6], brace: true, line: 'Os corta el paso. Todo el paso.' },
+  { id: 'y_engulir', name: 'Engulir', mp: 0, desc: '', kind: 'magic', target: 'enemy', power: 1.7, element: 'oscuro', hits: [1.8], rhythms: [{ hits: [2.5], feints: [1.3] }, { hits: [1.4, 2.4] }], line: 'Abre la boca. Dentro hay luz, y gente.' },
+  { id: 'y_croar', name: 'Croar', mp: 0, desc: '', kind: 'magic', target: 'enemies', power: 1.4, element: 'agua', hits: [1.6], brace: true, line: 'Croa. El acantilado croa con él.' },
+  { id: 'y_arrastre', name: 'Arrastre', mp: 0, desc: '', kind: 'physical', target: 'enemies', power: 1, element: 'agua', hits: [1.5], brace: true, line: 'La cadena barre toda la cumbre.' },
+  { id: 'y_raiola', name: 'Raiola', mp: 0, desc: '', kind: 'magic', target: 'enemy', power: 1.3, element: 'fuego', hits: [1], rhythms: [{ hits: [1, 1.5] }, { hits: [1.9], feints: [0.9] }, { hits: [1, 1.4, 2.4] }] },
+  { id: 'y_brasa', name: 'Brasa', mp: 0, desc: '', kind: 'magic', target: 'enemy', power: 1.7, element: 'fuego', hits: [1.5], rhythms: [{ hits: [1.3, 2.3] }, { hits: [2.4], feints: [1.4] }] },
+  { id: 'y_posta', name: 'A posta', mp: 0, desc: '', kind: 'magic', target: 'enemies', power: 1.5, element: 'fuego', hits: [1.7], brace: true, line: 'Se pone. Encima de vosotros.' },
+
   // Los que se han ido sumando: cada uno pega con lo suyo
   { id: 'f_lapa', name: 'Lapa', mp: 0, desc: '', kind: 'magic', target: 'enemy', power: 1.1, element: 'fuego', hits: [1], rhythms: [{ hits: [1.7], feints: [0.9] }, { hits: [0.9, 1.4] }, { hits: [2.2], feints: [0.8, 1.5] }] },
   { id: 'f_engano', name: 'Engano', mp: 0, desc: '', kind: 'magic', target: 'enemy', power: 0.8, element: 'fuego', hits: [1.5], rhythms: [{ hits: [2], feints: [1] }], status: { id: 'blind', turns: 2 }, line: 'La luz se aparta un poco, para que la sigas.' },

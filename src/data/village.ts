@@ -41,7 +41,7 @@ export const MAP_W = GRID[0].length * TILE;
 export const MAP_H = GRID.length * TILE;
 export const WATERLINE = 21 * TILE;
 
-export type PropKind = 'hut' | 'hearth' | 'altar' | 'rack' | 'currach' | 'net' | 'rock' | 'woodpile' | 'stoneboat' | 'vat' | 'salt' | 'stake' | 'grave' | 'lamp' | 'slab' | 'light' | 'sluice' | 'dolmen' | 'gate' | 'cave' | 'chest' | 'stump' | 'oak' | 'tent' | 'pen' | 'pennon' | 'rocker' | 'bull' | 'cart' | 'crack' | 'tomb' | 'web' | 'thread' | 'seal' | 'stall' | 'table' | 'cairn' | 'chestnut' | 'milladoiro' | 'horn';
+export type PropKind = 'hut' | 'hearth' | 'altar' | 'rack' | 'currach' | 'net' | 'rock' | 'woodpile' | 'stoneboat' | 'vat' | 'salt' | 'stake' | 'grave' | 'lamp' | 'slab' | 'light' | 'sluice' | 'dolmen' | 'gate' | 'cave' | 'chest' | 'stump' | 'oak' | 'tent' | 'pen' | 'pennon' | 'rocker' | 'bull' | 'cart' | 'crack' | 'tomb' | 'web' | 'thread' | 'seal' | 'stall' | 'table' | 'cairn' | 'chestnut' | 'milladoiro' | 'horn' | 'boots' | 'menhir' | 'arch' | 'disc' | 'discb' | 'lantern' | 'yoke';
 export interface Prop {
   id: string;
   kind: PropKind;
@@ -103,6 +103,8 @@ export interface MapDef {
   way?: { x: number; y: number };
   /** Bajo tierra: radio que alumbra la tea, en píxeles. */
   dark?: number;
+  /** Puesta de sol: tiñe el mapa entero y no llueve. */
+  dusk?: boolean;
   /** El Alén: sin cielo, sin lluvia y sin mar. */
   deep?: boolean;
   /** Roca con agua, para el fondo y los charcos. */

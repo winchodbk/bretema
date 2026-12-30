@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { autoAction } from '../src/combat/autoplay';
 import { Battle, STAGGER_BOSS, type BattleEvent } from '../src/combat/battle';
 import { seeded } from '../src/combat/rng';
-import { CATURO, AFOGADOS, COLADA, DECURION, ENTE, LATER, LUPA, MANADA, O_QUE_SOSTEN, OLLAPARO, PIOS, SIDE, SOMBRAS, SERPE, VIXIAS, VOLTA, XABARIN } from '../src/data/encounters';
+import { CATURO, AFOGADOS, COLADA, DECURION, ENTE, LATER, LUPA, MANADA, O_QUE_SOSTEN, OLLAPARO, PIOS, SAPOVELLO, SIDE, SOLPOR, URCO_PORTA, VAKNER, SOMBRAS, SERPE, VIXIAS, VOLTA, XABARIN } from '../src/data/encounters';
 import { CHARACTERS } from '../src/data/characters';
 import { dressed, STAGES, type Stage } from '../src/data/stages';
 import { stall } from '../src/data/shops';
@@ -19,6 +19,7 @@ import { CHAPTER_2 } from '../src/data/script';
 import { canCarve } from '../src/ui/capitals';
 import * as A from '../src/data/acts';
 import * as L from '../src/data/lands';
+import { SOLIS, TEIXIDO, VAKNER as VAKNER_T } from '../src/data/solpor';
 import type { Encounter } from '../src/data/types';
 import { FIGHTS } from '../src/map/fights';
 import { CARREGAL, XIABRE } from '../src/data/wilds';
@@ -27,7 +28,7 @@ import { QUESTS } from '../src/data/quests';
 /** Lo que se gana con los encargos; el del Xiabre da una pieza u otra. */
 const PRIZES = [...QUESTS.map((q) => q.gear), 'cinto', 'cairolobo'];
 
-const MAPS: Record<string, MapDef> = { monte: L.MONTE_MAP, ponte: L.PONTE_MAP, fraga: L.FRAGA_MAP, pico: L.PICO_MAP, castro: L.CASTRO_MAP, alxibe: L.ALXIBE_MAP, libredon: L.LIBREDON_MAP, alen: L.ALEN_MAP };
+const MAPS: Record<string, MapDef> = { monte: L.MONTE_MAP, ponte: L.PONTE_MAP, fraga: L.FRAGA_MAP, pico: L.PICO_MAP, vakner: L.VAKNER_MAP, teixido: L.TEIXIDO_MAP, solis: L.SOLIS_MAP, castro: L.CASTRO_MAP, alxibe: L.ALXIBE_MAP, libredon: L.LIBREDON_MAP, alen: L.ALEN_MAP };
 
 function until(b: Battle, id: string): BattleEvent[] {
   const all: BattleEvent[] = [];
@@ -61,15 +62,16 @@ describe('experiencia', () => {
     const b = new Battle(CATURO, seeded(1), CATURO.party, { levels: { breixo: 1, eira: 6, cernu: 3 } });
     expect(b.party.map((u) => u.skills)).toEqual([['ferro'], ['man', 'gume', 'area'], ['lostrego', 'casca']]);
   });
-  it('peleando con quien sale al paso se llega a cada jefe con su nivel, y al final entre el 23 y el 25', () => {
+  it('peleando con quien sale al paso se llega a cada jefe con su nivel, y al final entre el 27 y el 29', () => {
     const p: Record<string, number> = { breixo: 0 }, win = (e: Encounter) => award(p, ['breixo'], reward(e));
     const often = (list: { fight: string }[]) => { for (const o of list) win(FIGHTS[o.fight as keyof typeof FIGHTS].encounter); };
     const boss = (e: Encounter) => { expect(Math.abs(levelOf(p.breixo) - e.level), `${e.id}: nivel ${levelOf(p.breixo)}`).toBeLessThanOrEqual(1); win(e); };
     win(VOLTA); win(AFOGADOS); win(MANADA); often(MAMOA.prowlers); win(VIXIAS); often(FURNAS.prowlers); win(PIOS); boss(CATURO);
     often(L.MONTE_RONDA); boss(XABARIN); often(L.PONTE_RONDA); boss(O_QUE_SOSTEN); often(L.FRAGA_RONDA); boss(DECURION);
-    often(L.PICO_RONDA); win(OLLAPARO); boss(SERPE); often(L.ALXIBE_RONDA); often(L.CASTRO_RONDA); boss(LUPA); often(L.ALEN_RONDA); boss(ENTE);
-    expect(levelOf(p.breixo)).toBeGreaterThanOrEqual(23);
-    expect(levelOf(p.breixo)).toBeLessThanOrEqual(25);
+    often(L.PICO_RONDA); win(OLLAPARO); boss(SERPE); often(L.ALXIBE_RONDA); often(L.CASTRO_RONDA); boss(LUPA);
+    often(L.VAKNER_RONDA); boss(VAKNER); boss(SAPOVELLO); often(L.SOLIS_RONDA); boss(URCO_PORTA); boss(SOLPOR); often(L.ALEN_RONDA); boss(ENTE);
+    expect(levelOf(p.breixo)).toBeGreaterThanOrEqual(27);
+    expect(levelOf(p.breixo)).toBeLessThanOrEqual(29);
   });
 });
 
@@ -222,12 +224,12 @@ describe('mapas de los tres actos', () => {
       expect(new Set(d.grid.map((r) => r.length))).toEqual(new Set([d.w / 16]));
       expect(blocked(d.start.x, d.start.y, [], d)).toBe(false);
     }
-    for (const [d, list] of [[L.MONTE_MAP, L.MONTE_RONDA], [L.PONTE_MAP, L.PONTE_RONDA], [L.FRAGA_MAP, L.FRAGA_RONDA], [L.PICO_MAP, L.PICO_RONDA], [L.CASTRO_MAP, L.CASTRO_RONDA], [L.ALXIBE_MAP, L.ALXIBE_RONDA], [L.ALEN_MAP, L.ALEN_RONDA]] as const) {
+    for (const [d, list] of [[L.MONTE_MAP, L.MONTE_RONDA], [L.PONTE_MAP, L.PONTE_RONDA], [L.FRAGA_MAP, L.FRAGA_RONDA], [L.PICO_MAP, L.PICO_RONDA], [L.CASTRO_MAP, L.CASTRO_RONDA], [L.VAKNER_MAP, L.VAKNER_RONDA], [L.SOLIS_MAP, L.SOLIS_RONDA], [L.ALXIBE_MAP, L.ALXIBE_RONDA], [L.ALEN_MAP, L.ALEN_RONDA]] as const) {
       for (const o of list) for (const p of [o.from, o.to]) expect(blocked(p.x, p.y, [], d), `${o.fight} ${p.x},${p.y}`).toBe(false);
     }
   });
   it('todo lo que hay que tocar se alcanza, y los cofres también', () => {
-    const open: [MapDef, string[]][] = [[L.MONTE_MAP, []], [L.PONTE_MAP, []], [L.FRAGA_MAP, []], [L.PICO_MAP, ['abalar']], [L.CASTRO_MAP, ['porta']], [L.ALXIBE_MAP, []], [L.LIBREDON_MAP, []], [L.ALEN_MAP, ['paso']]];
+    const open: [MapDef, string[]][] = [[L.MONTE_MAP, []], [L.PONTE_MAP, []], [L.FRAGA_MAP, []], [L.PICO_MAP, ['abalar']], [L.CASTRO_MAP, ['porta']], [L.VAKNER_MAP, []], [L.TEIXIDO_MAP, []], [L.SOLIS_MAP, []], [L.ALXIBE_MAP, []], [L.LIBREDON_MAP, []], [L.ALEN_MAP, ['paso']]];
     for (const [d, gone] of open) {
       const q = reach(d, ...gone);
       for (const l of loot(d, ...d.loot!.map((x) => x.id))) expect(far(q, l), l.id).toBeLessThan(20);
@@ -261,6 +263,49 @@ describe('mapas de los tres actos', () => {
     expect(far(reach(L.ALEN_MAP), at(448, 84))).toBeGreaterThan(40);
     for (const id of ['fio1', 'fio2']) expect(far(reach(L.CASTRO_MAP), prop(L.CASTRO_MAP, id)), id).toBeLessThan(20);
     for (const id of ['luz1', 'luz2', 'luz3']) expect(far(reach(L.ALEN_MAP), prop(L.ALEN_MAP, id)), id).toBeLessThan(20);
+  });
+});
+
+describe('el camino del oeste', () => {
+  it('el Vákner se cruza sin volverse, y quien se equivoca de camino no llega', () => {
+    // El recorrido más corto del fuego al corro: cuánto se anda hacia atrás.
+    const d = L.VAKNER_MAP, chests = d.loot!.filter((l) => l.kind === 'chest').map((l) => ({ ...l, solid: [10, 8] as [number, number] }));
+    const from = new Map<string, string | null>([['896,288', null]]), q: [number, number][] = [[896, 288]];
+    let end = '';
+    for (const [x, y] of q) {
+      if (Math.hypot(x - 104, y - 252) < 24) { end = `${x},${y}`; break; }
+      for (const [dx, dy] of [[-4, 0], [0, 4], [0, -4], [4, 0]]) { const k = `${x + dx},${y + dy}`; if (!from.has(k) && !blocked(x + dx, y + dy, chests, d)) { from.set(k, `${x},${y}`); q.push([x + dx, y + dy]); } }
+    }
+    expect(end).not.toBe('');
+    let back = 0;
+    for (let k: string | null = end; k; k = from.get(k)!) { const p = from.get(k); if (p) back += Math.max(0, Number(k.split(',')[0]) - Number(p.split(',')[0])); }
+    expect(back).toBeLessThan(30);
+  });
+  it('los que cruzan la cuesta la cruzan entera, y los que esperan están en su camino', () => {
+    const q = walk(L.TEIXIDO_MAP);
+    for (const p of [...L.SOULS, ...L.PLANTS, { x: 328, y: 168 }]) expect(far(q, p), `${p.x},${p.y}`).toBeLessThan(18);
+    for (const [row, x0, x1] of L.LIZARDS) for (let x = Math.min(x0, x1) + 2; x < Math.max(x0, x1) - 1; x++) expect(L.TEIXIDO_MAP.grid[row][x], `${row},${x}`).toBe('.');
+  });
+  it('la luz llega al altar girando los discos, y solo de una manera', () => {
+    expect(L.sunbeam(L.DISCS).lit).toBe(false);
+    const lit = [0, 1, 2, 3, 4, 5, 6, 7].map((n) => [n & 1, (n >> 1) & 1, n >> 2]).filter((t) => L.sunbeam(t).lit);
+    expect(lit).toEqual([L.ALIGNED]);
+    const seen = new Set([L.DISCS.join()]), q = [L.DISCS];
+    for (const t of q) for (const i of [0, 1, 2]) { const n = L.turn(t, i); if (!seen.has(n.join())) { seen.add(n.join()); q.push(n); } }
+    expect(seen.has(L.ALIGNED.join())).toBe(true);
+  });
+  it('una partida que ya iba por Libredón pasa antes por el oeste, y el final no se toca', () => {
+    const w = { ...newWorld({ breixo: 5000 }), at: 'alen' as const };
+    expect(parse(JSON.stringify(w))!.at).toBe('vakner');
+    expect(parse(JSON.stringify({ ...w, flags: ['cunchas'] }))!.at).toBe('alen');
+    expect(parse(JSON.stringify({ ...w, at: 'casa' }))!.at).toBe('casa');
+  });
+  it('el sol cambia de debilidad al ponerse rojo', () => {
+    const b = new Battle(SOLPOR, seeded(3)), s = b.enemies[0];
+    until(b, 'breixo');
+    s.hp = Math.ceil(s.stats.hp * 0.5) + 1;
+    b.perform(hit('attack', s.id));
+    expect(s.weak).toEqual(['oscuro']);
   });
 });
 
@@ -391,7 +436,7 @@ it('los ritmos dejan tiempo para reaccionar y los amagos no se confunden con el 
   }
 });
 it('los rótulos nuevos se pueden tallar', () => {
-  for (const s of [CHAPTER_2.title, 'Victoria', 'Amanece', 'Fin del capítulo', 'La manada pasa', 'Salmuera', 'El agua se cierra', 'Los tres', 'Sal', 'Risas', 'A oscuras', 'Sin nombre', 'La colada', 'Resaca', 'A Mámoa', 'As Furnas', ...[A.MONTE, A.PONTE, A.FRAGA, A.PICO, A.CASTRO, A.ENTERRO, A.ALXIBE, A.ALEN].map((t) => t.title), A.ALEN.deep, A.ALEN.tomb.title, A.ALEN.field.title, 'Esa noche', 'Brétema', ...Object.values(FIGHTS).map((f) => f.title), 'Fin del Acto Primero', 'Fin del Acto Segundo', 'Antes del alba', 'Fin', 'Breixo y Sabela', 'A aldea']) expect(canCarve(s), s).toBe(true);
+  for (const s of [CHAPTER_2.title, 'Victoria', 'Amanece', 'Fin del capítulo', 'La manada pasa', 'Salmuera', 'El agua se cierra', 'Los tres', 'Sal', 'Risas', 'A oscuras', 'Sin nombre', 'La colada', 'Resaca', 'A Mámoa', 'As Furnas', ...[A.MONTE, A.PONTE, A.FRAGA, A.PICO, A.CASTRO, A.ENTERRO, A.ALXIBE, A.ALEN, VAKNER_T, TEIXIDO, SOLIS].map((t) => t.title), A.ALEN.deep, A.ALEN.tomb.title, A.ALEN.field.title, 'Esa noche', 'Brétema', ...Object.values(FIGHTS).map((f) => f.title), 'Fin del Acto Primero', 'Fin del Acto Segundo', 'Antes del alba', 'Fin', 'Breixo y Sabela', 'A aldea']) expect(canCarve(s), s).toBe(true);
 });
 it('las canciones tienen drones y paso válidos', () => {
   for (const s of Object.values(SONGS)) {

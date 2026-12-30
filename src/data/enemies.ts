@@ -277,6 +277,71 @@ const list: EnemyDef[] = [
     pattern: ['s_toque', 's_nome', 's_toque'],
   },
   {
+    // Los que encienden luces para que los barcos se equivoquen de costa.
+    id: 'raqueiro', name: 'Raqueiro', xp: 30,
+    stats: { hp: 200, mp: 0, atq: 88, def: 16, mag: 50, vel: 13 },
+    weak: ['agua'], resist: [],
+    pattern: ['y_garfio', 'y_fanal', 'y_garfio'],
+    steal: { item: 'augardente', chance: 0.4 },
+  },
+  {
+    id: 'corvo', name: 'Cuervo del cabo', xp: 22,
+    stats: { hp: 150, mp: 0, atq: 82, def: 10, mag: 40, vel: 20 },
+    weak: ['sagrado'], resist: ['oscuro'],
+    pattern: ['m_picado', 'y_peteiro', 'm_picado'],
+    steal: { item: 'mel', chance: 0.5 },
+  },
+  {
+    // Una centolla con más años que el faro. El caparazón solo cede a pedradas.
+    id: 'centola', name: 'Centolla vieja', xp: 32,
+    stats: { hp: 230, mp: 0, atq: 92, def: 32, mag: 30, vel: 7 },
+    weak: ['tierra'], resist: ['agua', 'fuego'],
+    pattern: ['y_tenaza', 'i_bufo', 'y_tenaza'],
+    steal: { item: 'caldo', chance: 0.4 },
+  },
+  {
+    // Guarda que nadie se vuelva del camino de los muertos. Nadie le avisó de que ya no pasan.
+    id: 'vakner', name: 'O Vákner', xp: 220, boss: true,
+    stats: { hp: 1500, mp: 0, atq: 94, def: 22, mag: 40, vel: 17 },
+    weak: ['sagrado'], resist: ['oscuro'],
+    pattern: ['y_gadoupa', 'w_dentada', 'y_gadoupa', 'y_paso'],
+    warnings: { y_paso: 'El Vákner se pone entre vosotros y el camino de vuelta.' },
+    phase: { at: 0.45, pattern: ['y_gadoupa', 'y_paso', 'w_dentada'], line: 'Se levanta sobre las patas de atrás. Era aún más alto.' },
+    mercy: { at: 0.12, line: 'El Vákner baja la cabeza. Está muy cansado, y no de ahora.' },
+    steal: { item: 'caldo', chance: 0.6 },
+  },
+  {
+    // Se traga a los que esperan para que no pasen frío.
+    id: 'sapovello', name: 'O Sapo Vello', xp: 220, boss: true,
+    stats: { hp: 1700, mp: 0, atq: 82, def: 24, mag: 60, vel: 11 },
+    weak: ['tierra'], resist: ['agua'],
+    pattern: ['i_lingua', 'y_engulir', 'i_bufo', 'y_croar'],
+    warnings: { y_croar: 'El sapo hincha la garganta. La hierba se tumba.' },
+    mercy: { at: 0.1, line: 'El sapo tose. Algo se mueve en su barriga y quiere salir.' },
+    steal: { item: 'triaga', chance: 0.8 },
+  },
+  {
+    // El mismo de la playa. Vuelve a tener trabajo, y Breixo es el que le quedó a medias.
+    id: 'urco_porta', name: 'O Urco', xp: 120, boss: true,
+    stats: { hp: 1100, mp: 0, atq: 96, def: 20, mag: 50, vel: 15 },
+    weak: ['fuego'], resist: ['agua'],
+    pattern: ['l_dentada', 'u_cadea', 'l_salto', 'y_arrastre'],
+    warnings: { y_arrastre: 'La cadena del Urco se tensa y arrastra piedras.' },
+    mercy: { at: 0.2, line: 'El Urco se para. Vuelve a olerte. Hueles a vivo.' },
+    steal: { item: 'ondas', chance: 0.4 },
+  },
+  {
+    // El sol, harto de darse contra una puerta cerrada. Al ponerse rojo cambia lo que le duele.
+    id: 'solpor', name: 'O Solpor', xp: 320, boss: true,
+    stats: { hp: 2100, mp: 0, atq: 78, def: 24, mag: 78, vel: 15 },
+    weak: ['agua'], resist: ['fuego', 'sagrado'],
+    pattern: ['y_raiola', 'y_brasa', 'y_raiola', 'y_posta'],
+    warnings: { y_posta: 'El sol toma aire. Las sombras se encogen.' },
+    phase: { at: 0.5, pattern: ['y_brasa', 'y_posta', 'y_raiola'], line: 'El sol se pone rojo. Ya no teme al agua: teme a la noche.', weak: ['oscuro'] },
+    mercy: { at: 0.06, line: 'El sol se detiene. Hacía mucho que nadie le enseñaba la puerta.' },
+    steal: { item: 'ondas', chance: 0.6 },
+  },
+  {
     id: 'ente', name: 'O Que Bebe', xp: 400, boss: true, big: true,
     stats: { hp: 2300, mp: 0, atq: 92, def: 24, mag: 60, vel: 15 },
     weak: ['sagrado'], resist: ['oscuro', 'agua'],

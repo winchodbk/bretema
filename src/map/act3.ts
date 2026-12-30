@@ -1,4 +1,4 @@
-/** Acto III: Libredón, el Alén y la vuelta a casa. */
+/** Acto IV: Libredón, el Alén y la vuelta a casa. */
 import { ALEN as T, BARS, ENTERRO } from '../data/acts';
 import { SETIMO } from '../data/quests';
 import type { Line } from '../data/script';
@@ -119,7 +119,7 @@ export const startAlen: Chapter = (m, from, h) => {
     m.goal = '';
     yield* d.gather('up');
     // Los que se bebió salen y pasan de largo, uno a uno.
-    const out = ['urco', 'camala', 'medamo', 'aunia', 'reburro', 'teodoro', 'vixia', 'cernu'].map((id, i) => m.add(id, 448 + (i % 2 ? 26 : -26), 24 - i * 3, 'down', `nome${i}`));
+    const out = ['urco', 'camala', 'medamo', 'aunia', 'reburro', 'teodoro', 'vixia', 'cernu', 'navia'].map((id, i) => m.add(id, 448 + (i % 2 ? 26 : -26), 24 - i * 3, 'down', `nome${i}`));
     yield m.say(T.after.slice(0, 1));
     yield m.all(...out.map((a, i) => { const go = m.walk(a, a.x + (i % 2 ? 70 : -70), 150, 26), hold = m.wait(i * 0.7); let ready = false; return (dt: number) => (ready ||= hold(dt)) && go(dt); }), m.say(T.after.slice(1, 4)));
     for (const a of out) a.hidden = true;

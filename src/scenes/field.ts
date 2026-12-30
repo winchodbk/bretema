@@ -10,7 +10,7 @@ import { IMPACT, Shore, type EnemyLook, type Stage } from './stage';
 import { drawFog, drawSplashes, Motes, Rain, type Drift } from './weather';
 
 type G = CanvasRenderingContext2D;
-export type Ground = 'praia' | 'camino' | 'sal' | 'cova' | 'furna' | 'monte' | 'fraga' | 'castro' | 'alen';
+export type Ground = 'praia' | 'camino' | 'sal' | 'cova' | 'furna' | 'monte' | 'fraga' | 'castro' | 'alen' | 'cabo' | 'solpor';
 interface Place { id: FoeId; x: number; y: number }
 
 type Rnd = () => number;
@@ -215,15 +215,41 @@ function paintAlen(): HTMLCanvasElement {
   return p.c;
 }
 
+/** El cabo: hierba, dos piedras hincadas y el mar entero detrás. Con el sol encima del agua, o sin él. */
+function paintCape(low: boolean): HTMLCanvasElement {
+  const p = new Paint(AW, 180), rnd = seeded(low ? 91 : 38), sun = 214;
+  const SKY = low ? ['#3a2748', '#6f3a58', '#a84e52', '#dd7440', '#f6a647', '#ffdc83'] : [R.slate[2], R.slate[3], R.slate[4], R.slate[4], R.slate[5], R.slate[6]];
+  p.fill((x, y) => tone(SKY, y / 66 + (fbm(x * 0.012, y * 0.09, 4) - 0.5) * 0.42 + (low ? 0.24 * (1 - Math.min(1, Math.hypot(x - sun, (y - 58) * 1.6) / 90)) : 0), x, y), 0, 62);
+  if (low) for (let i = 0; i < 9; i++) { const y = 14 + i * 5, w = 24 + rnd() * 60, x = rnd() * AW; p.px('#4a2c4c', x, y, w, 2).px('#f08a4a', x + 2, y + 2, w - 6, 1); }
+  // El mar, con la senda de luz.
+  p.fill((x, y) => {
+    const v = (y - 62) / 22, n = noise(x * 0.07, y * 1.1, 6) - 0.5, glow = low ? Math.max(0, 1 - Math.abs(x - sun) / (14 + (y - 62) * 1.5)) : 0;
+    if (glow > 0.15 && bayer(x, y) + n * 0.8 < glow) return glow > 0.6 ? '#ffe08a' : '#f0914a';
+    return tone(low ? ['#a8565a', '#6a3f60', '#43335a', '#2b2748'] : [R.water[4], R.water[3], R.water[2], R.water[1]], v + n * 0.6, x, y);
+  }, 62, 84);
+  for (let i = 0; i < 40; i++) p.px(low ? '#f6a647' : R.water[5], rnd() * AW, 63 + rnd() * 19, 4 + rnd() * 9, 1);
+  const G = low ? ['#241c2c', '#3a2f36', '#4f4a38', '#6f6440', '#97804a'] : GRASS;
+  turf(p, 82, G, low ? 15 : 7, (x, _y, v) => (noise(x * 0.028, v * 0.06, 9) > 0.66 ? (low ? ['#3a2f36', '#5d4a44', '#7d5f4c'] : [R.slate[2], R.slate[3], R.slate[4]]) : null));
+  litter(rnd, 84, 260, (x, y, s) => tuft(p, rnd, x, y, 2 + s * 4, low ? ['#241c2c', '#4f4a38', '#8a7444', '#e0a052'] : R.moss));
+  // Piedras hincadas a los lados y, detrás, el borde.
+  for (const [x, h, w] of [[26, 46, 9], [52, 30, 7], [292, 40, 9]]) {
+    p.limb([[x, 92], [x + 1, 92 - h * 0.5], [x + 2, 92 - h]], w, w * 0.6, low ? ['#201a2c', '#3d3044', '#6b4a52', '#b0704c'] : R.slate.slice(1, 6), 0.02);
+    p.px(low ? '#ffb45c' : R.slate[5], x + (low ? 5 : -4), 92 - h, 2, h * 0.7);
+  }
+  litter(rnd, 86, 40, (x, y, s) => pebble(p, x, y, s));
+  frame(p, rnd, GROUND, low ? [INK, INK, '#241c2c', '#3a2f36'] : undefined);
+  return p.c;
+}
+
 const PAINT: Record<Exclude<Ground, 'praia'>, () => HTMLCanvasElement> = {
   camino: () => paintField(false), sal: () => paintField(true), cova: () => paintCave(false), furna: () => paintCave(true),
-  monte: () => paintWood(false), fraga: () => paintWood(true), castro: paintCastro, alen: paintAlen,
+  monte: () => paintWood(false), fraga: () => paintWood(true), castro: paintCastro, alen: paintAlen, cabo: () => paintCape(false), solpor: () => paintCape(true),
 };
 
 /** Sitios según cuántos sean. Caturo tiene el suyo, con Sabela atada detrás. */
 const PLACES: Record<number, [number, number][]> = { 1: [[118, 112]], 2: [[134, 103], [106, 120]], 3: [[132, 100], [98, 111], [134, 124]] };
 /** Lupa delante y sus dos hilos detrás; los enormes ocupan medio campo. */
-const SPECIAL: Record<string, [number, number][]> = { lupa: [[130, 118], [70, 104], [104, 100]], serpe: [[76, 124]], ente: [[80, 126]], ollaparo: [[112, 118]], urco: [[128, 114]], urco_mar: [[128, 114]] };
+const SPECIAL: Record<string, [number, number][]> = { lupa: [[130, 118], [70, 104], [104, 100]], serpe: [[76, 124]], ente: [[80, 126]], ollaparo: [[112, 118]], urco: [[128, 114]], urco_mar: [[128, 114]], urco_porta: [[128, 114]], vakner: [[126, 114]], sapovello: [[124, 114]] };
 const CATURO: Place[] = [{ id: 'caturo', x: 134, y: 119 }, { id: 'estaca', x: 58, y: 105 }, { id: 'estaca', x: 96, y: 105 }];
 
 export class FieldStage implements Stage {
@@ -248,10 +274,11 @@ export class FieldStage implements Stage {
   constructor(place: Ground, enemies: string[]) {
     this.shore = place === 'praia' ? new Shore() : null;
     this.bg = place === 'praia' ? null : PAINT[place]();
-    this.dry = ['cova', 'furna', 'alen'].includes(place);
+    this.dry = ['cova', 'furna', 'alen', 'cabo', 'solpor'].includes(place);
     if (place === 'alen') [this.near, this.far] = [this.near, this.far].map((f) => blend(f, R.seal[1], () => 0.7));
-    const air: Partial<Record<Ground, [Drift, number][]>> = { camino: [['leaf', 12]], fraga: [['ember', 9]], monte: [['fly', 16], ['leaf', 5]], cova: [['dust', 26]], furna: [['dust', 14]], castro: [['ember', 14]], alen: [['soul', 34]] };
+    const air: Partial<Record<Ground, [Drift, number][]>> = { camino: [['leaf', 12]], fraga: [['ember', 9]], monte: [['fly', 16], ['leaf', 5]], cova: [['dust', 26]], furna: [['dust', 14]], castro: [['ember', 14]], alen: [['soul', 34]], cabo: [['leaf', 7]], solpor: [['ember', 18]] };
     this.motes = (air[place] ?? []).map(([k, n]) => new Motes(k, n, GROUND));
+    if (place === 'solpor') [this.near, this.far] = [this.near, this.far].map((f) => blend(f, '#c9685a', () => 0.6));
     this.torches = place === 'castro';
     this.held = enemies.includes('caturo');
     this.foes = this.held ? CATURO : enemies.map((id, i) => { const [x, y] = (SPECIAL[enemies[0]] ?? PLACES[enemies.length])[i]; return { id: id as FoeId, x, y }; });

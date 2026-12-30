@@ -5,6 +5,7 @@ import { TILE, type MapDef, type Prop } from './village';
 const px = (tx: number, ty: number) => ({ x: tx * TILE, y: ty * TILE });
 const land = (grid: string[], rest: Omit<MapDef, 'grid' | 'w' | 'h' | 'waterline' | 'npcs'> & Partial<MapDef>): MapDef => ({ grid, w: grid[0].length * TILE, h: grid.length * TILE, waterline: 99 * TILE, npcs: [], ...rest });
 const prop = (id: string, kind: Prop['kind'], x: number, y: number, solid?: [number, number]): Prop => ({ id, kind, x, y, solid });
+const tile = (tx: number, ty: number): [number, number] => [tx * TILE + 8, ty * TILE + 8];
 const ronda = (look: string, fight: string, from: { x: number; y: number }, to: { x: number; y: number }): Prowler => ({ look, fight, from, to });
 
 /** Monte de noche. El soto del centro lo rodea la Estadea. */
@@ -79,6 +80,79 @@ export const ALXIBE_MAP = land(carve(48, 40, [
   loot: [chest('x-aprendiz', 4, 7, { gear: 'aprendiz' }), chest('x-torques', 43, 17, { gear: 'torques' }), glint('x-caldo', 18, 36, { item: ['caldo', 2] }), chest('x-ondas', 36, 35, { item: ['ondas', 1] })],
 });
 export const ALXIBE_RONDA = [ronda('sombra', 'pozo', at(18, 30), at(25, 36)), ronda('sapo', 'cisterna', at(36, 31), at(43, 35)), ronda('chuchona', 'pozo', at(39, 17), at(43, 20)), ronda('lavandeira', 'cisterna', at(16, 16), at(23, 19)), ronda('sombra', 'pozo', at(5, 9), at(8, 14))];
+
+// ───────────── El camino del oeste ─────────────
+
+const ring: Prop[] = [[70, 226], [104, 216], [140, 228], [152, 262], [62, 268]].map(([x, y], i) => prop(`corro${i}`, 'menhir', x, y, [7, 6]));
+/** El monte del Vákner. De día se explora; de noche hay que cruzarlo sin dar un paso atrás. */
+export const VAKNER_MAP = land(carve(66, 34, [
+  [54, 13, 10, 9, '.'], [46, 16, 9, 3, ','], [38, 11, 9, 12, '.'], [40, 6, 3, 6, '.'], [24, 3, 19, 6, '.'], [14, 4, 10, 3, ','], [4, 2, 10, 8, '.'],
+  [30, 15, 8, 3, ','], [21, 12, 9, 8, '.'], [13, 14, 8, 3, ','], [24, 20, 3, 6, ','], [41, 23, 3, 4, ','], [18, 26, 28, 6, '.'], [12, 25, 6, 7, '.'], [5, 27, 7, 3, ','], [5, 22, 3, 5, ','], [2, 13, 9, 9, '.'],
+  [34, 29, 4, 2, 'w'],
+], 'T'), {
+  start: px(61, 17), way: { x: 996, y: 312 }, stall: { x: 926, y: 244, shop: 'castro' },
+  props: [...ring, prop('fogueira', 'hearth', 920, 300, [11, 8]), prop('botas', 'boots', 404, 250, [9, 5]), prop('xugada', 'yoke', 150, 104, [20, 8]),
+    prop('marco0', 'menhir', 532, 470, [7, 6]), prop('marco1', 'menhir', 480, 90, [7, 6]), prop('marco2', 'menhir', 712, 216, [7, 6]), prop('marco3', 'menhir', 240, 486, [7, 6]),
+    ...[[698, 220], [726, 222], [712, 230]].map(([x, y], i) => prop(`fillo${i}`, 'rock', x, y))],
+  loot: [chest('k-onceveas', 5, 4, { gear: 'onceveas' }), chest('k-caldo', 14, 15, { item: ['caldo', 3] }), glint('k-ondas', 28, 13, { item: ['ondas', 1] }), glint('k-mel', 43, 30, { item: ['mel', 3] }), chest('k-pan', 25, 4, { item: ['pan', 4] })],
+});
+export const VAKNER_RONDA = [ronda('corvo', 'breixeira', at(39, 12), at(45, 21)), ronda('lobo', 'toxal', at(27, 7), at(38, 7)), ronda('corvo', 'breixeira', at(21, 28), at(31, 27))];
+/** Las tres pistas de que solo ataca a quien se vuelve. */
+export const VAKNER_CLUES = ['botas', 'xugada', 'corro1'];
+/** En qué orden se saludan las piedras: por el número de su nombre. */
+export const MARCO_ORDER = [0, 1, 2, 3];
+
+/** El acantilado: se sube desde la playa. Por cada cuesta cruzan los que no vinieron de vivos. */
+export const TEIXIDO_MAP = land(carve(40, 62, [
+  [5, 49, 30, 7, ':'], [17, 38, 7, 11, '.'], [9, 32, 23, 6, '.'], [3, 33, 6, 3, '.'], [10, 24, 6, 8, '.'], [25, 24, 6, 8, '.'], [9, 18, 23, 6, '.'], [32, 19, 5, 3, '.'], [17, 11, 7, 7, '.'], [6, 3, 28, 8, '.'],
+  [0, 56, 40, 6, '~'],
+]), {
+  waterline: 56 * TILE, start: px(20, 53), way: { x: 130, y: 816 }, stall: { x: 486, y: 820, shop: 'castro' },
+  props: [prop('descanso1', 'hearth', 20 * TILE, 34 * TILE, [11, 8]), prop('descanso2', 'hearth', 20 * TILE, 20 * TILE, [11, 8]), prop('barca', 'currach', 240, 868, [22, 12]), prop('pena', 'rock', 200, 520, [10, 7]), prop('pena2', 'rock', 460, 60, [10, 7])],
+  loot: [chest('t-treboa', 27, 25, { gear: 'treboa' }), chest('t-caldo', 10, 36, { item: ['caldo', 3] }), glint('t-ondas', 14, 22, { item: ['ondas', 1] }), glint('t-pan', 30, 54, { item: ['pan', 4] }), chest('t-mel', 8, 9, { item: ['mel', 4] })],
+});
+/** Los que cruzan: fila, de dónde a dónde (en casillas) y a qué paso. */
+export const LIZARDS: [row: number, x0: number, x1: number, speed: number][] = [
+  [46, 15, 25, 34], [43, 25, 15, 40], [40, 15, 25, 46], [30, 8, 17, 36], [27, 17, 8, 46], [29, 23, 32, 40], [26, 32, 23, 48], [16, 15, 25, 44], [13, 25, 15, 54],
+];
+/** Dónde esperan los tres que hay que subir. */
+export const SOULS: { look: string; x: number; y: number }[] = [{ look: 'sapino', x: 380, y: 830 }, { look: 'lagarto', x: 470, y: 550 }, { look: 'lagarto', x: 566, y: 328 }];
+export const PLANTS: { x: number; y: number }[] = [at(4, 34), at(30, 33), at(10, 19), at(11, 54), at(25, 50), at(13, 26)];
+
+/** El cabo: la playa de los raqueiros, tres discos de bronce y, arriba, el altar y el arco. */
+export const SOLIS_MAP = land(carve(60, 46, [
+  [6, 31, 50, 7, ':'], [27, 13, 7, 18, '.'], [9, 14, 18, 8, '.'], [8, 2, 14, 12, '.'], [38, 18, 16, 10, '.'], [34, 22, 4, 3, ','], [46, 28, 3, 3, ','], [40, 5, 14, 9, '.'], [46, 14, 3, 4, ','],
+  [0, 38, 60, 8, '~'], [0, 0, 6, 46, '~'],
+]), {
+  waterline: 38 * TILE, dusk: true, start: px(54, 34), way: { x: 876, y: 520 }, stall: { x: 780, y: 534, shop: 'solis' },
+  props: [prop('disco0', 'discb', ...tile(30, 34), [9, 6]), prop('disco1', 'discb', ...tile(30, 18), [9, 6]), prop('disco2', 'discb', ...tile(14, 18), [9, 6]), prop('ara', 'altar', ...tile(14, 8), [8, 7]), prop('arco', 'arch', ...tile(14, 4), [24, 8]),
+    prop('fanal0', 'lantern', ...tile(9, 36), [6, 5]), prop('fanal1', 'lantern', ...tile(28, 15), [6, 5]), prop('fanal2', 'lantern', ...tile(51, 7), [6, 5]),
+    prop('casa1', 'hut', 660, 352, [27, 24]), prop('casa2', 'hut', 830, 356, [27, 24]), prop('barca1', 'currach', 610, 580, [22, 12]), prop('lena', 'woodpile', 740, 330, [13, 8])],
+  loot: [chest('v-manto', 52, 12, { gear: 'manto' }), chest('v-caldo', 39, 26, { item: ['caldo', 3] }), glint('v-ondas', 25, 20, { item: ['ondas', 2] }), glint('v-augardente', 41, 6, { item: ['augardente', 2] }), chest('v-pan', 10, 20, { item: ['pan', 4] })],
+});
+export const SOLIS_RONDA = [ronda('raqueiro', 'naufraxio', at(34, 33), at(40, 36)), ronda('centola', 'marusia', at(17, 32), at(24, 36)), ronda('raqueiro', 'marusia', at(42, 23), at(50, 25)), ronda('corvo', 'naufraxio', at(28, 27), at(32, 22)), ronda('corvo', 'naufraxio', at(42, 8), at(49, 11)), ronda('raqueiro', 'marusia', at(19, 15), at(24, 20))];
+
+/** Disco `/` (0) o `\` (1). Así están al llegar, y así tienen que quedar. */
+export const DISCS = [1, 1, 1], ALIGNED = [0, 1, 1];
+/** Al girar uno, la cadena gira también el siguiente. */
+export const turn = (discs: number[], i: number): number[] => discs.map((v, k) => (k === i || k === i + 1 ? 1 - v : v));
+/** Por dónde va la luz del sol: entra por el oeste y rebota en cada disco hasta el altar o hasta una pared. */
+export function sunbeam(discs: number[]): { path: { x: number; y: number }[]; lit: boolean } {
+  const where = [[30, 34], [30, 18], [14, 18]], path = [{ x: 0, y: 34 * TILE + 8 }];
+  let x = 6, y = 34, dx = 1, dy = 0;
+  for (let n = 0; n < 200; n++) {
+    const i = where.findIndex(([a, b]) => a === x && b === y);
+    if (i >= 0) {
+      path.push(at(x, y));
+      [dx, dy] = discs[i] ? [dy, dx] : [-dy, -dx];
+    }
+    x += dx;
+    y += dy;
+    const c = SOLIS_MAP.grid[y]?.[x] ?? '%', lit = x === 14 && y === 8;
+    if (lit || c === '%' || c === '~') { path.push(lit ? at(x, y) : { x: x * TILE + 8 - dx * 8, y: y * TILE + 8 - dy * 8 }); return { path, lit }; }
+  }
+  return { path, lit: false };
+}
 
 /** Bosque de Libredón: arriba la tumba, abajo la grieta. */
 export const LIBREDON_MAP = land(carve(34, 24, [[6, 5, 20, 7, '.'], [8, 11, 14, 8, '.'], [13, 8, 3, 9, ',']], 'T'), {

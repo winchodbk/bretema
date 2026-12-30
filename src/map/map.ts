@@ -69,6 +69,8 @@ export class MapScene implements Scene {
   /** Luces sueltas que flotan sobre la noche. */
   orbs: { x: number; y: number; r: number; color: 'fire' | 'seal' | 'blue' }[] = [];
   private lying: Record<string, HTMLCanvasElement> = {};
+  /** Rayo de luz por el suelo, de punto en punto. */
+  ray: { x: number; y: number }[] = [];
   /** Puntos examinables que no son ni vecinos ni objetos del mapa. */
   spots: { id: string; x: number; y: number; half: number }[] = [];
   private sheet: PartySheet | ShopSheet | null = null;
@@ -580,7 +582,7 @@ export class MapScene implements Scene {
     for (let y = -9; y <= 9; y++) for (let x = -11; x <= 11; x++) if ('~w'.includes(def.grid[ty + y]?.[tx + x] ?? '.')) water = Math.min(water, Math.hypot(x, y) * TILE);
     const fire = Math.max(0, ...def.props.filter((o) => o.kind === 'hearth').map((o) => near(Math.hypot(o.x - p.x, o.y - p.y), 130)));
     const sea = def.waterline < def.h ? 0.35 + 0.65 * near(def.waterline - p.y, 260) : 0;
-    audio.ambience(cave ? { drips: 1, wind: 0.25, river: near(water, 120) * 0.6, fire, room: 1 } : { rain: 1, sea, river: sea ? 0 : near(water, 170), wind: sea ? 0.15 : 0.35, fire });
+    audio.ambience(cave ? { drips: 1, wind: 0.25, river: near(water, 120) * 0.6, fire, room: 1 } : { rain: def.dusk ? 0 : 1, sea, river: sea ? 0 : near(water, 170), wind: sea ? 0.15 : 0.35, fire });
   }
   /** Bajo techo de roca: el monte de noche también es oscuro, pero está al aire. */
   private get indoors(): boolean { return !!this.def.dark && this.def.grid.some((r) => r.includes('%')); }
@@ -599,6 +601,7 @@ export class MapScene implements Scene {
     g.drawImage(this.ground, -ox, -oy);
     this.drawSea(g, ox, oy);
     if (this.flood) this.drawFlood(g, ox, oy);
+    if (this.ray.length) this.drawRay(g, ox, oy);
 
     const items: { y: number; draw: () => void }[] = [];
     const put = (img: HTMLCanvasElement, x: number, y: number, ax: number, ay: number, sort = y) => {
@@ -654,9 +657,10 @@ export class MapScene implements Scene {
     }
     items.sort((a, b) => a.y - b.y).forEach((i) => i.draw());
 
-    if (!this.night && !this.def.deep) drawSplashes(g, this.t, 16, 0, Math.max(1, Math.min(AH, this.def.waterline - 6 - oy)), ox, oy);
+    if (!this.night && !this.def.deep && !this.def.dusk) drawSplashes(g, this.t, 16, 0, Math.max(1, Math.min(AH, this.def.waterline - 6 - oy)), ox, oy);
     // Las luciérnagas alumbran solas; el polvo solo se ve donde hay luz.
     if (!this.motes.glows) this.motes.draw(g, ox, oy);
+    if (this.def.dusk) this.drawDusk(g);
     if (this.night) this.drawNight(g, ox, oy);
     if (this.motes.glows) this.motes.draw(g, ox, oy);
     this.orbs.forEach((o, i) => this.drawOrb(g, o, i, ox, oy));
@@ -666,9 +670,9 @@ export class MapScene implements Scene {
 
     if (this.vision > 0) this.drawVision(g);
     else if (!this.night && !this.def.deep) {
-      const rows = Math.round(this.fog * 7);
+      const rows = this.def.dusk ? 0 : Math.round(this.fog * 7);
       for (let i = 0; i < rows; i++) drawFog(g, this.mist[i % 2], AH - 34 - i * 26 - (oy % 26) * 0.4, this.t * (6 + i * 2) + ox + i * 90);
-      this.rain.draw(g);
+      if (!this.def.dusk) this.rain.draw(g);
     }
 
     if (this.goal && !this.task) {
@@ -775,6 +779,41 @@ export class MapScene implements Scene {
         g.fillRect(x + dx, y + 2 + i * 4, w, 1);
       }
     }));
+  }
+
+  /** La última luz: oro por el oeste y sombra malva por el este. */
+  private drawDusk(g: G): void {
+    if (!this.warm) {
+      const s = g.createLinearGradient(0, 0, AW, 0);
+      s.addColorStop(0, '#ffdca6');
+      s.addColorStop(0.55, '#f3b69c');
+      s.addColorStop(1, '#b897ba');
+      this.warm = s;
+    }
+    g.save();
+    g.globalCompositeOperation = 'multiply';
+    g.fillStyle = this.warm;
+    g.fillRect(0, 0, AW, AH);
+    g.restore();
+  }
+  private warm: CanvasGradient | null = null;
+
+  /** El rayo: un hilo claro con polvo que lo recorre. */
+  private drawRay(g: G, ox: number, oy: number): void {
+    for (let i = 1; i < this.ray.length; i++) {
+      const a = this.ray[i - 1], b = this.ray[i], n = Math.round(Math.hypot(b.x - a.x, b.y - a.y)), ux = (b.x - a.x) / n, uy = (b.y - a.y) / n;
+      for (let k = 0; k < n; k++) {
+        const x = Math.round(a.x + ux * k) - ox, y = Math.round(a.y + uy * k) - oy - 6;
+        if (x < -4 || y < -4 || x > AW + 4 || y > AH + 4) continue;
+        for (let w = -3; w <= 3; w++) {
+          const px = x + (uy ? w : 0), py = y + (ux ? w : 0);
+          if (Math.abs(w) > 1 && bayer(px, py) > 0.62 - Math.abs(w) * 0.14) continue;
+          g.fillStyle = R.fire[w === 0 ? 4 : Math.abs(w) === 1 ? 3 : 2];
+          if (w === 0 && (k + Math.floor(this.t * 40)) % 23 < 3) g.fillStyle = '#ffffff';
+          g.fillRect(px, py, 1, 1);
+        }
+      }
+    }
   }
 
   /** Oscuridad tramada con un hueco por cada luz. */

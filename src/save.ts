@@ -5,7 +5,7 @@ import { CHARACTERS } from './data/characters';
 import { past, type RegionId } from './data/regions';
 import { dressed, STAGES, type StageId } from './data/stages';
 
-export const CHECKPOINTS = ['salgadoiro', 'mamoa', 'eira', 'furna', 'caturo', 'monte', 'xabarin', 'ponte', 'sello', 'fraga', 'decurion', 'pico', 'serpe', 'castro', 'lupa', 'libredon', 'alen', 'ente', 'fin', 'casa', 'enterro', 'alxibe', 'tumba', 'campo'] as const;
+export const CHECKPOINTS = ['salgadoiro', 'mamoa', 'eira', 'furna', 'caturo', 'monte', 'xabarin', 'ponte', 'sello', 'fraga', 'decurion', 'pico', 'serpe', 'castro', 'lupa', 'vakner', 'besta', 'teixido', 'cume', 'solis', 'solpor', 'libredon', 'alen', 'ente', 'fin', 'casa', 'enterro', 'alxibe', 'tumba', 'campo'] as const;
 export type Checkpoint = (typeof CHECKPOINTS)[number];
 export interface World {
   at: Checkpoint;
@@ -92,6 +92,8 @@ const OLD: Partial<Record<Checkpoint, Checkpoint>> = { eira: 'mamoa', caturo: 'f
 
 /** Partidas de antes: fuera lo que ya no existe o ahora es de otra persona. */
 function tidy(w: World): World {
+  // Quien ya iba por Libredón antes de que existiera el camino del oeste lo encuentra ahora delante.
+  if (['libredon', 'alen', 'ente'].includes(w.at) && !w.flags.includes('cunchas')) { w.at = 'vakner'; delete w.where; }
   w.owned = w.owned.filter((g) => GEAR[g]);
   for (const [id, o] of Object.entries(w.worn)) for (const [slot, g] of Object.entries(o) as [Slot, string][]) {
     if (!GEAR[g] || GEAR[g].slot !== slot || !fits(GEAR[g], id)) delete o[slot];
@@ -103,7 +105,7 @@ export function parse(text: string | null): World | null {
   try {
     const v = JSON.parse(text ?? 'null') as Partial<World> | null;
     if (!v || !CHECKPOINTS.includes(v.at!) || !v.xp || !Object.values(v.xp).every((n) => Number.isFinite(n))) return null;
-    if (!v.flags) return { ...newWorld(v.xp), at: OLD[v.at!] ?? v.at! };
+    if (!v.flags) return tidy({ ...newWorld(v.xp), at: OLD[v.at!] ?? v.at! });
     return tidy({ ...newWorld(v.xp), ...v } as World);
   } catch { return null; }
 }

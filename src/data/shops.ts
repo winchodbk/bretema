@@ -14,9 +14,10 @@ const SHOPS = {
   fraga: { hello: say('A los romanos les afilo las espadas. Un poco menos de lo que creen.'), goods: [], gear: ['cogomelo', 'cascoferro', 'trevo', 'pedrario'] },
   pico: { hello: say('¿Que cómo he entrado? Por la puerta. ¿Había que contestar algo?'), goods: ['augardente'], gear: ['xugo', 'narizferro', 'coroaflores', 'plumas', 'cinza', 'torques'] },
   castro: { hello: say('Aquí duermen todos de pie. Es el peor mercado de mi vida.'), goods: [], gear: ['aprendiz', 'pico', 'noite', 'nino', 'salbendita', 'namorar', 'abella'] },
+  solis: { hello: say('Aquí se acaba el mundo, y yo sin haber vendido el paraguas.', 'Los de abajo me compran faroles. No pregunto. Ya os dije que es malo para el negocio.'), goods: [], gear: ['cortiza', 'estrela'] },
   alen: {
     hello: [...say('No pongas esa cara. Yo voy a todas partes.', 'Los de aquí no compran nada, pero agradecen el silbido.'), { who: 'Eira', text: '¿Está muerto?' }, ...say('Estoy trabajando.')],
-    goods: [], gear: ['onceveas', 'cortiza', 'treboa', 'manto', 'novena', 'alba', 'menhir', 'vento', 'landra', 'raiobaston', 'estrela'],
+    goods: [], gear: ['novena', 'alba', 'menhir', 'vento', 'landra', 'raiobaston'],
   },
 } satisfies Record<string, Shop>;
 export type ShopId = keyof typeof SHOPS;

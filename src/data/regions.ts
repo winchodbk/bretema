@@ -3,11 +3,11 @@ import type { Line } from './script';
 import type { Checkpoint } from '../save';
 
 /** Los puntos de la historia, en el orden en que ocurren. */
-export const STORY: Checkpoint[] = ['salgadoiro', 'mamoa', 'eira', 'furna', 'caturo', 'monte', 'xabarin', 'ponte', 'sello', 'fraga', 'decurion', 'pico', 'serpe', 'enterro', 'alxibe', 'castro', 'lupa', 'libredon', 'alen', 'ente', 'fin', 'casa', 'tumba', 'campo'];
+export const STORY: Checkpoint[] = ['salgadoiro', 'mamoa', 'eira', 'furna', 'caturo', 'monte', 'xabarin', 'ponte', 'sello', 'fraga', 'decurion', 'pico', 'serpe', 'enterro', 'alxibe', 'castro', 'lupa', 'vakner', 'besta', 'teixido', 'cume', 'solis', 'solpor', 'libredon', 'alen', 'ente', 'fin', 'casa', 'tumba', 'campo'];
 export const past = (at: Checkpoint, point: Checkpoint): boolean => STORY.indexOf(at) >= STORY.indexOf(point);
 
-export type RegionId = 'carregal' | 'aldea' | 'mamoa' | 'salgadoiro' | 'furna' | 'monte' | 'ponte' | 'fraga' | 'pico' | 'souto' | 'castro' | 'alxibe' | 'libredon' | 'xiabre';
-export type Sign = 'lake' | 'huts' | 'dolmen' | 'salt' | 'cave' | 'wood' | 'bridge' | 'camp' | 'peak' | 'tree' | 'fort' | 'well' | 'star' | 'wolf';
+export type RegionId = 'carregal' | 'aldea' | 'mamoa' | 'salgadoiro' | 'furna' | 'monte' | 'ponte' | 'fraga' | 'pico' | 'souto' | 'castro' | 'alxibe' | 'libredon' | 'xiabre' | 'vakner' | 'teixido' | 'solis';
+export type Sign = 'lake' | 'huts' | 'dolmen' | 'salt' | 'cave' | 'wood' | 'bridge' | 'camp' | 'peak' | 'tree' | 'fort' | 'well' | 'star' | 'wolf' | 'beast' | 'cliff' | 'sun';
 export interface Region {
   id: RegionId;
   name: string;
@@ -37,6 +37,9 @@ export const REGIONS: Region[] = [
   { id: 'souto', name: 'O castiñeiro', about: 'Doce piedras de río bajo un castaño.', sign: 'tree', x: 262, y: 94, story: ['enterro', 'tumba'], from: 'alxibe' },
   { id: 'alxibe', name: 'O alxibe', about: 'El pozo que da a todas las casas de Lupa.', sign: 'well', x: 196, y: 96, story: ['alxibe'], from: 'alxibe' },
   { id: 'castro', name: 'Castro Lupario', about: 'El castro donde se duerme de pie.', sign: 'fort', x: 178, y: 74, story: ['castro', 'lupa'], from: 'castro' },
+  { id: 'vakner', name: 'O Vákner', about: 'Un monte por el que se va, pero no se vuelve.', sign: 'beast', x: 66, y: 25, story: ['vakner', 'besta'], from: 'vakner' },
+  { id: 'teixido', name: 'Teixido', about: 'Un acantilado. Cuidado con los lagartos.', sign: 'cliff', x: 34, y: 11, story: ['teixido', 'cume'], from: 'teixido' },
+  { id: 'solis', name: 'Ara Solis', about: 'El cabo donde se pone el sol. Aquí estaba la puerta.', sign: 'sun', x: 24, y: 47, story: ['solis', 'solpor'], from: 'solis' },
   { id: 'libredon', name: 'Libredón', about: 'Un bosque cualquiera. Por ahora.', sign: 'star', x: 218, y: 46, story: ['libredon', 'alen', 'ente', 'fin'], from: 'libredon' },
   {
     id: 'carregal', name: 'A cidade asulagada', about: 'Opcional. Una laguna donde suena un cuerno.', sign: 'lake', x: 24, y: 72, story: [], from: 'fraga',
@@ -66,6 +69,7 @@ export const ahead = (at: Checkpoint): Region | undefined => REGIONS.find((r) =>
 export const PATHS: [RegionId, RegionId][] = [
   ['carregal', 'mamoa'], ['aldea', 'mamoa'], ['mamoa', 'salgadoiro'], ['salgadoiro', 'furna'], ['salgadoiro', 'monte'], ['monte', 'ponte'], ['ponte', 'fraga'], ['monte', 'castro'],
   ['fraga', 'libredon'], ['castro', 'libredon'], ['castro', 'alxibe'], ['libredon', 'pico'], ['pico', 'souto'], ['souto', 'alxibe'], ['alxibe', 'xiabre'], ['furna', 'xiabre'],
+  ['ponte', 'vakner'], ['vakner', 'teixido'], ['teixido', 'solis'], ['vakner', 'solis'], ['solis', 'carregal'],
   // Pasa por Libredón, cuando Libredón es todavía un bosque cualquiera.
   ['fraga', 'pico'],
 ];

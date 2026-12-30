@@ -48,7 +48,7 @@ describe('mapa de regiones', () => {
   });
   it('hay un encargo por mazmorra, con su premio', () => {
     expect(new Set(QUESTS.map((q) => q.id)).size).toBe(QUESTS.length);
-    for (const id of ['mamoa', 'furna', 'monte', 'fraga', 'pico', 'alxibe', 'castro', 'alen', 'carregal', 'xiabre']) expect(QUESTS.filter((q) => q.where === id), id).toHaveLength(1);
+    for (const id of ['mamoa', 'furna', 'monte', 'fraga', 'pico', 'alxibe', 'castro', 'vakner', 'teixido', 'solis', 'alen', 'carregal', 'xiabre']) expect(QUESTS.filter((q) => q.where === id), id).toHaveLength(1);
     for (const q of QUESTS) if (q.id !== 'setimo') expect(GEAR[q.gear], q.id).toBeDefined();
   });
 });

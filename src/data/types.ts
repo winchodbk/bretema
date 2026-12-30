@@ -103,7 +103,7 @@ export interface EnemyDef {
   /** Se detiene con esta fracción de HP: el combate se gana sin matarlo. */
   mercy?: { at: number; line: string };
   /** Cambia de movimientos, una vez, al bajar de esta fracción de HP. */
-  phase?: { at: number; pattern: string[]; line: string };
+  phase?: { at: number; pattern: string[]; line: string; /** Si cambian, sus debilidades nuevas. */ weak?: Element[] };
   /** Muestra su barra de vida arriba. */
   boss?: boolean;
   /** No actúa ni hace falta destruirlo para ganar. */

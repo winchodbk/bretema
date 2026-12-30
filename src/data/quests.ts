@@ -2,7 +2,7 @@
 import type { Line } from './script';
 import type { RegionId } from './regions';
 
-export type QuestId = 'axuar' | 'saba' | 'vela' | 'landras' | 'vella' | 'cabalo' | 'espertar' | 'soltas' | 'cidade' | 'setimo';
+export type QuestId = 'axuar' | 'saba' | 'vela' | 'landras' | 'vella' | 'cabalo' | 'espertar' | 'soltas' | 'cidade' | 'setimo' | 'marcos' | 'herba' | 'fanais';
 /** El Alén no sale en el mapa: se entra por Libredón. */
 export interface Quest { id: QuestId; name: string; where: RegionId | 'alen'; brief: string; gear: string }
 export const QUESTS: Quest[] = [
@@ -13,6 +13,9 @@ export const QUESTS: Quest[] = [
   { id: 'vella', name: 'A Babilonia', where: 'pico', brief: 'Una cóbrega vieja no puede quitarse la piel.', gear: 'muda' },
   { id: 'cabalo', name: 'La que no duerme', where: 'alxibe', brief: 'Una niña ha perdido un caballo de barro.', gear: 'boneco' },
   { id: 'espertar', name: 'Hora de levantarse', where: 'castro', brief: 'Tres vecinos duermen más hondo que los demás.', gear: 'chave' },
+  { id: 'marcos', name: 'Cuatro piedras', where: 'vakner', brief: 'Un carretero no encuentra el camino a casa.', gear: 'cencerro' },
+  { id: 'herba', name: 'La hierba de enamorar', where: 'teixido', brief: 'Tomé quiere tres flores y le da miedo el borde.', gear: 'ramallo' },
+  { id: 'fanais', name: 'Las luces del buey', where: 'solis', brief: 'Alguien enciende luces falsas para hundir un barco.', gear: 'fanal' },
   { id: 'soltas', name: 'Tres luces sueltas', where: 'alen', brief: 'A la Estadea se le han escapado tres.', gear: 'farol' },
   { id: 'cidade', name: 'El cuerno de la laguna', where: 'carregal', brief: 'La aldea de Sabela sigue cenando bajo el agua.', gear: 'corno' },
   { id: 'setimo', name: 'El séptimo hijo', where: 'xiabre', brief: 'Seis hermanos atrancan la puerta para que no entre el pequeño.', gear: '' },

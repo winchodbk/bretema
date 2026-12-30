@@ -6,11 +6,13 @@ import { FURNAS, MAMOA } from '../data/dungeons';
 import { CIDADE, SETIMO } from '../data/quests';
 import type { RegionId } from '../data/regions';
 import { SALT } from '../data/script';
+import { SOLIS, TEIXIDO, VAKNER } from '../data/solpor';
 import { SALGADOIRO, type MapDef } from '../data/village';
 import { CARREGAL, CLOTHES, WOLF_LOOP, XIABRE } from '../data/wilds';
 import { procession } from './act1';
 import { director, type Hooks } from './common';
 import { startFurnas, startMamoa } from './dungeon';
+import { lizards, openDoor } from './act4';
 import { finish } from './errands';
 import type { MapScene, Script } from './map';
 
@@ -244,6 +246,36 @@ export const ROAM: Partial<Record<RegionId, { def: MapDef; run: Visit }>> = {
     for (let i = 0; i < 9; i++) m.touch.set(`casa${i}`, d.chat([{ text: 'Al otro lado de la puerta alguien ronca. Tumbado, por fin.' }]));
     m.add('lupa', 432, 118, 'down');
     m.touch.set('lupa', d.chat([{ who: 'Lupa', text: 'No os he visto. …¿Así está bien?' }]));
+  }),
+  vakner: at(L.VAKNER_MAP, (m, h) => {
+    const d = director(m, h);
+    m.song = 'camino';
+    m.fog = 0.3;
+    m.add('carreteiro', 948, 304, 'left');
+    m.add('vakner', 106, 262, 'left');
+    m.fixed.add('vakner');
+    d.examine({ vakner: VAKNER.back, botas: [{ text: 'Las botas ya no están en fila. Alguien se ha llevado un par.' }] });
+    d.patrol(L.VAKNER_RONDA);
+  }),
+  teixido: at(L.TEIXIDO_MAP, (m, h) => {
+    const d = director(m, h);
+    m.song = 'camino';
+    m.fog = 0.15;
+    lizards(m);
+    m.add('sapovello', 328, 74, 'left');
+    m.fixed.add('sapovello');
+    m.spots.push({ id: 'herba', x: 220, y: 84, half: 40 });
+    d.examine({ sapovello: TEIXIDO.toadAfter, herba: TEIXIDO.back, descanso1: TEIXIDO.rest, descanso2: TEIXIDO.rest });
+  }),
+  solis: at(L.SOLIS_MAP, (m, h) => {
+    const d = director(m, h);
+    m.song = 'alba';
+    openDoor(m);
+    m.add('navia', 210, 120, 'down');
+    m.add('urco', 262, 124, 'left');
+    m.fixed.add('urco');
+    d.examine({ arco: SOLIS.back, navia: SOLIS.naviaBack, ara: SOLIS.altar, urco: [{ text: 'El Urco levanta una oreja, y nada más. Hoy ya ha trabajado.' }] });
+    d.patrol(L.SOLIS_RONDA);
   }),
   carregal: at(CARREGAL, carregal),
   xiabre: at(XIABRE, xiabre),

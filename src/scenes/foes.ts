@@ -1,12 +1,12 @@
 /** Enemigos de combate, a la misma escala que los héroes: el mismo muñeco, visto desde el otro lado. Solo los sellos y lo que guardan son enormes. */
-import { bat, boulder, fox, giant, hound, rootling, snake, toad, werewolf, wisp } from './beasts';
+import { bat, boulder, crab, crow, fox, giant, hound, lizard, rootling, snake, sunset, toad, vakner, werewolf, wisp } from './beasts';
 import { Figure } from './figure';
 import { battler, SIZE, type PoseId } from './people';
 import { H, INK, mirror, Paint, R, tint, type Ramp } from './pixels';
 import { WOLF, wolfSheet } from './wolf';
 
 export type FoeId = 'lobo' | 'loba' | 'afogado' | 'vixia' | 'caturo' | 'estaca' | 'trasno' | 'sombra' | 'lavandeira' | 'tardo' | 'xabarin' | 'lexionario' | 'sagitario'
-  | 'decurion' | 'cobra' | 'ollaparo' | 'serpe' | 'lupa' | 'fio' | 'raigame' | 'esquecido' | 'ente' | 'urco' | 'urco_mar' | 'raposo' | 'fogo' | 'morcego' | 'penedo' | 'sapo' | 'fundeiro' | 'chuchona' | 'nubeiro' | 'sedento' | 'vella' | 'amaro' | 'lobishome';
+  | 'decurion' | 'cobra' | 'ollaparo' | 'serpe' | 'lupa' | 'fio' | 'raigame' | 'esquecido' | 'ente' | 'urco' | 'urco_mar' | 'raposo' | 'fogo' | 'morcego' | 'penedo' | 'sapo' | 'fundeiro' | 'chuchona' | 'nubeiro' | 'sedento' | 'vella' | 'amaro' | 'lobishome' | 'raqueiro' | 'corvo' | 'centola' | 'vakner' | 'sapovello' | 'urco_porta' | 'solpor';
 export type FoePose = 'idle0' | 'idle1' | 'crouch' | 'leap' | 'hurt';
 export interface FoeSheet {
   pose: Record<FoePose, HTMLCanvasElement>;
@@ -47,7 +47,9 @@ function thread(pose: FoePose): HTMLCanvasElement {
 /** Los animales, mirando a la izquierda sobre el lienzo de un héroe: sirven también para el mapa. */
 export const BEASTS: Record<string, (pose: FoePose) => HTMLCanvasElement> = {
   raposo: (p) => fox(p, SIZE), fogo: (p) => wisp(p, SIZE), morcego: (p) => bat(p, SIZE), penedo: (p) => boulder(p, SIZE), sapo: (p) => toad(p, SIZE), lobo: (p) => fox(p, SIZE, true),
-  cobra: (p) => snake(p, SIZE), vella: (p) => snake(p, SIZE, true), lobishome: (p) => werewolf(p, SIZE), ollaparo: (p) => giant(p, SIZE), raigame: (p) => rootling(p, SIZE), urco: (p) => hound(p, SIZE), urco_mar: (p) => hound(p, SIZE),
+  cobra: (p) => snake(p, SIZE), vella: (p) => snake(p, SIZE, true), lobishome: (p) => werewolf(p, SIZE), ollaparo: (p) => giant(p, SIZE), raigame: (p) => rootling(p, SIZE), urco: (p) => hound(p, SIZE), urco_mar: (p) => hound(p, SIZE), urco_porta: (p) => hound(p, SIZE),
+  corvo: (p) => crow(p, SIZE), centola: (p) => crab(p, SIZE), vakner: (p) => vakner(p, SIZE), solpor: (p) => sunset(p, SIZE), lagarto: (p) => lizard(p, SIZE),
+  sapovello: (p) => toad(p, SIZE, 1.5, ['#142018', '#33513a', '#6b8a52', '#bccb84']), sapino: (p) => toad(p, SIZE, 0.5),
 };
 
 // ───────────── Los enormes ─────────────
@@ -123,7 +125,7 @@ export function foeSheet(id: FoeId): FoeSheet {
   }
   const pose = all((k) => mirror(BEASTS[id]?.(k) ?? battler(id, POSE[k])));
   // Centro de la cabeza respecto a los pies, ya mirando a la derecha.
-  const [dx, up] = ({ cobra: [8, 21], vella: [8, 21], raposo: [10, 13], fogo: [0, 16], morcego: [0, 21], penedo: [2, 14], sapo: [6, 9], lobishome: [15, 21], ollaparo: [4, 29], urco: [15, 21], urco_mar: [15, 21], raigame: [6, 27], xabarin: [4, 22] } as Record<string, [number, number]>)[id] ?? [1, 22];
+  const [dx, up] = ({ cobra: [8, 21], vella: [8, 21], raposo: [10, 13], fogo: [0, 16], morcego: [0, 21], penedo: [2, 14], sapo: [6, 9], lobishome: [15, 21], ollaparo: [4, 29], urco: [15, 21], urco_mar: [15, 21], urco_porta: [15, 21], vakner: [16, 24], corvo: [5, 21], centola: [2, 13], sapovello: [9, 14], solpor: [0, 19], raigame: [6, 27], xabarin: [4, 22] } as Record<string, [number, number]>)[id] ?? [1, 22];
   const head: [number, number] = [SIZE.w - X + dx, Y - up];
-  return { pose, white: tint(pose.hurt, R.iron[3]), x: SIZE.w - X, y: Y, mid: id === 'ollaparo' ? 18 : 15, head, foot: id === 'ollaparo' ? 14 : id.startsWith('urco') || id === 'lobishome' ? 17 : 9 };
+  return { pose, white: tint(pose.hurt, R.iron[3]), x: SIZE.w - X, y: Y, mid: id === 'ollaparo' ? 18 : 15, head, foot: id === 'ollaparo' ? 14 : id.startsWith('urco') || ['lobishome', 'vakner', 'sapovello', 'centola'].includes(id) ? 17 : 9 };
 }

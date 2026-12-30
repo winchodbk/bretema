@@ -336,7 +336,7 @@ export const startCastro: Chapter = (m, from, h) => {
     yield m.say(K.after);
     yield m.say(K.pact);
     yield m.give({ gear: 'purpura' });
-    h.save('libredon');
+    h.save('vakner');
     yield* d.fold();
     yield m.showCard('Amanece', 'Dos toros, un carro y dos hombres', 3);
     m.song = 'alba';
@@ -352,7 +352,7 @@ export const startCastro: Chapter = (m, from, h) => {
     yield* d.gather('right');
     yield m.say(K.dawn);
     yield m.showCard('Fin del Acto Segundo', 'Los libros dirán que se convirtió al ver los toros.', 60);
-    yield* d.leave('libredon');
+    yield* d.leave('vakner');
   };
   m.doors.push({ x: 432, y: 168, r: 14, once: true, run: hall });
 

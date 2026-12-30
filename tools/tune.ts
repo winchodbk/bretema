@@ -17,6 +17,7 @@ const PLAN: Record<string, [StageId, number, number]> = {
   tardos: ['monte', 18, 99], fogos: ['monte', 18, 98], brezal: ['monte', 18, 99], xabarin: ['monte', 31, 93], riada: ['ponte', 19, 99], 'o-que-sosten': ['ponte', 62, 90],
   patrulla: ['fraga', 18, 98], leva: ['fraga', 18, 98], decurion: ['fraga', 42, 90], cobras: ['pico', 18, 98], galeria: ['pico', 18, 98], ollaparo: ['pico', 32, 95], serpe: ['pico', 58, 91],
   garda: ['castro', 17, 98], ronda: ['castro', 17, 98], pozo: ['castro', 17, 98], cisterna: ['castro', 18, 98], lupa: ['castro', 50, 91],
+  toxal: ['vakner', 17, 98], breixeira: ['vakner', 17, 98], vakner: ['vakner', 46, 92], sapovello: ['vakner', 46, 92], naufraxio: ['solis', 18, 98], marusia: ['solis', 18, 98], 'urco-porta': ['solis', 32, 95], solpor: ['solis', 60, 91],
   raigames: ['libredon', 18, 98], esquecidos: ['libredon', 18, 98], ente: ['libredon', 68, 90],
   asolagados: ['fraga', 18, 98], algas: ['fraga', 18, 98], amaro: ['pico', 46, 91], vella: ['pico', 40, 94], touza: ['castro', 18, 98], uiveos: ['castro', 18, 98], lobishome: ['castro', 48, 91],
 };

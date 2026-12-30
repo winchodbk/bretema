@@ -33,8 +33,9 @@ export function paintGround({ grid, w: MAP_W, h: MAP_H, waterline: WATERLINE, da
       if (s.edge < 1.3) return R.slate[0];
       return tone(STONE, v * 0.8 + 0.13 + (s.id - 0.5) * 0.22 + (s.edge < 2.8 ? (s.lit ? 0.17 : -0.12) : 0) - foot, x, y);
     }
-    if (y > WATERLINE - 5) {
-      const deep = (y - WATERLINE) / 58;
+    if (y > WATERLINE - 5 || c === '~') {
+      // El mar abierto, por un lado, no tiene orilla que lo aclare.
+      const deep = y > WATERLINE - 5 ? (y - WATERLINE) / 58 : 0.45;
       return tone([R.water[2], R.water[1], R.water[1], R.water[0], R.water[0]], deep + (n - 0.5) * 0.5 + (noise(x * 0.09, y * 0.6, 5) - 0.5) * 0.3, x, y, 0.7);
     }
     if (beach(x, y)) {
@@ -475,6 +476,52 @@ export function paintProp(kind: PropKind): Art {
       // Una cinta que alguien ató, para que se vea de lejos.
       p.line(R.wood[2], 19, 9, 23, 0).px(R.red[2], 23, 1, 7, 3).px(R.red[3], 23, 1, 6, 1).px(R.red[1], 28, 4, 4, 2);
       return art(p, 18, 42);
+    }
+    case 'boots': {
+      // Tres pares, en fila, mirando a casa.
+      const p = new Paint(34, 20);
+      for (const [x, y] of [[4, 5], [13, 8], [23, 6]]) for (const d of [0, 4]) p.px(R.wood[1], x + d, y, 3, 7).px(R.wood[2], x + d, y, 2, 6).px(R.wood[3], x + d, y, 2, 1).px(R.wood[1], x + d, y + 6, 5, 3).px(R.wood[2], x + d, y + 6, 4, 1);
+      return art(p, 17, 16);
+    }
+    case 'menhir': {
+      // Piedra hincada, con liquen y un surco.
+      const p = new Paint(24, 44);
+      p.limb([[12, 38], [12, 24], [13, 9]], 8.5, 5, R.slate.slice(1, 7), -0.02).px(R.slate[6], 9, 6, 4, 1).px(R.moss[2], 6, 22, 3, 5).px(R.moss[3], 6, 22, 2, 2).px(R.bronze[2], 15, 16, 2, 2).px(R.bronze[1], 14, 29, 3, 1);
+      for (let i = 0; i < 18; i++) { const a = i * 0.5, r = 0.4 + i * 0.16; p.px(R.slate[1], 12 + Math.cos(a) * r, 20 + Math.sin(a) * r); }
+      p.px(R.moss[2], 3, 38, 6, 2).px(R.moss[3], 15, 38, 5, 1);
+      return art(p, 12, 39);
+    }
+    case 'yoke': {
+      // Un carro ladeado, con el yugo en el suelo y la carga entera.
+      const p = new Paint(56, 40);
+      p.px(R.wood[1], 12, 14, 32, 12).px(R.wood[2], 12, 12, 32, 9).px(R.wood[3], 12, 12, 32, 1).line(R.wood[1], 12, 24, 1, 34, 2).line(R.wood[3], 12, 23, 1, 33);
+      p.ball(20, 9, 7, 5, R.cloth.slice(0, 5)).ball(31, 8, 6, 5, R.cloth.slice(1, 5)).px(R.red[2], 34, 6, 8, 6).px(R.red[3], 34, 6, 7, 1);
+      for (const [x, y] of [[20, 29], [39, 29]]) p.ball(x, y, 7, 7, R.wood.slice(0, 3)).ball(x, y, 5, 5, [R.wood[2], R.wood[3]]).px(INK, x - 1, y - 1, 2, 2).px(R.wood[0], x, y - 5, 1, 10).px(R.wood[0], x - 5, y, 10, 1);
+      return art(p, 28, 36);
+    }
+    case 'arch': {
+      // El arco del cabo: dos jambas y un dintel curvo, sin hoja.
+      const p = new Paint(68, 78), rnd = seeded(61);
+      for (const x of [4, 50]) for (let y = 30; y < 72; y += 7) stone(p, rnd, x + (y % 2), y, 14, 7, 4);
+      for (let i = 0; i <= 12; i++) { const a = Math.PI + (i / 12) * Math.PI, x = 34 + Math.cos(a) * 23, y = 32 + Math.sin(a) * 24; p.ball(x, y, 6.5, 5.5, R.slate.slice(2, 7), ((i * 7) % 5) * 0.03); }
+      p.ball(34, 8, 7, 6, R.slate.slice(3, 7)).ball(34, 9, 3.4, 3, [INK, R.slate[1]]);
+      for (let i = 0; i < 22; i++) p.px(R.moss[1 + (i % 3)], (i % 2 ? 5 : 51) + rnd() * 10, 34 + rnd() * 36, 3, 1);
+      return art(p, 34, 72);
+    }
+    case 'disc': case 'discb': {
+      // Disco de bronce de canto, girado a un lado o al otro.
+      const p = new Paint(30, 38), k = kind === 'disc' ? -1 : 1;
+      p.tube(15, 34, 15, 22, 3, 2, R.slate.slice(1)).px(R.slate[4], 9, 32, 12, 3).px(R.slate[5], 9, 32, 12, 1);
+      for (let i = -9; i <= 9; i++) p.px(R.bronze[1], 15 + i, 13 + k * i * 0.9 - 4, 2, 9).px(R.bronze[2], 15 + i, 13 + k * i * 0.9 - 3, 1, 7).px(R.bronze[3], 15 + i, 13 + k * i * 0.9 - 3, 1, 3);
+      p.px('#fff6c8', 14, 11, 3, 2);
+      return art(p, 15, 35);
+    }
+    case 'lantern': {
+      // Un farol entre dos cuernos secos, sobre una vara.
+      const p = new Paint(26, 42);
+      p.line(R.wood[1], 13, 38, 13, 16, 2).line(R.wood[3], 13, 38, 13, 16).limb([[13, 17], [5, 14], [3, 5]], 2.4, 0.8, R.cloth.slice(0, 5)).limb([[13, 17], [21, 14], [23, 5]], 2.4, 0.8, R.cloth.slice(0, 5));
+      p.px(R.iron[0], 9, 16, 9, 11).px(R.bronze[1], 10, 18, 7, 7).px(R.bronze[2], 11, 19, 4, 5).px(R.iron[2], 9, 16, 9, 1).px(R.iron[1], 9, 26, 9, 1);
+      return art(p, 13, 39);
     }
     case 'horn': {
       // Cuerno de buey metido en una piedra hueca.

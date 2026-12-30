@@ -8,6 +8,7 @@ import { SALGADOIRO, VILLAGE, type MapDef } from './data/village';
 import { startMonte, startPonte } from './map/act1';
 import { startAlxibe, startCastro, startEnterro, startFraga, startPico } from './map/act2';
 import { startAlen, startCampo, startCasa, startLibredon, startTumba } from './map/act3';
+import { startSolis, startTeixido, startVakner } from './map/act4';
 import type { Chapter, Fight } from './map/common';
 import { startFurnas, startMamoa } from './map/dungeon';
 import { errand } from './map/errands';
@@ -86,6 +87,9 @@ const LANDS: { def: MapDef; start: Chapter; at: Checkpoint[] }[] = [
   { def: L.SOUTO_MAP, start: startEnterro, at: ['enterro'] },
   { def: L.ALXIBE_MAP, start: startAlxibe, at: ['alxibe'] },
   { def: L.CASTRO_MAP, start: startCastro, at: ['castro', 'lupa'] },
+  { def: L.VAKNER_MAP, start: startVakner, at: ['vakner', 'besta'] },
+  { def: L.TEIXIDO_MAP, start: startTeixido, at: ['teixido', 'cume'] },
+  { def: L.SOLIS_MAP, start: startSolis, at: ['solis', 'solpor'] },
   { def: L.LIBREDON_MAP, start: startLibredon, at: ['libredon', 'fin'] },
   { def: L.ALEN_MAP, start: startAlen, at: ['alen', 'ente'] },
   { def: { ...VILLAGE, loot: [] }, start: startCasa, at: ['casa'] },
@@ -112,6 +116,9 @@ function toChapters(): void {
     jump('A fraga talada', 'fraga', 'fraga'),
     jump('O Pico Sacro', 'pico', 'pico'),
     jump('Castro Lupario', 'alxibe', 'castro'),
+    jump('O Vákner', 'vakner', 'vakner'),
+    jump('Teixido', 'teixido', 'vakner'),
+    jump('Ara Solis', 'solis', 'solis'),
     jump('Libredón e o Alén', 'libredon', 'libredon'),
     { label: 'Volver', go: toTitle },
   ], load() ? 'Con tu grupo, si ya llegaste. No guardan partida' : 'Se juegan sueltos: no guardan partida'));
@@ -174,7 +181,7 @@ const hooks = (map: MapScene, w: World, here: RegionId) => ({
 });
 
 /** Escenas que siguen a la anterior sin pasar por el mapa. */
-const STRAIGHT: Checkpoint[] = ['enterro', 'castro', 'alen', 'fin', 'casa', 'tumba', 'campo'];
+const STRAIGHT: Checkpoint[] = ['enterro', 'besta', 'castro', 'alen', 'fin', 'casa', 'tumba', 'campo'];
 function onward(from: RegionId, next: Checkpoint, w: World): void {
   if (STRAIGHT.includes(next)) return toStory(next, w);
   keep(w)(next);

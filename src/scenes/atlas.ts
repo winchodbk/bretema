@@ -87,6 +87,9 @@ const SIGNS: Record<Sign, [readonly string[], readonly string[]]> = {
   fort: [['o.o.o.o.o', 'ooooooooo', '#o#####o#', '#-##-##-#', '##o---o##', '###---###', '-#-----#-'], R.slate.slice(3)],
   well: [['.ooooooo.', '..-...-..', '..-.o.-..', '.ooooooo.', 'o#-----#o', '-#######-', '.-------.'], R.cloth.slice(1)],
   star: [['....o....', '....o....', '..o.#.o..', 'oo#####oo', '..o.#.o..', '....#....', '....#....'], R.fire.slice(1)],
+  beast: [['o..o.o..o', '.oo...oo.', '..o###o..', '.o#-#-#o.', '.#######.', '..#---#..', '...###...'], R.moss.slice(2)],
+  cliff: [['..oooooo.', '.o#####-.', '.##-##--.', '.o#-#-#-.', '.##-#--..', 'ooo.....o', '.oooooooo'], R.slate.slice(3)],
+  sun: [['....o....', '.o.ooo.o.', '..o###o..', '.o#####o.', 'ooooooooo', '..-----..', '.--...--.'], R.fire.slice(1)],
   wolf: [['o.....o..', 'oo...oo..', 'o##o##o..', '.#-#-#...', '.o###o...', '..#-#....', '...#.....'], R.cloth.slice(1)],
 };
 

@@ -62,7 +62,7 @@ const FOUR = ['breixo', 'eira', 'cernu', 'sabela'], FIVE = O_QUE_SOSTEN.party;
 export const SIX = ['breixo', 'xabarin', 'cernu', 'sabela', 'eira', 'pincheroto'];
 export const LAST = ['breixo', 'xabarin', 'artai', 'sabela', 'eira', 'pincheroto'];
 
-const monte = at(10, 0.45, FOUR), fraga = at(14, 0.35, SIX), pico = at(17, 0.35, SIX), castro = at(20, 0.24, LAST), alen = at(23, 0.22, LAST);
+const monte = at(10, 0.45, FOUR), fraga = at(14, 0.35, SIX), pico = at(17, 0.35, SIX), castro = at(20, 0.24, LAST), oeste = at(23, 0.13, LAST), cabo = at(25, 0.15, LAST), alen = at(27, 0.2, LAST);
 /** De los que salen al paso en el monte: una luz que engaña y los que la siguen. */
 export const FOGOS = monte('fogos', ['fogo', 'raposo', 'fogo'], 1.83, 1.15);
 export const TARDOS = monte('tardos', ['tardo', 'raposo', 'tardo'], 1.45, 1.1);
@@ -81,9 +81,17 @@ export const RONDA = castro('ronda', ['vixia', 'sombra', 'chuchona'], 7, 4.28);
 export const POZO = castro('pozo', ['sombra', 'chuchona', 'sombra'], 7, 2.59);
 export const CISTERNA = castro('cisterna', ['sapo', 'lavandeira', 'sapo'], 7, 3.59);
 export const LUPA = at(22, 1, LAST)('lupa', ['lupa', 'fio', 'fio'], 1.77, 2.53);
-export const RAIGAMES = alen('raigames', ['raigame', 'sedento'], 4.4, 1.18);
-export const ESQUECIDOS = alen('esquecidos', ['esquecido', 'sedento', 'esquecido'], 4.6, 1.86);
-export const ENTE = at(24, 1, LAST)('ente', ['ente'], 1.78, 2.35);
+export const TOXAL = oeste('toxal', ['loba', 'corvo', 'nubeiro'], 5.6, 2.3);
+export const BREIXEIRA = oeste('breixeira', ['corvo', 'raposo', 'corvo'], 3.4, 3.3);
+export const VAKNER = at(24, 0.6, LAST)('vakner', ['vakner'], 2.1, 3);
+export const SAPOVELLO = at(24, 0.6, LAST)('sapovello', ['sapovello'], 2.95, 3);
+export const NAUFRAXIO = cabo('naufraxio', ['raqueiro', 'corvo', 'raqueiro'], 4.5, 1.7);
+export const MARUSIA = cabo('marusia', ['centola', 'raqueiro', 'afogado'], 6.8, 2.4);
+export const URCO_PORTA = at(25, 0.3, LAST)('urco-porta', ['urco_porta'], 2.95, 2.65);
+export const SOLPOR = at(26, 0.8, LAST)('solpor', ['solpor'], 1.72, 2.5);
+export const RAIGAMES = alen('raigames', ['raigame', 'sedento'], 7, 1.4);
+export const ESQUECIDOS = alen('esquecidos', ['esquecido', 'sedento', 'esquecido'], 7, 2.15);
+export const ENTE = at(28, 1, LAST)('ente', ['ente'], 2.4, 2.8);
 // ───────────── Encargos y mazmorras opcionales ─────────────
 
 const carregal = at(16, 0.3, SIX), xiabre = at(21, 0.24, LAST);
@@ -96,4 +104,4 @@ export const UIVEOS = xiabre('uiveos', ['loba', 'nubeiro', 'loba'], 5.5, 3.19);
 export const LOBISHOME = at(22, 1, LAST)('lobishome', ['lobishome'], 2.08, 3.55);
 export const SIDE = [ASOLAGADOS, ALGAS, AMARO, VELLA, TOUZA, UIVEOS, LOBISHOME];
 export const EARLY = [AFOGADOS, MANADA, TRASNOS, REVOLTA, SOMBRAS, VIXIAS, RESACA, LAVADOIRO, COLADA, PIOS, CATURO];
-export const LATER = [TARDOS, FOGOS, BREZAL, XABARIN, RIADA, O_QUE_SOSTEN, PATRULLA, LEVA, DECURION, COBRAS, GALERIA, OLLAPARO, SERPE, GARDA, RONDA, POZO, CISTERNA, LUPA, RAIGAMES, ESQUECIDOS, ENTE];
+export const LATER = [TARDOS, FOGOS, BREZAL, XABARIN, RIADA, O_QUE_SOSTEN, PATRULLA, LEVA, DECURION, COBRAS, GALERIA, OLLAPARO, SERPE, GARDA, RONDA, POZO, CISTERNA, LUPA, TOXAL, BREIXEIRA, VAKNER, SAPOVELLO, NAUFRAXIO, MARUSIA, URCO_PORTA, SOLPOR, RAIGAMES, ESQUECIDOS, ENTE];

@@ -2,7 +2,7 @@
 
 JRPG por turnos en la Gallaecia de hacia el 44 d.C. La leyenda del desembarco del Apóstol es el fondo; el juego cuenta quién hizo posibles los "milagros".
 
-**Estado:** la historia es jugable de principio a fin, del prólogo al campo de estrellas. Desde el título, *Elegir capítulo* entra en cualquiera de los ocho capítulos sin tocar la partida guardada. Los valores de `src/data/` mandan sobre este documento si difieren.
+**Estado:** la historia es jugable de principio a fin, del prólogo al campo de estrellas. Desde el título, *Elegir capítulo* entra en cualquiera de los once capítulos sin tocar la partida guardada. Los valores de `src/data/` mandan sobre este documento si difieren.
 
 ## 1. Premisa
 
@@ -34,7 +34,14 @@ Se une Pincheroto. Infiltración entre las patrullas romanas y caída del puente
 
 **El giro:** los sellos no eran de Lupa. Encerraban al ente, y el grupo rompió el del puente. Cernu cierra el del Pico desde el otro lado, y eso le cuesta la vida. Lupa pidió que sus muertos no se fueran; algo dijo que sí.
 
-### Acto III: *O que non contan os libros*
+### Acto III: *Onde se pon o sol*
+Matar a lo que bebe no basta: los muertos seguirían sin tener por dónde salir. **Cernu cerró la puerta hace cuarenta años**, la noche en que murió su hija Navia, para que no cruzara. Quería cerrarla una noche y no supo abrirla. Los muertos que se quedaron fuera despertaron al ente.
+
+El grupo tiene nueve días, lo que tarda el carro en dar un rodeo y lo que Cernu puede aguantar la cuerda. Va hasta donde se pone el sol y Artai devuelve al arco la media concha que Cernu escondía en el bastón. Lo cuenta Navia, que lleva cuarenta años en la cola y no está enfadada.
+
+**El sacrificio, dicho claro:** en el Pico, Cernu no muere por azar. Vuelve a sujetar lo que él soltó. En el Alén se le perdona, y su hija sale delante de él.
+
+### Acto IV: *O que non contan os libros*
 Lupa, redimida, se convierte. La grieta real se abre bajo el Libredón. Mientras arriba se celebra el entierro, el grupo desciende al *Alén* y vence al ente. Regresa al amanecer, anónimo. Vuelven todos a la aldea: «¿Y la red?». Banquete, visita a la tumba de Cernu y despedida, cada uno por su camino.
 
 **Epílogo.** Bosque de Libredón, hacia 820. El ermitaño Paio ve bajar siete luces y once pequeñas sobre una losa con siete rayas: *campus stellae*. «Los libros dirán que era por las estrellas. Algo de eso había.»
@@ -71,7 +78,7 @@ Inspirada en *Clair Obscur: Expedition 33*. Los ataques enemigos se ven llegar y
 ### Experiencia y niveles
 - **Cada personaje tiene su experiencia y sus técnicas.** Quien pelea cobra la cantidad entera, también si cae; la reserva, el 80 %. Cambiar de capítulo no toca el nivel de nadie, y «Elegir capítulo» usa el grupo propio si la partida ya llegó hasta ahí.
 - Para el nivel *n* hacen falta `10 · n · (n − 1)` puntos en total: 20, 60, 120, 200, 300…
-- **Nivel máximo 30.** Peleando con quien sale al paso, sin repetir zonas, se llega a O Que Bebe hacia el 24 y se acaba en el 25. Un test lo comprueba. Los encargos y las mazmorras opcionales suman uno o dos niveles más.
+- **Nivel máximo 30.** Peleando con quien sale al paso, sin repetir zonas, se llega a O Vákner hacia el 22, a Ara Solis hacia el 25 y se acaba hacia el 28. Un test lo comprueba. Los encargos y las mazmorras opcionales suman uno o dos niveles más.
 - Lo que da cada combate se mide en partes de nivel (`gain` en `encounters.ts`), no por enemigo: así cada zona rinde lo previsto.
 - Seis técnicas propias por personaje (cuatro Cernu), aprendidas por nivel hasta el 24. Sin tiendas de hechizos ni puntos que repartir.
 - Quien se une trae su nivel de partida, y nunca entra por debajo del último del grupo. Al ganar se ve la barra, la subida y lo aprendido. En el mapa, **Esc** abre la ficha del grupo, con lo que falta por aprender y a qué nivel.
@@ -114,7 +121,7 @@ Inspirada en *Clair Obscur: Expedition 33*. Los ataques enemigos se ven llegar y
 
 ### Exploración y mazmorras
 - **Quien se une llega espaciado**, con camino o mazmorra entre medias: Cernu, *mámoa*, Eira, *gruta*, Sabela, *monte*, Xabarín, *puente y fraga*, Pincheroto, *Pico Sacro*, Artai, *aljibe*.
-- Cada lugar tiene una idea propia: antorchas en la mámoa, compuertas de marea en la gruta, la Estadea que hay que evitar en el monte, la piedra que pide la verdad en el Pico, dos hilos que cortar en el castro y tres luces con dueño en el Alén.
+- Cada lugar tiene una idea propia: antorchas en la mámoa, compuertas de marea en la gruta, la Estadea que hay que evitar en el monte, la piedra que pide la verdad en el Pico, dos hilos que cortar en el castro, una bestia que sigue vuestro rastro en el monte del Vákner, almas que no se pueden pisar en Teixido, la luz del sol llevada con discos en Ara Solis y tres luces con dueño en el Alén.
 - **Cofres** a la vista y **destellos** de un píxel, un instante cada pocos segundos, para quien mira despacio.
 - **Plano** en la esquina, que se descubre andando y se guarda. Marca el puesto del Afiador, los cofres y las bocas. **Tab** lo oculta.
 - **Nadie choca con un muro invisible:** donde no se debe pasar, alguien del grupo o Aunia lo dice (`bars` en los guiones). A los discípulos no se les acerca nadie.
@@ -135,6 +142,9 @@ Uno por mazmorra, más las dos opcionales. Se hacen durante la historia o volvie
 | O Pico Sacro | A Babilonia | Ayudar a una cóbrega vieja a mudar la piel. Jefe | Muda |
 | O alxibe | La que no duerme | Vaciar la poza y recuperar un caballo de barro | Muñeco |
 | Castro Lupario | Hora de levantarse | Decirle a cada vecino lo que lo despierta | Llave |
+| O Vákner | Cuatro piedras | Saludar cuatro piedras en el orden de sus nombres | Cencerro |
+| Teixido | La hierba de enamorar | Distinguir tres flores buenas entre seis | Ramo |
+| Ara Solis | Las luces del buey | Apagar tres faroles falsos antes de que vuelvan a encenderlos | Farol sin buey |
 | O Alén | Tres luces sueltas | Acorralar tres luces que huyen | Farol |
 | **A cidade asulagada** (desde la fraga) | El cuerno de la laguna | Tres cuernos suben y bajan el agua de la aldea de Sabela. Jefe: Amaro | Cuerno |
 | **O sétimo fillo** (desde el aljibe) | El séptimo hijo | Juntar tres prendas sin que el lobo os alcance. Jefe con dos finales: si se quema la piel, Roi va al banquete | Cinto o colmillo |
@@ -210,12 +220,15 @@ Cuatro huecos: **arma, ropa, sombrero y accesorio**. Los tres primeros son de un
 | Muñeco de barro | Cualquiera | Accesorio | DEF +6 HP +5 %/turno | 560 |
 | Llave puesta | Cualquiera | Accesorio | ATQ +7 VEL +2 Crítico +8 % | 560 |
 | Farol de la Estadea | Cualquiera | Accesorio | MAG +8 Mitad de daño de Oscuro MP +5 %/turno | 900 |
+| Cencerro de la vaca buena | Cualquiera | Accesorio | HP +70 DEF +4 VEL +3 | 900 |
+| Ramo de Teixido | Cualquiera | Accesorio | HP +30 MAG +8 HP +5 %/turno | 950 |
+| Farol sin buey | Cualquiera | Accesorio | ATQ +9 MAG +5 Crítico +6 % Mitad de daño de Fuego | 950 |
 | Cuerno de Amaro | Cualquiera | Accesorio | HP +40 MAG +7 Mitad de daño de Agua | 800 |
 | Cinto de Roi | Cualquiera | Accesorio | HP +50 DEF +5 VEL +4 | 900 |
 | Colmillo del séptimo | Cualquiera | Accesorio | ATQ +14 Crítico +10 % | 900 |
 
 ### El Afiador
-Vendedor ambulante con carro, toldo a rayas rojas y crema, farol y rueda que echa chispas. Se le oye el chifre antes de verlo. Está en las salazones, el monte, el puente, la fraga, el Pico, el castro, Libredón y el Alén («Yo voy a todas partes»), y cada puesto añade género al anterior. Compra a mitad de precio. Las monedas salen de los combates.
+Vendedor ambulante con carro, toldo a rayas rojas y crema, farol y rueda que echa chispas. Se le oye el chifre antes de verlo. Está en las salazones, el monte, el puente, la fraga, el Pico, el castro, los tres mapas del Acto III, Libredón y el Alén («Yo voy a todas partes»), y cada puesto añade género al anterior. Compra a mitad de precio. Las monedas salen de los combates.
 
 ### Guardado
 La historia avanza por puntos (`CHECKPOINTS`). Entre ellos se guarda solo al cambiar de equipo, comprar, abrir un cofre o ganar un combate. Los capítulos sueltos no guardan.
@@ -343,13 +356,19 @@ Tocón vivo de carballo: corteza, musgo, dos huecos por ojos y una caravilla por
 | Sapo de pozo | 84 | 28 | 9 | 26 | 9 | Oscuro | Agua |
 | Hondero | 110 | 70 | 9 | 4 | 15 | Agua | – |
 | Chuchona | 96 | 28 | 9 | 20 | 16 | Fuego | Oscuro |
-| Nubeiro, chuchona, fuego fatuo | Hecho: enemigos del Xiabre, el castro y el monte |
+| Raqueiro | 200 | 88 | 16 | 50 | 13 | Agua | – |
+| Cuervo del cabo | 150 | 82 | 10 | 40 | 20 | Sagrado | Oscuro |
+| Centolla vieja | 230 | 92 | 32 | 30 | 7 | Tierra | Agua, Fuego |
+| **O Vákner** | 1500 | 94 | 22 | 40 | 17 | Sagrado | Oscuro |
+| **O Sapo Vello** | 1700 | 82 | 24 | 60 | 11 | Tierra | Agua |
+| **O Urco (en la puerta)** | 1100 | 96 | 20 | 50 | 15 | Fuego | Agua |
+| **O Solpor** | 2100 | 78 | 24 | 78 | 15 | Agua, luego Oscuro | Fuego, Sagrado |
 | Sediento | 215 | 70 | 12 | 66 | 9 | Agua | Oscuro |
 | Raigón | 270 | 110 | 18 | 62 | 11 | Fuego | Agua |
 | Olvidado | 200 | 20 | 14 | 70 | 12 | Trueno | Oscuro |
 | **O Que Bebe** | 2300 | 92 | 24 | 60 | 15 | Sagrado | Oscuro, Agua |
 
-**Reparto de elementos.** Enemigos débiles a cada uno: Fuego 9, Trueno 7, Agua 6, Oscuro 5, Sagrado 4, Tierra 4. En cada tramo de la historia hacen falta al menos tres, y el grupo ya los tiene: Cernu y Artai llevan Trueno y Fuego; Breixo, Fuego y Agua; Sabela, Sagrado y Agua; Xabarín, Tierra; Eira, Oscuro; Pincheroto, los de sus criaturas. `tests/world.test.ts` avisa si un elemento pasa del 28 % de las debilidades.
+**Reparto de elementos.** Enemigos débiles a cada uno: Fuego 11, Agua 8, Trueno 7, Sagrado 6, Tierra 6, Oscuro 5. En cada tramo de la historia hacen falta al menos tres, y el grupo ya los tiene: Cernu y Artai llevan Trueno y Fuego; Breixo, Fuego y Agua; Sabela, Sagrado y Agua; Xabarín, Tierra; Eira, Oscuro; Pincheroto, los de sus criaturas. `tests/world.test.ts` avisa si un elemento pasa del 28 % de las debilidades.
 
 Los valores son de base: cada combate los multiplica (`power` para el daño y `bulk` para la vida, en `encounters.ts`) según el nivel con que se llega.
 
@@ -361,6 +380,10 @@ Los valores son de base: cada combate los multiplica (`power` para el daño y `b
 - **Olláparo.** Un ojo y ninguna malicia: «Nadie pasó. Yo lo vi». Resiste Tierra y es débil a lo Oscuro.
 - **La Sierpe del Pico.** Avisa antes del aliento. Al 40 % muda la piel y ataca más seguido.
 - **Lupa.** Dos hilos le devuelven 40 HP cada uno; se pueden cortar. Al 12 % suelta el cuchillo.
+- **O Vákner.** Guardaba el camino a la puerta y nadie le avisó de que estaba cerrada. Solo ataca a quien vuelve.
+- **O Sapo Vello.** Se traga a las almas para que no se cansen esperando. Al 10 % tose y las suelta.
+- **O Urco, en la puerta.** Huele a Breixo y cree que por fin viene. Al 20 % se da cuenta de que está vivo.
+- **O Solpor.** El sol, atascado cuarenta años en el mismo arco. A mitad de combate cambia de debilidad.
 - **O Que Bebe.** Al 50 % se abre y cambia de ataques. Débil a lo Sagrado.
 
 ### Equilibrio
@@ -383,7 +406,7 @@ Medido con `npx vite-node tools/tune.ts 150 "" ver`: 150 combates por fila, sin 
 | fogos | 99 % | 18 | 1,3 |
 | brezal | 99 % | 19 | 0,8 |
 | xabarin | 95 % | 31 | 1,5 |
-| riada | 98 % | 26 | 1,8 |
+| riada | 99 % | 26 | 1,7 |
 | o-que-sosten | 95 % | 62 | 1,1 |
 | patrulla | 99 % | 17 | 1,9 |
 | leva | 99 % | 20 | 2,6 |
@@ -397,9 +420,17 @@ Medido con `npx vite-node tools/tune.ts 150 "" ver`: 150 combates por fila, sin 
 | pozo | 100 % | 15 | 0,9 |
 | cisterna | 100 % | 18 | 1,1 |
 | lupa | 93 % | 50 | 2,9 |
-| raigames | 100 % | 17 | 0,8 |
-| esquecidos | 100 % | 19 | 2,6 |
-| ente | 91 % | 70 | 2,0 |
+| toxal | 99 % | 17 | 2,3 |
+| breixeira | 97 % | 15 | 2,5 |
+| vakner | 96 % | 45 | 2,9 |
+| sapovello | 95 % | 47 | 4,3 |
+| naufraxio | 100 % | 18 | 2,4 |
+| marusia | 100 % | 14 | 1,1 |
+| urco-porta | 99 % | 34 | 3,5 |
+| solpor | 98 % | 61 | 1,4 |
+| raigames | 100 % | 18 | 0,9 |
+| esquecidos | 100 % | 17 | 1,5 |
+| ente | 94 % | 73 | 3,6 |
 | asolagados | 100 % | 22 | 0,0 |
 | algas | 100 % | 18 | 1,0 |
 | amaro | 91 % | 47 | 3,7 |
@@ -441,7 +472,7 @@ El jugador automático usa los especiales en cuanto puede, con un 60 % de aciert
 5. **La vuelta.** Breixo se levanta con *Ferro aceso* y una espiral en la palma. Mismo enemigo, ahora débil al Fuego. Al 15 % el Urco se para, le huele la mano y vuelve al mar.
 6. **Cernu.** Lo ha visto ahogarse y volver. Regla del grupo: los discípulos no deben saberlo. Despedida de Camala y fin.
 
-**Se recoge en el Acto III:** en el Alén está el hombre de la red, y esta vez Breixo le ve la cara. Al final, el Urco va delante de los muertos, sin cadena.
+**Se recoge en el Acto IV:** en el Alén está el hombre de la red, y esta vez Breixo le ve la cara. Al final, el Urco va delante de los muertos, sin cadena.
 
 No se nombra a quien bebe a los muertos ni se insinúa que Lupa esté controlada.
 
@@ -476,8 +507,11 @@ Equilibrio de Caturo (250 combates):
 | **O Pico Sacro** | La pedra de abalar pide la verdad. Artai, el olláparo y la Serpe | Cernu coge la cuerda del sello, que solo se sujeta desde el otro lado, y muere. Los toros despiertan mansos |
 | **O castiñeiro** | Lo entierran bajo un castaño. Prometen volver a contárselo. Se une Artai | Los del carro rezan ante una tumba sin nombre |
 | **O alxibe** | Mazmorra bajo el castro, por donde Lupa metía a Xabarín | Sale al patio |
-| **Castro Lupario** | Un castro que duerme de pie. Dos hilos que cortar y Lupa | Lupa explica los sellos y pacta el silencio |
-| **Libredón e o Alén** | Mientras arriba cavan la tumba, el grupo baja. Tres luces, cada una de alguien, y Cernu aguantando la puerta | O Que Bebe cae y los nombres salen |
+| **Castro Lupario** | Un castro que duerme de pie. Dos hilos que cortar y Lupa | Lupa explica los sellos, y que alguien cerró la puerta |
+| **O Vákner** | De día se buscan tres pistas de qué hace la bestia. De noche ella sigue vuestro rastro por el mismo mapa: si se retrocede, gana terreno | El Vákner enseña el camino: por ahí pasaban los muertos |
+| **Teixido** | «Vai de morto quen non foi de vivo». Tres almas que subir a hombros sin pisar a las que cruzan. Sin combates hasta arriba | O Sapo Vello suelta a los que se tragó, y entre ellos a Clouto, el hermano de Eira |
+| **Ara Solis** | Tres discos de bronce llevan la luz del sol al altar. El Urco y O Solpor | Navia lo cuenta todo, la media concha vuelve al arco y la puerta se abre |
+| **Libredón e o Alén** | Mientras arriba cavan la tumba, el grupo baja. Tres luces, cada una de alguien, y Cernu aguantando la cuerda. Navia lo espera a la salida | O Que Bebe cae y los nombres salen |
 | **A aldea** | Regreso con todos y banquete, con muiñeira, olláparo y una cuchara de menos | «¿Y la red?» |
 | **O castiñeiro** | Visita a Cernu y despedidas | La cuchara aparece |
 | **Oitocentos anos despois** | Paio y las luces | «Un campo entero de estrellas» |
@@ -499,9 +533,11 @@ Todo lo extraño sale de la tradición gallega, llevado a antes de los nombres c
 | Olláparo | Hecho: jefe en el Pico Sacro, al que se engaña siendo «nadie» |
 | Nubeiro, chuchona, fuego fatuo | Hecho: enemigos del Xiabre, el castro y el monte |
 | Cidade asulagada | Hecho: mazmorra opcional. Las campanas son aquí cuernos |
-| San Andrés de Teixido | «Vai de morto quen non foi de vivo»: lagartos y sapos que son almas. Camino opcional |
+| Teixido | Hecho: «Vai de morto quen non foi de vivo», con lagartos y sapos que son almas, y la hierba de enamorar. Aún sin santo |
 | Pedras de abalar | Hecho: la entrada del Pico se mueve si se le dice la verdad |
-| Vákner | Bestia del camino a Fisterra. Jefe opcional del Acto III |
+| Vákner | Hecho: la bestia del camino a Fisterra, jefe del Acto III |
+| Ara Solis | Hecho: el altar del sol en el cabo, y la puerta por donde salen los muertos |
+| Raqueiros | Hecho: enemigos y un encargo, con el farol colgado del buey |
 
 ## 8. Dirección de arte
 
@@ -537,7 +573,7 @@ TypeScript, Vite y Canvas 2D. El motor (`src/combat/`) no conoce el dibujo: devu
 | `src/combat/` | Cola, fórmulas, relevo, IA enemiga y jugador automático |
 | `src/scenes/` | Título, combate, escenarios (`stage.ts`), sprites y efectos |
 | `src/data/regions.ts`, `src/scenes/atlas.ts` | Regiones, caminos y mapa de Iria |
-| `src/map/` | Exploración, guiones de cada capítulo (`act1.ts` a `act3.ts`), encargos (`errands.ts`), visitas libres y mazmorras opcionales (`roam.ts`), peleas de la historia (`fights.ts`) y dibujo de los mapas |
+| `src/map/` | Exploración, guiones de cada capítulo (`act1.ts` a `act4.ts`; `act4.ts` es el Acto III, que se hizo el último), encargos (`errands.ts`), visitas libres y mazmorras opcionales (`roam.ts`), peleas de la historia (`fights.ts`) y dibujo de los mapas |
 | `src/audio/` | Efectos, canciones y mezcla |
 | `src/save.ts`, `src/data/progress.ts` | Guardado y experiencia |
 | `src/ui/` | Menús, entrada y dibujo de interfaz |
@@ -551,4 +587,4 @@ TypeScript, Vite y Canvas 2D. El motor (`src/combat/`) no conoce el dibujo: devu
 2. Escuchar la música y los efectos, que solo se han medido por volumen.
 3. Nombre del protagonista a elegir (Breixo por defecto).
 4. Especiales combinados entre dos personajes y más conversaciones al descansar.
-5. Acto nuevo y postgame: ver [la propuesta](propuesta-acto-y-postgame.md).
+5. Postgame: ver [la propuesta](propuesta-acto-y-postgame.md).

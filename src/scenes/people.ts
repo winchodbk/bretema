@@ -100,6 +100,12 @@ const LOOKS: Record<string, Look> = {
   amaro: { style: 'long', hair: R.moss.slice(0, 4), beard: true, top: H.slate, legs: H.slate, trim: H.gold, robe: true, cape: H.mossy, weapon: 'staff', skin: [R.flesh[0], R.flesh[1], R.flesh[2], R.flesh[3]], eyes: R.seal[4], hat: { kind: 'horns', ramp: H.cream, trim: H.gold } },
   minia: { iris: H.leather[2], style: 'scarf', hair: H.raven, top: H.leather, legs: H.leather, trim: H.cream, robe: true, cloth: H.leaf },
   roi: { iris: H.gold[1], style: 'messy', hair: H.boar, top: H.cream, legs: H.leather, trim: H.leather },
+  carreteiro: { iris: H.leather[2], style: 'crop', beard: true, hair: H.copper, top: H.boar, legs: H.leather, trim: H.leaf, cape: H.leather, hat: { kind: 'wide', ramp: H.leather, trim: H.boar } },
+  raqueiro: { iris: H.slate[2], style: 'crop', beard: true, hair: H.raven, top: H.slate, legs: H.boar, trim: H.crimson, cape: H.mossy, weapon: 'hook', hat: { kind: 'hood', ramp: H.slate, trim: H.gold } },
+  navia: { style: 'loose', hair: H.white, top: H.cream, legs: H.cream, trim: H.leaf, robe: true, child: true, skin: [R.slate[4], R.slate[5], R.slate[6], R.cloth[4]], eyes: H.indigo[2], hat: { kind: 'wreath', ramp: H.leaf, trim: H.white } },
+  clouto: { style: 'long', hair: H.raven, top: H.leaf, legs: H.leather, trim: H.gold, skin: [R.slate[4], R.slate[5], R.slate[6], R.cloth[4]], eyes: H.indigo[2] },
+  tome: { iris: H.leaf[2], style: 'crop', hair: H.copper, top: H.indigo, legs: H.leather, trim: H.cream },
+  erica: { iris: H.indigo[2], style: 'scarf', hair: H.raven, top: H.crimson, legs: H.crimson, trim: H.cream, robe: true, apron: H.slate, cloth: H.cream },
   paio: { iris: H.slate[2], style: 'bald', hair: H.white, top: H.boar, legs: H.boar, trim: H.cream, robe: true },
   atanasio: { style: 'crop', hair: H.brown, top: H.leather, legs: H.leather, trim: H.cream, robe: true },
 };

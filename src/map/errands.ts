@@ -1,6 +1,8 @@
 /** Los encargos: uno por mazmorra. Se pueden hacer durante la historia o volviendo después desde el mapa. */
 import { audio } from '../audio/audio';
 import { AXUAR, CABALO, ESPERTAR, LANDRAS, quest, SABA, SOLTAS, VELA, VELLA, type QuestId } from '../data/quests';
+import { MARCO_ORDER, PLANTS, SOLIS_MAP } from '../data/lands';
+import { FANAIS, HERBA, MARCOS } from '../data/solpor';
 import type { Line } from '../data/script';
 import { battleOn, type StartFight } from './common';
 import type { Actor, MapScene, Script } from './map';
@@ -333,7 +335,122 @@ const soltas: Errand = (k) => {
   });
 };
 
-const HERE: Record<string, Errand> = { mamoa: axuar, furna: saba, monte: vela, fraga: landras, pico: vella, alxibe: cabalo, castro: espertar, alen: soltas };
+// ───────────── O Vákner: saludar a cuatro piedras por orden ─────────────
+
+const marcos: Errand = (k) => {
+  const { m, has, set } = k;
+  if (m.world!.at === 'besta') return;
+  const who = m.actor('carreteiro'), call = { x: who.x, y: who.y };
+  if (has('feito-marcos')) { who.hidden = true; return; }
+  let n = has('marcos') ? 4 : 0;
+  const note = () => { m.errand = n < 4 ? `Piedras saludadas: ${n} de 4` : 'Cuéntaselo al carretero'; };
+  if (has('encargo-marcos')) note(); else m.calls.push(call);
+  MARCOS.stones.forEach((line, i) => m.touch.set(`marco${i}`, function* () {
+    yield m.say([line]);
+    if (!has('encargo-marcos') || n === 4) return;
+    if (MARCO_ORDER.indexOf(i) < n) return void (yield m.say([{ text: MARCOS.idle }]));
+    yield m.ask(MARCOS.q, ...MARCOS.a);
+    if (m.answer) return;
+    const ok = MARCO_ORDER[n] === i;
+    n = ok ? n + 1 : 0;
+    audio.sfx(ok ? 'pedra' : 'stagger');
+    yield m.say([{ text: ok ? MARCOS.good : MARCOS.bad }]);
+    note();
+    if (n < 4) return;
+    set('marcos');
+    yield m.say(MARCOS.done);
+    m.persist?.();
+  }));
+  m.touch.set('carreteiro', function* () {
+    if (!has('encargo-marcos')) { yield m.say(MARCOS.ask); accept(k, 'marcos', call); return note(); }
+    if (n < 4) return void (yield m.say(MARCOS.wait));
+    yield m.say(MARCOS.end);
+    yield* finish(m, 'marcos');
+    yield m.walk(who, 1010, 272, 50);
+    who.hidden = true;
+  });
+};
+
+// ───────────── Teixido: tres flores entre seis ─────────────
+
+const herba: Errand = (k) => {
+  const { m, has, set } = k, who = m.add('tome', 176, 540, 'down'), call = { x: who.x, y: who.y };
+  if (has('feito-herba')) return void m.touch.set('tome', chat(m, HERBA.after));
+  const n = () => PLANTS.filter((_, i) => has(`flor${i}`)).length, note = () => { m.errand = n() < 3 ? `Hierba de enamorar: ${n()} de 3` : 'Lleva las flores a Tomé'; };
+  const grow = () => PLANTS.forEach(({ x, y }, i) => {
+    if (has(`flor${i}`)) return;
+    const [text, ok] = HERBA.plants[i], id = `mata${i}`, orb = { x, y: y - 4, r: 3, color: 'blue' as const };
+    m.orbs.push(orb);
+    m.spots.push({ id, x, y, half: 4 });
+    m.touch.set(id, function* () {
+      yield m.say([{ text }]);
+      yield m.ask(HERBA.q, ...HERBA.a);
+      if (m.answer) return;
+      if (!ok) return void (yield m.say(HERBA.no));
+      set(`flor${i}`);
+      m.orbs = m.orbs.filter((o) => o !== orb);
+      m.spots = m.spots.filter((s) => s.id !== id);
+      m.touch.delete(id);
+      audio.sfx('found');
+      note();
+      m.persist?.();
+    });
+  });
+  if (has('encargo-herba')) { grow(); note(); } else m.calls.push(call);
+  m.touch.set('tome', function* () {
+    if (!has('encargo-herba')) { yield m.say(HERBA.ask); accept(k, 'herba', call); grow(); return note(); }
+    if (n() < 3) return void (yield m.say(HERBA.wait));
+    yield m.say(HERBA.end);
+    yield* finish(m, 'herba');
+    m.touch.set('tome', chat(m, HERBA.after));
+  });
+};
+
+// ───────────── Ara Solis: apagar tres faroles antes de que vuelvan a encenderlos ─────────────
+
+const RELIT = 60;
+const fanais: Errand = (k) => {
+  const { m, has } = k, who = m.add('erica', 832, 580, 'left'), call = { x: who.x, y: who.y }, ids = ['fanal0', 'fanal1', 'fanal2'];
+  const lamps = ids.map((id) => { const o = SOLIS_MAP.props.find((q) => q.id === id)!; return { id, orb: { x: o.x, y: o.y - 24, r: 6, color: 'fire' as const } }; });
+  if (has('feito-fanais')) return void m.touch.set('erica', chat(m, FANAIS.after));
+  let left = 0, out = new Set<string>();
+  const note = () => { m.errand = !has('encargo-fanais') ? '' : out.size ? `Faroles apagados: ${out.size} de 3. Quedan ${Math.ceil(left)}` : 'Apaga los tres faroles de un tirón'; };
+  const light = () => { out = new Set(); m.orbs = [...m.orbs.filter((o) => !lamps.some((l) => l.orb === o)), ...lamps.map((l) => l.orb)]; };
+  light();
+  note();
+  if (!has('encargo-fanais')) m.calls.push(call);
+  m.ticks.push((dt) => {
+    if (!out.size || has('feito-fanais')) return;
+    left -= dt;
+    note();
+    if (left > 0) return;
+    light();
+    note();
+    m.play((function* (): Script { yield m.say(FANAIS.late); })());
+  });
+  for (const { id, orb } of lamps) m.touch.set(id, function* () {
+    if (!has('encargo-fanais') || has('feito-fanais')) return void (yield m.say(FANAIS.light));
+    if (out.has(id)) return;
+    if (!out.size) left = RELIT;
+    out.add(id);
+    m.orbs = m.orbs.filter((o) => o !== orb);
+    audio.sfx('early');
+    yield m.say([{ text: FANAIS.out }]);
+    note();
+    if (out.size < 3) return;
+    yield m.say(FANAIS.end);
+    yield* finish(m, 'fanais');
+    m.touch.set('erica', chat(m, FANAIS.after));
+  });
+  m.touch.set('erica', function* () {
+    if (has('encargo-fanais')) return void (yield m.say(FANAIS.wait));
+    yield m.say(FANAIS.ask);
+    accept(k, 'fanais', call);
+    note();
+  });
+};
+
+const HERE: Record<string, Errand> = { vakner: marcos, teixido: herba, solis: fanais, mamoa: axuar, furna: saba, monte: vela, fraga: landras, pico: vella, alxibe: cabalo, castro: espertar, alen: soltas };
 /** Pone en el mapa el encargo de ese sitio, si lo tiene. */
 export function errand(place: string, m: MapScene, fight: StartFight): void {
   const flags = m.world!.flags;
