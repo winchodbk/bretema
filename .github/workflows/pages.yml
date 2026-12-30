@@ -15,11 +15,10 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  publicar:
+  compilar:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.pages.outputs.page_url }}
+    outputs:
+      paquete: ${{ steps.nombre.outputs.paquete }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -29,8 +28,22 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      # Un nombre por intento: al relanzar no chocan dos paquetes iguales.
+      - id: nombre
+        run: echo "paquete=github-pages-${{ github.run_attempt }}" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-pages-artifact@v3
         with:
+          name: ${{ steps.nombre.outputs.paquete }}
           path: dist
+
+  publicar:
+    needs: compilar
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
       - id: pages
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: ${{ needs.compilar.outputs.paquete }}
