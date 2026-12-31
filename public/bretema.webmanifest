@@ -3,6 +3,7 @@
   "short_name": "Brétema",
   "description": "Un juego de rol por turnos.",
   "lang": "es",
+  "id": "/bretema/app",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
