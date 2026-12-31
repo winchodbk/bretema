@@ -28,7 +28,7 @@ import { QUESTS } from '../src/data/quests';
 /** Lo que se gana con los encargos; el del Xiabre da una pieza u otra. */
 const PRIZES = [...QUESTS.map((q) => q.gear), 'cinto', 'cairolobo'];
 
-const MAPS: Record<string, MapDef> = { monte: L.MONTE_MAP, ponte: L.PONTE_MAP, fraga: L.FRAGA_MAP, pico: L.PICO_MAP, vakner: L.VAKNER_MAP, teixido: L.TEIXIDO_MAP, solis: L.SOLIS_MAP, castro: L.CASTRO_MAP, alxibe: L.ALXIBE_MAP, libredon: L.LIBREDON_MAP, alen: L.ALEN_MAP };
+const MAPS: Record<string, MapDef> = { limia: L.LIMIA_MAP, monte: L.MONTE_MAP, ponte: L.PONTE_MAP, fraga: L.FRAGA_MAP, pico: L.PICO_MAP, vakner: L.VAKNER_MAP, teixido: L.TEIXIDO_MAP, solis: L.SOLIS_MAP, castro: L.CASTRO_MAP, alxibe: L.ALXIBE_MAP, libredon: L.LIBREDON_MAP, alen: L.ALEN_MAP };
 
 function until(b: Battle, id: string): BattleEvent[] {
   const all: BattleEvent[] = [];
@@ -229,7 +229,7 @@ describe('mapas de los tres actos', () => {
     }
   });
   it('todo lo que hay que tocar se alcanza, y los cofres también', () => {
-    const open: [MapDef, string[]][] = [[L.MONTE_MAP, []], [L.PONTE_MAP, []], [L.FRAGA_MAP, []], [L.PICO_MAP, ['abalar']], [L.CASTRO_MAP, ['porta']], [L.VAKNER_MAP, []], [L.TEIXIDO_MAP, []], [L.SOLIS_MAP, []], [L.ALXIBE_MAP, []], [L.LIBREDON_MAP, []], [L.ALEN_MAP, ['paso']]];
+    const open: [MapDef, string[]][] = [[L.MONTE_MAP, []], [L.PONTE_MAP, []], [L.FRAGA_MAP, []], [L.PICO_MAP, ['abalar']], [L.CASTRO_MAP, ['porta']], [L.VAKNER_MAP, []], [L.TEIXIDO_MAP, []], [L.SOLIS_MAP, []], [L.LIMIA_MAP, []], [L.ALXIBE_MAP, []], [L.LIBREDON_MAP, []], [L.ALEN_MAP, ['paso']]];
     for (const [d, gone] of open) {
       const q = reach(d, ...gone);
       for (const l of loot(d, ...d.loot!.map((x) => x.id))) expect(far(q, l), l.id).toBeLessThan(20);

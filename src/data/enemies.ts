@@ -342,6 +342,16 @@ const list: EnemyDef[] = [
     steal: { item: 'ondas', chance: 0.6 },
   },
   {
+    // Bruto llamó a los suyos desde la otra orilla y se dejó a uno. Contestó igual.
+    id: 'respondeu', name: 'O Que Respondeu', xp: 400, boss: true,
+    stats: { hp: 2100, mp: 0, atq: 90, def: 28, mag: 62, vel: 15 },
+    weak: ['trueno'], resist: ['agua', 'oscuro'],
+    pattern: ['x_lanza', 'x_nome', 'x_lanza', 'x_firme'],
+    warnings: { x_firme: 'Se cuadra. Va a contestar a algo que nadie ha preguntado.' },
+    phase: { at: 0.5, pattern: ['x_nome', 'x_lista', 'x_lanza', 'x_nome', 'x_firme'], line: 'Baja el escudo. Escucha, por si esta vez sí.' },
+    steal: { item: 'augardente', chance: 0.6 },
+  },
+  {
     id: 'ente', name: 'O Que Bebe', xp: 400, boss: true, big: true,
     stats: { hp: 2300, mp: 0, atq: 92, def: 24, mag: 60, vel: 15 },
     weak: ['sagrado'], resist: ['oscuro', 'agua'],

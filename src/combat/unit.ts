@@ -45,7 +45,9 @@ export const delay = (u: Unit): number => 100 / u.stats.vel;
 export const alive = (u: Unit): boolean => u.hp > 0;
 /** Con esta fracción de HP o menos se puede usar el especial. */
 export const LOW = 1 / 3;
-export const limitReady = (u: Unit): boolean => !!u.limit && u.charged && u.skills.length > 0 && alive(u) && u.hp <= u.stats.hp * LOW;
+/** Lo que sabe hacer ahora mismo: sin nombre no se sabe nada. */
+export const knows = (u: Unit): string[] => (getStatus(u, 'nameless') ? [] : u.skills);
+export const limitReady = (u: Unit): boolean => !!u.limit && u.charged && knows(u).length > 0 && alive(u) && u.hp <= u.stats.hp * LOW;
 export const getStatus = (u: Unit, id: StatusId): Status | undefined => u.statuses.find((s) => s.id === id);
 
 export const pieces = (worn: Outfit): Gear[] => Object.values(worn).map((id) => GEAR[id]).filter(Boolean);

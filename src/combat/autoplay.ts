@@ -36,6 +36,11 @@ export function autoAction(b: Battle): Action {
     const a = item('pan', low.id);
     if (a) return a;
   }
+  const lost = b.lost().find((x) => x !== u);
+  if (lost) {
+    const a: Action = { type: 'call', target: lost.id };
+    if (!b.invalid(a)) return a;
+  }
   const crowd = foes.filter((e) => !e.enemy?.inert).length > 1, hurt = allies.filter((a) => ratio(a) < 0.7).length;
   if (u.id === 'sabela' && hurt >= 3) {
     const a = can('arrolo') ?? can('nana');

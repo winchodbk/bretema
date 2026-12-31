@@ -9,7 +9,7 @@ export interface Stats {
   vel: number;
 }
 
-export type StatusId = 'focus' | 'defUp' | 'defend' | 'cover' | 'taunt' | 'poison' | 'blind';
+export type StatusId = 'focus' | 'defUp' | 'defend' | 'cover' | 'taunt' | 'poison' | 'blind' | 'nameless';
 
 export interface StatusSpec {
   id: StatusId;
@@ -121,6 +121,8 @@ export interface Encounter {
   /** Se pierde pase lo que pase: sin técnicas ni respuestas, y la historia sigue por la derrota. */
   doomed?: boolean;
   level: number;
+  /** Al enemigo se le puede llamar por su nombre, si se han encontrado: solo escucha tras cambiar de fase. */
+  naming?: { flag: string; names: string[]; right: string; deaf: string; wrong: string; done: string };
   /** Multiplica el ATQ y el MAG de los enemigos: los de antes vuelven crecidos. */
   power?: number;
   /** Multiplica sus HP; sin él, lo mismo que `power`. */

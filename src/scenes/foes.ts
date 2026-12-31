@@ -5,7 +5,7 @@ import { battler, SIZE, type PoseId } from './people';
 import { H, INK, mirror, Paint, R, tint, type Ramp } from './pixels';
 import { WOLF, wolfSheet } from './wolf';
 
-export type FoeId = 'lobo' | 'loba' | 'afogado' | 'vixia' | 'caturo' | 'estaca' | 'trasno' | 'sombra' | 'lavandeira' | 'tardo' | 'xabarin' | 'lexionario' | 'sagitario'
+export type FoeId = 'respondeu' | 'lobo' | 'loba' | 'afogado' | 'vixia' | 'caturo' | 'estaca' | 'trasno' | 'sombra' | 'lavandeira' | 'tardo' | 'xabarin' | 'lexionario' | 'sagitario'
   | 'decurion' | 'cobra' | 'ollaparo' | 'serpe' | 'lupa' | 'fio' | 'raigame' | 'esquecido' | 'ente' | 'urco' | 'urco_mar' | 'raposo' | 'fogo' | 'morcego' | 'penedo' | 'sapo' | 'fundeiro' | 'chuchona' | 'nubeiro' | 'sedento' | 'vella' | 'amaro' | 'lobishome' | 'raqueiro' | 'corvo' | 'centola' | 'vakner' | 'sapovello' | 'urco_porta' | 'solpor';
 export type FoePose = 'idle0' | 'idle1' | 'crouch' | 'leap' | 'hurt';
 export interface FoeSheet {

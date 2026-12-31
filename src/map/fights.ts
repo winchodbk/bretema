@@ -48,6 +48,7 @@ export const FIGHTS = {
   solpor: f(E.SOLPOR, 'solpor', 'A ciegas', 'Esa tarde el sol tampoco se puso.', true, 'A la sombra'),
   raigames: f(E.RAIGAMES, 'alen', 'Abajo', 'Hay sitio de sobra.'),
   esquecidos: f(E.ESQUECIDOS, 'alen', 'Abajo', 'Se os olvida a qué habíais venido.'),
+  respondeu: f(E.RESPONDEU, 'cabo', 'Presente', 'Sois seis más en la fila. Ninguno sabe a quién espera.', true, 'De frente'),
   asolagados: f(E.ASOLAGADOS, 'furna', 'Hay sitio en la mesa', 'Os ponen un plato. El pan es de barro.'),
   algas: f(E.ALGAS, 'furna', 'Hay sitio en la mesa', 'Os ponen un plato. El pan es de barro.'),
   amaro: f(E.AMARO, 'furna', 'El cuerno', 'La laguna vuelve a cerrarse. Arriba ni se nota.', true, 'Adelante'),

@@ -10,6 +10,7 @@ import { startAlxibe, startCastro, startEnterro, startFraga, startPico } from '.
 import { startAlen, startCampo, startCasa, startLibredon, startTumba } from './map/act3';
 import { startSolis, startTeixido, startVakner } from './map/act4';
 import type { Chapter, Fight } from './map/common';
+import { startLimia } from './map/limia';
 import { startFurnas, startMamoa } from './map/dungeon';
 import { errand } from './map/errands';
 import { ROAM } from './map/roam';
@@ -120,6 +121,7 @@ function toChapters(): void {
     jump('Teixido', 'teixido', 'vakner'),
     jump('Ara Solis', 'solis', 'solis'),
     jump('Libredón e o Alén', 'libredon', 'libredon'),
+    { label: 'O Limia (adelanto)', go: () => toLimia(visit('campo', 'limia', load())) },
     { label: 'Volver', go: toTitle },
   ], load() ? 'Con tu grupo, si ya llegaste. No guardan partida' : 'Se juegan sueltos: no guardan partida'));
 }
@@ -127,14 +129,17 @@ function toChapters(): void {
 /** Combate de la historia: usa y gasta lo que lleva el grupo, y al ganar vuelve al mapa. */
 function storyFight(map: MapScene, w: World, id: Fight, won: () => void): void {
   const f: FightDef = FIGHTS[id], row = members(w);
-  const encounter = { ...f.encounter, party: map.roaming ? row : fielded(w, f.encounter.party, f.encounter.guests) };
+  // Sin haber dado con la lista no hay nombres que probar.
+  const naming = f.encounter.naming && w.flags.includes(f.encounter.naming.flag) ? f.encounter.naming : undefined;
+  const encounter = { ...f.encounter, naming, party: map.roaming ? row : fielded(w, f.encounter.party, f.encounter.guests) };
   go(() => new BattleScene(input, {
     encounter, stage: f.ground === 'ponte' ? new BridgeStage() : new FieldStage(f.ground, encounter.enemies),
     song: f.boss ? 'jefe' : 'combate', intro: [], outro: [], seed, defeat: { title: f.title, sub: f.sub },
     // La formación solo se pregunta ante un jefe; en las demás vale el orden de la ficha.
     formation: !!f.boss, ready: f.ready,
     levels: levels(w.xp), items: w.items, worn: w.worn,
-    keep: (items, order) => {
+    keep: (items, order, named) => {
+      if (named) w.flags.push('limia-nome');
       w.items = items;
       if (f.boss) w.order = [...order, ...row.filter((x) => !order.includes(x))];
     },
@@ -223,6 +228,15 @@ function toStory(at: Checkpoint, w: World): void {
   });
 }
 
+/** El trozo del postgame que ya se puede jugar. Suelto: no guarda ni toca la historia. */
+function toLimia(w: World): void {
+  go(() => {
+    const map = new MapScene(input, L.LIMIA_MAP, w, 'limia');
+    startLimia(map, 'campo', { fight: (id, won) => storyFight(map, w, id, won), save: () => {}, go: toTitle, recruit: () => {}, dismiss: () => {} });
+    return map;
+  });
+}
+
 function toSalgadoiro(from: Checkpoint, w: World): void {
   go(() => {
     recruit(w, 'cernu');
@@ -274,7 +288,7 @@ function draw(): void {
 }
 
 // Para inspeccionar el juego desde la consola en desarrollo.
-if (import.meta.env.DEV) Object.assign(window, { game, input, step: update, toStory, toRegion, toAtlas, skipTo: (at: Checkpoint, stage: StageId) => visit(at, stage, null), STORY });
+if (import.meta.env.DEV) Object.assign(window, { game, input, step: update, toStory, toRegion, toAtlas, toLimia, skipTo: (at: Checkpoint, stage: StageId) => visit(at, stage, null), STORY });
 
 let last = 0;
 function frame(now: number): void {

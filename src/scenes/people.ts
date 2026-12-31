@@ -81,6 +81,7 @@ const LOOKS: Record<string, Look> = {
   lupa: { iris: H.gold[1], style: 'queen', hair: H.raven, top: H.crimson, legs: H.crimson, trim: H.gold, robe: true, cape: H.raven, weapon: 'sickle', blade: H.gold },
   tardo: { style: 'messy', hair: [H.boar[0], H.boar[0], H.boar[1], H.boar[2]], top: [H.boar[0], H.boar[0], H.boar[1], H.boar[2]], legs: H.boar, trim: H.boar, child: true, skin: [H.boar[0], H.boar[1], H.boar[2], H.boar[3]], eyes: R.fire[3] },
   estadea: { style: 'long', hair: [R.slate[3], R.slate[4], R.slate[5], R.slate[6]], top: [R.slate[2], R.slate[4], R.slate[5], R.slate[6]], legs: [R.slate[2], R.slate[4], R.slate[5], R.slate[6]], trim: R.seal, robe: true, skin: [INK, INK, R.slate[1], R.slate[1]], eyes: R.seal[4] },
+  respondeu: { plate: H.steel, style: 'helm', crest: H.white, hair: H.steel, top: H.steel, legs: H.slate, trim: H.slate, cape: H.slate, skin: [R.slate[4], R.slate[5], R.slate[6], R.cloth[4]], spear: true, weapon: 'spear', shield: H.slate },
   lexionario: { plate: H.steel, style: 'helm', crest: H.crimson, hair: H.steel, top: H.steel, legs: H.crimson, trim: H.crimson, spear: true, weapon: 'spear', shield: H.crimson },
   sagitario: { style: 'helm', hair: H.steel, top: H.leather, legs: H.crimson, trim: H.crimson, weapon: 'bow' },
   decurion: { plate: H.steel, style: 'helm', crest: H.white, hair: H.gold, top: H.steel, legs: H.crimson, trim: H.gold, cape: H.crimson, weapon: 'sword' },

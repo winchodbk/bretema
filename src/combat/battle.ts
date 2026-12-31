@@ -6,19 +6,25 @@ import { SKILLS } from '../data/skills';
 import type { Encounter, Skill, StatusId, TargetKind } from '../data/types';
 import { affinity, BLIND_HIT, rollDamage, type Affinity } from './formulas';
 import type { Rng } from './rng';
-import { alive, delay, enemyUnit, getStatus, limitReady, LOW, partyUnit, type Unit } from './unit';
+import { alive, delay, enemyUnit, getStatus, knows, limitReady, LOW, partyUnit, type Unit } from './unit';
 
 export const FIELD_SIZE = 4;
 
 export type Action =
   | { type: 'skill'; skill: string; target?: string }
   | { type: 'item'; item: string; target: string }
-  | { type: 'swap'; reserve: string };
+  | { type: 'swap'; reserve: string }
+  /** A un compañero que ha perdido el nombre. */
+  | { type: 'call'; target: string }
+  /** Al enemigo, por el suyo. */
+  | { type: 'name'; name: string };
 
 /** Respuesta a cada golpe de un ataque enemigo; null si no se acertó. */
 export type Reaction = 'parry' | 'dodge' | null;
 /** MP que devuelve cada golpe parado. */
 export const PARRY_MP = 2;
+/** Que lo llamen a uno por su nombre también da fuerzas. Equivocarse con el de otro, a él: fracción de sus HP. */
+export const CALL_MP = 8, WRONG_NAME = 0.06;
 /** Parte de su turno que pierde un enemigo al recibir su debilidad. Una vez por turno suyo, y sin turnos de regalo para nadie. */
 export const STAGGER = 0.35, STAGGER_BOSS = 0.2;
 
@@ -57,6 +63,10 @@ export class Battle {
   actor: Unit | null = null;
   result: 'victory' | 'defeat' | null = null;
 
+  /** Se ganó llamándolo por su nombre. */
+  named = false;
+  readonly naming: Encounter['naming'];
+
   private doomed: boolean;
   /** Reacciones al ataque enemigo en curso. */
   private reactions: Reaction[] = [];
@@ -66,6 +76,7 @@ export class Battle {
 
   constructor(encounter: Encounter, private rng: Rng, order: string[] = encounter.party, private kit: Loadout = {}) {
     this.level = encounter.level;
+    this.naming = encounter.naming;
     const party = order.map((id) => this.recruit(id));
     this.field = party.slice(0, FIELD_SIZE);
     this.reserve = party.slice(FIELD_SIZE);
@@ -231,6 +242,9 @@ export class Battle {
     }
   }
 
+  /** Los compañeros en pie que han olvidado quiénes son. */
+  lost(): Unit[] { return this.party.filter((u) => alive(u) && getStatus(u, 'nameless')); }
+
   /** Por qué no se puede hacer una acción, o null si es válida. */
   invalid(a: Action): string | null {
     const u = this.actor;
@@ -243,8 +257,13 @@ export class Battle {
       if (!item || !(this.items[a.item] > 0)) return 'No queda ninguno.';
       return this.targets(item.target).some((t) => t.id === a.target) ? null : 'Objetivo no válido.';
     }
+    if (a.type === 'call' || a.type === 'name') {
+      if (getStatus(u, 'nameless')) return 'No recuerda ni el suyo.';
+      if (a.type === 'call') return this.lost().some((t) => t.id === a.target) ? null : 'Sabe quién es.';
+      return this.naming?.names.includes(a.name) ? null : 'No conoce ese nombre.';
+    }
     const s = SKILLS[a.skill];
-    const known = ['attack', 'defend', ...(limitReady(u) ? [u.limit!] : []), ...u.skills, ...(u.enemy?.pattern ?? []), ...(u.enemy?.phase?.pattern ?? [])];
+    const known = ['attack', 'defend', ...(limitReady(u) ? [u.limit!] : []), ...knows(u), ...(u.enemy?.pattern ?? []), ...(u.enemy?.phase?.pattern ?? [])];
     if (!s || !known.includes(a.skill)) return 'No conoce esa habilidad.';
     if (u.mp < s.mp) return 'No tiene MP suficiente.';
     if (s.target === 'enemies' || s.target === 'allies' || s.target === 'self') return null;
@@ -278,6 +297,8 @@ export class Battle {
     u.t = this.now + delay(u);
     u.actions++;
     if (a.type === 'item') this.useItem(u, a.item, this.unit(a.target), ev);
+    else if (a.type === 'call') this.call(u, this.unit(a.target), ev);
+    else if (a.type === 'name') this.name(u, a.name, ev);
     else this.useSkill(u, SKILLS[a.skill], a.target, ev);
     if (alive(u)) this.tick(u, ['blind'], ev);
 
@@ -285,6 +306,32 @@ export class Battle {
     if (warning) ev.push({ type: 'message', text: warning, warning: true });
     this.actor = null;
     return ev;
+  }
+
+  private call(u: Unit, t: Unit, ev: BattleEvent[]): void {
+    ev.push({ type: 'act', unit: u.id, label: `¡${t.name}!`, targets: [t.id], mp: u.mp });
+    this.clear(t, 'nameless', ev);
+    const amount = Math.min(CALL_MP, t.stats.mp - t.mp);
+    if (!amount) return;
+    t.mp += amount;
+    ev.push({ type: 'mp', target: t.id, amount, mp: t.mp });
+  }
+
+  private name(u: Unit, name: string, ev: BattleEvent[]): void {
+    const foe = this.enemies.find((e) => alive(e) && e.enemy!.boss)!, n = this.naming!;
+    ev.push({ type: 'act', unit: u.id, label: `¡${name}!`, targets: [foe.id], mp: u.mp });
+    if (name !== n.right) {
+      ev.push({ type: 'message', text: n.wrong });
+      return this.heal(foe, Math.round(foe.stats.hp * WRONG_NAME), ev);
+    }
+    // Antes de tiempo lo oye, pero no se lo cree.
+    if (!foe.phased) {
+      ev.push({ type: 'message', text: n.deaf });
+      return this.stagger(foe, ev);
+    }
+    this.named = true;
+    this.result = 'victory';
+    ev.push({ type: 'message', text: n.done, warning: true }, { type: 'end', result: 'victory' });
   }
 
   private useItem(u: Unit, id: string, target: Unit, ev: BattleEvent[]): void {

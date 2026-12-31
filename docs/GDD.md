@@ -516,6 +516,13 @@ Equilibrio de Caturo (250 combates):
 | **O castiñeiro** | Visita a Cernu y despedidas | La cuchara aparece |
 | **Oitocentos anos despois** | Paio y las luces | «Un campo entero de estrellas» |
 
+### Adelanto del postgame: o Limia
+Se entra desde *Elegir capítulo* y no guarda. Es el vado y su jefe; lo que va antes está en [la propuesta](propuesta-acto-y-postgame.md).
+
+1. **El vado.** Se cruza de uno en uno y quien está en el agua olvida quién es. Se le devuelve con una frase que solo conoce quien ha jugado. Fallar no castiga. Breixo va el último, y son los demás quienes lo llaman.
+2. **El campamento.** Una lista con seis nombres y dos pistas más que descartan a cinco.
+3. **O Que Respondeu.** Quien recibe *Probarse un nombre* se queda sin técnicas ni especial hasta que otro gasta un turno en **Llamar**; pararlo entero lo evita. Con la mitad de la vida empieza a escuchar, y entonces su nombre termina el combate. Uno equivocado lo cura un 6 %. También se le puede vencer por la fuerza, con otro final. Sin parar nada y sin llamarlo: 97 % de victorias, 68 turnos.
+
 ## 7. Folclore
 
 Todo lo extraño sale de la tradición gallega, llevado a antes de los nombres cristianos. Regla: **ninguna criatura es mala porque sí**; el ente les ha quitado o torcido algo.
@@ -537,6 +544,7 @@ Todo lo extraño sale de la tradición gallega, llevado a antes de los nombres c
 | Pedras de abalar | Hecho: la entrada del Pico se mueve si se le dice la verdad |
 | Vákner | Hecho: la bestia del camino a Fisterra, jefe del Acto III |
 | Ara Solis | Hecho: el altar del sol en el cabo, y la puerta por donde salen los muertos |
+| Río Limia, o Leteo | Adelanto jugable: quien cruza olvida, y hay que llamarlo por su nombre |
 | Raqueiros | Hecho: enemigos y un encargo, con el farol colgado del buey |
 
 ## 8. Dirección de arte
@@ -587,4 +595,4 @@ TypeScript, Vite y Canvas 2D. El motor (`src/combat/`) no conoce el dibujo: devu
 2. Escuchar la música y los efectos, que solo se han medido por volumen.
 3. Nombre del protagonista a elegir (Breixo por defecto).
 4. Especiales combinados entre dos personajes y más conversaciones al descansar.
-5. Postgame: ver [la propuesta](propuesta-acto-y-postgame.md).
+5. Resto del postgame: ver [la propuesta](propuesta-acto-y-postgame.md).

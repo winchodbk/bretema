@@ -1,5 +1,5 @@
 import type { Battle, Action } from '../combat/battle';
-import { alive, limitReady, type Unit } from '../combat/unit';
+import { alive, getStatus, knows, limitReady, type Unit } from '../combat/unit';
 import { ITEMS } from '../data/items';
 import { SKILLS } from '../data/skills';
 import type { TargetKind } from '../data/types';
@@ -23,6 +23,7 @@ export class TurnMenu {
   stack: Menu[] = [];
 
   constructor(private b: Battle, private actor: Unit, private commit: (a: Action) => void) {
+    const lost = getStatus(actor, 'nameless'), skills = knows(actor);
     const special = limitReady(actor) ? SKILLS[actor.limit!] : null;
     const entries: Entry[] = [
       ...(special ? [{
@@ -30,12 +31,13 @@ export class TurnMenu {
         pick: () => this.aim(special.target, (target) => ({ type: 'skill', skill: special.id, target })),
       }] : []),
       { label: 'Atacar', desc: SKILLS.attack.desc, pick: () => this.aim('enemy', (target) => ({ type: 'skill', skill: 'attack', target })) },
-      { label: 'Habilidades', desc: actor.skills.length ? 'Técnicas propias. Gastan MP.' : 'Todavía no conoce ninguna.', disabled: !actor.skills.length, pick: () => this.skills() },
+      { label: 'Habilidades', desc: lost ? 'No recuerda ninguna. Alguien tiene que llamarlo.' : skills.length ? 'Técnicas propias. Gastan MP.' : 'Todavía no conoce ninguna.', disabled: !skills.length, pick: () => this.skills() },
+      ...(!lost && (b.naming || b.lost().length) ? [{ label: 'Llamar', desc: 'Por su nombre. Gasta el turno.', pick: () => this.call() }] : []),
       { label: 'Objetos', desc: 'Usa algo del zurrón.', disabled: !this.usable().length, pick: () => this.items() },
       { label: 'Defender', desc: SKILLS.defend.desc, pick: () => commit({ type: 'skill', skill: 'defend' }) },
       { label: 'Cambiar', desc: 'Cede el sitio a alguien de la reserva. Gasta el turno.', disabled: !b.reserve.some(alive), pick: () => this.swap() },
     ];
-    this.open(actor.name, entries);
+    this.open(lost ? '¿…?' : actor.name, entries);
   }
 
   get top(): Menu { return this.stack[this.stack.length - 1]; }
@@ -71,6 +73,14 @@ export class TurnMenu {
           : this.aim(s.target, (target) => ({ type: 'skill', skill: id, target })),
       };
     }));
+  }
+
+  private call(): void {
+    const n = this.b.naming, foe = this.b.enemies.find((e) => e.enemy!.boss);
+    this.open('Llamar', [
+      ...this.b.lost().map((u) => ({ label: u.name, points: this.b.field.includes(u) ? [u.id] : [], desc: 'Recuerda quién es, y con ello sus técnicas.', pick: () => this.commit({ type: 'call' as const, target: u.id }) })),
+      ...(n && foe ? [{ label: 'Al soldado', right: '…', points: [foe.id], desc: 'Uno de los nombres de la lista tiene que ser el suyo.', pick: () => this.open('Llamarlo', n.names.map((name) => ({ label: name, points: [foe.id], desc: 'Si no es el suyo, se lo queda y se cura un poco.', pick: () => this.commit({ type: 'name' as const, name }) }))) }] : []),
+    ]);
   }
 
   private items(): void {

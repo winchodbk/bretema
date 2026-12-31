@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { EARLY, LATER, SIDE } from '../src/data/encounters';
+import { Battle, type Reaction } from '../src/combat/battle';
+import { seeded } from '../src/combat/rng';
+import { getStatus } from '../src/combat/unit';
+import { EARLY, LATER, RESPONDEU, SIDE } from '../src/data/encounters';
+import { NAMES, RIGHT, VAO } from '../src/data/limia';
 import { ENEMIES } from '../src/data/enemies';
 import { CARREGAL, CLOTHES, WOLF_LOOP, XIABRE } from '../src/data/wilds';
 import { blocked, type MapDef } from '../src/data/village';
@@ -140,5 +144,61 @@ describe('elementos y enemigos', () => {
   it('todo enemigo sale en algún sitio', () => {
     const used = new Set(Object.values(FIGHTS).flatMap((f) => f.encounter.enemies));
     for (const id of Object.keys(ENEMIES)) if (id !== 'urco_mar') expect(used.has(id), id).toBe(true);
+  });
+});
+
+describe('el vado del Limia', () => {
+  const start = (phased = false) => {
+    const b = new Battle(RESPONDEU, seeded(3)), foe = b.enemies[0];
+    foe.phased = phased;
+    return { b, foe, turn: (id: string) => { b.actor = b.unit(id); } };
+  };
+  const steal = (b: Battle, target: string, r: Reaction[]) => { b.actor = b.enemies[0]; return b.perform({ type: 'skill', skill: 'x_nome', target }, r); };
+  it('el golpe quita el nombre, y con él las técnicas; pararlo entero, no', () => {
+    const { b, turn } = start(), who = b.field[1];
+    steal(b, who.id, ['parry']);
+    expect(getStatus(who, 'nameless')).toBeUndefined();
+    steal(b, who.id, [null]);
+    expect(getStatus(who, 'nameless')).toBeDefined();
+    turn(who.id);
+    expect(who.skills.length).toBeGreaterThan(0);
+    for (const s of who.skills) expect(b.invalid({ type: 'skill', skill: s, target: b.enemies[0].id })).not.toBeNull();
+    expect(b.invalid({ type: 'skill', skill: 'attack', target: b.enemies[0].id })).toBeNull();
+    expect(b.invalid({ type: 'call', target: who.id })).not.toBeNull();
+  });
+  it('un compañero lo devuelve llamándolo, y gasta su turno', () => {
+    const { b, turn } = start(), [who, friend] = b.field;
+    steal(b, who.id, [null]);
+    turn(friend.id);
+    b.now = 50;
+    b.perform({ type: 'call', target: who.id });
+    expect(getStatus(who, 'nameless')).toBeUndefined();
+    expect(friend.t).toBeGreaterThan(50);
+    expect(b.actor).toBeNull();
+    turn(friend.id);
+    expect(b.invalid({ type: 'call', target: who.id })).not.toBeNull();
+  });
+  it('a él solo se le llama por su nombre y cuando escucha; otro nombre lo cura', () => {
+    const n = RESPONDEU.naming!, early = start(), late = start(true), wrong = start(true);
+    early.turn('breixo');
+    early.b.perform({ type: 'name', name: n.right });
+    expect(early.b.result).toBeNull();
+    late.turn('breixo');
+    late.b.perform({ type: 'name', name: n.right });
+    expect([late.b.result, late.b.named]).toEqual(['victory', true]);
+    wrong.foe.hp = 100;
+    wrong.turn('breixo');
+    wrong.b.perform({ type: 'name', name: n.names.find((x) => x !== n.right)! });
+    expect(wrong.foe.hp).toBeGreaterThan(100);
+    expect(wrong.b.result).toBeNull();
+  });
+  it('sin la lista no hay nombres que probar', () => {
+    const b = new Battle({ ...RESPONDEU, naming: undefined }, seeded(3));
+    b.actor = b.field[0];
+    expect(b.invalid({ type: 'name', name: RESPONDEU.naming!.right })).not.toBeNull();
+  });
+  it('las pistas dejan un solo nombre', () => {
+    const said = [...VAO.list.slice(1), ...VAO.grave.slice(0, 1), ...VAO.boots.slice(0, 1)].map((l) => l.text).join(' ');
+    expect(NAMES.filter((n) => !said.includes(n.split(' ')[0]))).toEqual([RIGHT]);
   });
 });

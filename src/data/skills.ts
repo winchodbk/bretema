@@ -107,6 +107,11 @@ const list: Skill[] = [
   { id: 'x_embiste', name: 'Embestida', mp: 0, desc: '', kind: 'physical', target: 'enemy', power: 1.9, hits: [1.7], rhythms: [{ hits: [1.4, 1.8] }, { hits: [2.4], feints: [1.4] }], line: 'Se lanza con todo el monte detrás.' },
 
   // A fraga
+  // El soldado del Limia. El nombre solo se lo lleva si algún golpe llega.
+  { id: 'x_lanza', name: 'Lanza', mp: 0, desc: '', kind: 'physical', target: 'enemy', power: 1.15, hits: [1, 1.6], rhythms: [{ hits: [1.7], feints: [0.9] }, { hits: [0.9, 1.3, 2.2] }, { hits: [1, 2.3], feints: [1.7] }] },
+  { id: 'x_nome', name: 'Probarse un nombre', mp: 0, desc: '', kind: 'magic', target: 'enemy', power: 1, element: 'oscuro', hits: [1.5], rhythms: [{ hits: [1.1, 2.1] }, { hits: [2.2], feints: [1.2] }], status: { id: 'nameless', turns: 99 }, line: 'Prueba a decir tu nombre. Le queda casi bien.' },
+  { id: 'x_firme', name: 'Presente', mp: 0, desc: '', kind: 'physical', target: 'enemies', power: 1, hits: [1.6], brace: true, line: 'Golpea el escudo con la lanza. Contesta toda la fila, y no hay fila.' },
+  { id: 'x_lista', name: 'Pasar lista', mp: 0, desc: '', kind: 'magic', target: 'enemies', power: 0.7, element: 'agua', hits: [1.2, 2], rhythms: [{ hits: [1, 1.7, 2.6] }, { hits: [1.4, 2.6], feints: [2] }], line: 'Lee nombres que no son de nadie de aquí. El río sube a escuchar.' },
   { id: 'r_pilum', name: 'Pilum', mp: 0, desc: '', kind: 'physical', target: 'enemy', power: 1, hits: [0.9], rhythms: [{ hits: [1.5], feints: [0.75] }, { hits: [0.9, 1.3] }, { hits: [2.1], feints: [0.8, 1.4] }] },
   { id: 'r_gladio', name: 'Gladio', mp: 0, desc: '', kind: 'physical', target: 'enemy', power: 1.25, hits: [0.8, 1.2], rhythms: [{ hits: [0.8, 1.2, 1.6] }, { hits: [0.8, 1.9] }, { hits: [0.8, 1.15, 2.1] }] },
   { id: 'r_escudo', name: 'Escudos', mp: 0, desc: '', kind: 'status', target: 'allies', status: { id: 'defUp', turns: 2, value: 0.4 }, line: 'Juntan los escudos.' },

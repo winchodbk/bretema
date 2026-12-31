@@ -17,6 +17,7 @@ export const STAGES = {
   vakner: { level: 23, ids: LAST, gear: F },
   solis: { level: 25, ids: LAST, gear: F },
   libredon: { level: 27, ids: LAST, gear: G },
+  limia: { level: 29, ids: LAST, gear: G },
 } satisfies Record<string, Stage>;
 export type StageId = keyof typeof STAGES;
 

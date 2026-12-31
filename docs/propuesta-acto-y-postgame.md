@@ -1,6 +1,6 @@
 # Propuesta de postgame: *O río do esquecemento*
 
-El acto nuevo que se proponía aquí ya está hecho (Acto III, en el [documento de diseño](GDD.md)). El postgame **no está programado**: esto es una base para decidir.
+El acto nuevo que se proponía aquí ya está hecho (Acto III, en el [documento de diseño](GDD.md)). Del postgame ya se pueden jugar **el vado, el campamento y el jefe** (partes 3 y 4), desde *Elegir capítulo*. Faltan las partes 1 y 2, que el mapa se borre a la espalda del grupo y lo de «Qué más trae».
 
 ## La leyenda
 
@@ -54,7 +54,7 @@ El epílogo de Paio, en el siglo IX, sigue siendo la última escena de la histor
 
 ## Orden recomendado
 
-1. El vado y el jefe. Son la idea: si perder y recuperar el nombre no funciona en combate, lo demás sobra.
+1. El vado y el jefe. **Hecho, a falta de que lo pruebe una persona.** Si perder y recuperar el nombre no funciona en combate, lo demás sobra.
 2. La aldea sin nombres.
 3. Las historias de cada personaje, de una en una.
 

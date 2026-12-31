@@ -39,6 +39,7 @@ const STATUS: Record<StatusId, StatusLook> = {
   cover: { label: 'Cubierto', ramp: R.blue, icon: ['oooo...', 'o##ooo.', 'o##o###', 'o##o###', '.#.o###', '...o###', '....#..'] },
   taunt: { label: 'Provoca', ramp: R.red, icon: ['..oo#..', '..oo#..', '..oo#..', '...o#..', '.......', '..oo#..', '..oo#..'] },
   poison: { label: 'Veneno', ramp: R.moss, icon: ['...o...', '...o...', '..o##..', '..o##..', '.o####.', '.o####.', '..###..'] },
+  nameless: { label: 'Sin nombre', ramp: R.seal, icon: ['.oooo..', 'o....o.', '....oo.', '...oo..', '...o...', '.......', '...o...'] },
   blind: { label: 'Ciego', ramp: R.slate, icon: ['o......', '.o###..', '#.o.##.', '#..o..#', '.##.o#.', '..###o.', '......o'] },
 };
 const FALLEN_ICON = ['o.....o', '.o...#.', '..o.#..', '...o...', '..#.o..', '.#...o.', '#.....o'];
@@ -123,7 +124,7 @@ export interface BattleOptions {
   /** Texto del botón de la formación. */
   ready?: string;
   /** Lo que queda en el zurrón al ganar, y el orden elegido. */
-  keep?: (items: Record<string, number>, order: string[]) => void;
+  keep?: (items: Record<string, number>, order: string[], named: boolean) => void;
   /** Reparte la experiencia. Sin él, el combate no la da. */
   award?: (ids: string[], xp: number, field: string[]) => Gain[];
   /** Monedas que se ganan. */
@@ -246,10 +247,10 @@ export class BattleScene implements Scene {
       this.result = b.result;
       this.stage.reset();
       if (b.result === 'victory') {
-        this.o.keep?.({ ...b.items }, this.order);
+        this.o.keep?.({ ...b.items }, this.order, b.named);
         // Los caídos se levantan para la escena final; el resultado no cambia.
         for (const u of b.party) this.view.get(u.id)!.hp ||= 1;
-        for (const e of b.enemies) if (!e.enemy!.mercy) this.view.get(e.id)!.fade = 0;
+        for (const e of b.enemies) if (!e.enemy!.mercy && !b.named) this.view.get(e.id)!.fade = 0;
         const last = () => (this.o.won ? (this.phase = 'end') : this.o.onWin());
         const next = () => {
           const xp = reward(this.o.encounter);
@@ -930,10 +931,11 @@ export class BattleScene implements Scene {
       if (i === 0) text(g, `${name}:`, 8, y, { color: C.gold });
     });
 
-    // Con el especial son seis entradas en el mismo hueco.
-    const row = entries.length > 5 ? 8 : ROW;
+    // Con el especial son seis entradas en el mismo hueco. Si hay más, la lista corre.
+    const row = entries.length > 5 ? 8 : ROW, first = Math.max(0, Math.min(index - 3, entries.length - 6));
     entries.forEach((e, i) => {
-      const y = PANEL_Y + (row < ROW ? 2 : 4) + i * row, on = i === index;
+      if (i < first || i >= first + 6) return;
+      const y = PANEL_Y + (row < ROW ? 2 : 4) + (i - first) * row, on = i === index;
       if (on) {
         g.fillStyle = R.slate[1];
         g.fillRect(4, y - 1, 116, row);
@@ -973,7 +975,7 @@ export class BattleScene implements Scene {
       }
       if (now) cursor(g, x + 4, y + 3);
       const low = v.hp / u.stats.hp <= LOW, hot = low && !benched && limitReady(u) && Math.floor(this.time * 4) % 2;
-      text(g, u.name, x + 11, y + 7, { color: down ? C.off : hot ? C.low : now ? C.gold : benched ? C.dim : C.text });
+      text(g, v.status.has('nameless') ? '¿…?' : u.name, x + 11, y + 7, { color: down ? C.off : hot ? C.low : now ? C.gold : benched ? C.dim : C.text });
       text(g, `${v.hp}`, x + 64 + dx, y + 7, { align: 'right', color: down ? C.off : low ? C.low : C.text });
       text(g, `/${u.stats.hp}`, x + 65 + dx, y + 7, { color: down ? C.off : C.dim });
       bar(g, x + 86 + dx, y + 1, 40 - dx, v.shown / u.stats.hp, low ? R.red : R.moss.slice(0, 4));
