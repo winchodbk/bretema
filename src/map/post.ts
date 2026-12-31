@@ -233,7 +233,7 @@ const cintolo: Visit = (m, h) => {
 // ───────────── O monte queimado: un caldero que gotea ─────────────
 
 /** Lo que tarda en vaciarse el caldero. */
-export const LEAK = 9;
+export const LEAK = 11.5;
 const brasas: Visit = (m, h) => {
   const d = director(m, h), { p, flags } = d, T = LUME, done = () => flags.includes('post-pincheroto');
   m.song = 'camino';

@@ -50,9 +50,15 @@ const [mid, wide] = canvas(1, 1);
 /** Ampliación siempre entera en píxeles físicos: ningún píxel sale más grande que otro. */
 function resize(): void {
   const dpr = devicePixelRatio || 1;
-  const fit = Math.min((innerWidth * dpr) / W, (innerHeight * dpr) / H);
-  // En un móvil de pie manda el ancho: ahí se aprovecha entero, repartiendo los píxeles que no caben justos.
-  const whole = !(hints.touch && innerHeight > innerWidth), n = whole ? Math.max(1, Math.floor(fit)) : fit;
+  // En un móvil tumbado se deja sitio a los lados para los mandos: así no tapan ni diálogos ni menús.
+  let room = innerWidth;
+  if (hints.touch && innerWidth > innerHeight) {
+    const s = getComputedStyle(document.querySelector('#pad')!);
+    room -= 2 * (parseFloat(s.width) + Math.max(parseFloat(s.paddingLeft), parseFloat(s.paddingRight)) + 6);
+  }
+  const fit = Math.max(0.5, Math.min((room * dpr) / W, (innerHeight * dpr) / H));
+  // En un móvil se aprovecha el sitio entero, repartiendo los píxeles que no caben justos.
+  const whole = !hints.touch, n = whole ? Math.max(1, Math.floor(fit)) : fit;
   el.width = Math.round(W * n);
   el.height = Math.round(H * n);
   const k = !whole ? W * 2 * Math.ceil(n / 2 + 0.5) : n % 2 ? el.width * 2 : 1;

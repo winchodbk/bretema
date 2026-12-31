@@ -37,10 +37,11 @@ export type Script = Generator<Task, void, void>;
 
 export interface Actor { id: string; x: number; y: number; dir: Dir; walk: number; hidden: boolean }
 
-const SPEED = 66, RUN = 116;
+const SPEED = 66;
+export const RUN = 92;
 const REACH = 24;
 /** Separación entre los que van en fila. */
-const GAP = 13;
+const GAP = 19;
 /** Siluetas que se reutilizan para los muertos de la visión. */
 const DEAD = ['medamo', 'camala', 'reburro', 'aunia'];
 /** Los compañeros, por su nombre en los diálogos. */

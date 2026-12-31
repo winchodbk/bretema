@@ -15,6 +15,7 @@ import { blocked, TILE, type MapDef } from '../src/data/village';
 import { canCarve } from '../src/ui/capitals';
 import { FIGHTS } from '../src/map/fights';
 import { ROAM } from '../src/map/roam';
+import { RUN } from '../src/map/map';
 import { LEAK, TIDE } from '../src/map/post';
 import { members, newWorld, parse, part, recruit, visit, wear } from '../src/save';
 
@@ -78,7 +79,7 @@ describe('los cuatro sitios', () => {
     const open = ['lume0', 'lume1', 'lume2', 'lume3'];
     for (const id of [...open, 'arbo0', 'arbo1', 'arbo2', 'arbo3']) {
       const best = Math.min(...['fonte0', 'fonte1'].map((f) => { const o = find(M.BRASAS, f); return dist(walk(M.BRASAS, { x: o.x, y: o.y + 4 }, open.filter((x) => x !== id)), find(M.BRASAS, id)); }));
-      expect(best / 116, id).toBeLessThan(LEAK * 0.75);
+      expect(best / RUN, id).toBeLessThan(LEAK * 0.75);
     }
   });
   it('las galerías se pasan andando entre un golpe de agua y el siguiente', () => {

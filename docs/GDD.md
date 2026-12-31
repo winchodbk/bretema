@@ -237,7 +237,7 @@ La historia avanza por puntos (`CHECKPOINTS`). Entre ellos se guarda solo al cam
 Veintiocho, en `src/trophies.ts`. Se guardan aparte de la partida, así que una nueva no los borra. Los capítulos sueltos no dan ninguno. Los secretos salen con un interrogante hasta que se ganan.
 
 ### En el móvil
-Con pantalla táctil aparecen los mandos: **palanca al andar, y cuatro flechas separadas en menús y combates**, además de A, B y correr. Los avisos dejan de nombrar teclas. De pie, el juego ocupa el ancho y los mandos van debajo; tumbado, a los lados. También se puede tocar directamente cualquier opción. Con teclado, los mandos desaparecen.
+Con pantalla táctil aparecen los mandos: **palanca al andar, y cuatro flechas separadas en menús y combates**, además de A, B y correr. Los avisos dejan de nombrar teclas. De pie, el juego ocupa el ancho y los mandos van debajo; tumbado, en dos columnas a los lados, y el juego se ajusta al hueco para que ningún botón tape diálogos ni menús. También se puede tocar directamente cualquier opción. Con teclado, los mandos desaparecen.
 
 ## 4. Personajes
 
