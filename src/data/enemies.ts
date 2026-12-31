@@ -352,6 +352,75 @@ const list: EnemyDef[] = [
     steal: { item: 'augardente', chance: 0.6 },
   },
   {
+    // Los que viven debajo desde antes de que hubiera arriba. Todo lo que tienen es de oro, y todo está contado.
+    id: 'mouro', name: 'Mouro', xp: 60,
+    stats: { hp: 210, mp: 0, atq: 92, def: 22, mag: 60, vel: 13 },
+    weak: ['fuego'], resist: ['oscuro'],
+    pattern: ['v_farpa', 'v_ouro', 'v_farpa'],
+    steal: { item: 'augamel', chance: 0.4 },
+  },
+  {
+    id: 'cintolo', name: 'O rei Cintolo', xp: 400, boss: true,
+    stats: { hp: 1300, mp: 0, atq: 92, def: 26, mag: 64, vel: 14 },
+    weak: ['sagrado'], resist: ['tierra', 'oscuro'],
+    pattern: ['v_conta', 'v_ouro', 'v_conta', 'v_peche'],
+    warnings: { v_peche: 'El rey cierra el puño. La cueva se encoge un poco.' },
+    phase: { at: 0.45, pattern: ['v_ouro', 'v_peche', 'v_conta'], line: 'Ha perdido la cuenta. Eso sí que no lo perdona.' },
+    steal: { item: 'augamel', chance: 0.8 },
+  },
+  {
+    // Una brasa que se ha soltado de la madre.
+    id: 'tizon', name: 'Tizón', xp: 60,
+    stats: { hp: 180, mp: 0, atq: 40, def: 14, mag: 82, vel: 16 },
+    weak: ['agua'], resist: ['fuego', 'tierra'],
+    pattern: ['v_muxica', 'v_muxica', 'v_lingoa'],
+  },
+  {
+    // No tiene maldad. Tiene hambre, que es peor.
+    id: 'queima', name: 'A Queima', xp: 400, boss: true,
+    stats: { hp: 1700, mp: 0, atq: 60, def: 24, mag: 88, vel: 17 },
+    weak: ['oscuro'], resist: ['fuego', 'tierra'],
+    pattern: ['v_lingoa', 'v_muxica', 'v_lingoa', 'v_queimada'],
+    warnings: { v_queimada: 'El fuego se agacha. Va a tomar aire.' },
+    phase: { at: 0.4, pattern: ['v_queimada', 'v_lingoa', 'v_muxica'], line: 'Se ha quedado en las brasas. Ahora sí se la puede mojar.', weak: ['agua', 'oscuro'] },
+    steal: { item: 'empanada', chance: 0.6 },
+  },
+  {
+    // Vuela delante de la tormenta para avisar. Avisa a picotazos.
+    id: 'treboeiro', name: 'Pájaro de tormenta', xp: 60,
+    stats: { hp: 190, mp: 0, atq: 84, def: 14, mag: 70, vel: 21 },
+    weak: ['tierra'], resist: ['trueno'],
+    pattern: ['v_farpa', 'v_lampo', 'm_picado'],
+    steal: { item: 'augamel', chance: 0.3 },
+  },
+  {
+    // Una nube con sombrero. Le preguntan mucho y contesta siempre lo mismo.
+    id: 'tronante', name: 'O Tronante', xp: 400, boss: true,
+    stats: { hp: 2000, mp: 0, atq: 70, def: 24, mag: 90, vel: 18 },
+    weak: ['tierra'], resist: ['trueno', 'agua'],
+    pattern: ['v_lampo', 'v_balde', 'v_lampo', 'v_trono'],
+    warnings: { v_trono: 'Se hace un silencio muy corto. Es la luz, que va delante.' },
+    phase: { at: 0.5, pattern: ['v_trono', 'v_lampo', 'v_lampo', 'v_balde'], line: 'Se le vuela el sombrero. No le ha hecho gracia.' },
+    steal: { item: 'augamel', chance: 0.8 },
+  },
+  {
+    id: 'terron', name: 'Terrón', xp: 60,
+    stats: { hp: 260, mp: 0, atq: 96, def: 36, mag: 50, vel: 9 },
+    weak: ['trueno'], resist: ['tierra', 'fuego'],
+    pattern: ['v_barro', 'p_croio', 'v_viga'],
+    steal: { item: 'empanada', chance: 0.4 },
+  },
+  {
+    // Le han sacado lo de dentro a cestos. Se ha levantado a buscarlo.
+    id: 'baleiro', name: 'O Monte Baleiro', xp: 400, boss: true,
+    stats: { hp: 2300, mp: 0, atq: 100, def: 38, mag: 60, vel: 13 },
+    weak: ['trueno'], resist: ['tierra', 'fuego'],
+    pattern: ['v_viga', 'v_barro', 'v_viga', 'v_ruina'],
+    warnings: { v_ruina: 'Cae polvo del techo. El monte ha dejado de sujetarse.' },
+    phase: { at: 0.5, pattern: ['v_ruina', 'v_viga', 'v_barro', 'v_viga'], line: 'Se le cae la cara. Debajo hay galerías, y más galerías.' },
+    steal: { item: 'empanada', chance: 0.8 },
+  },
+  {
     id: 'ente', name: 'O Que Bebe', xp: 400, boss: true, big: true,
     stats: { hp: 2300, mp: 0, atq: 92, def: 24, mag: 60, vel: 15 },
     weak: ['sagrado'], resist: ['oscuro', 'agua'],

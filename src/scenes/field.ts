@@ -7,10 +7,11 @@ import { broadleaf, cells, fbm, fern, frame, hash, leaves, noise, ridge, sky, to
 import { battler, SIZE } from './people';
 import { bayer, blend, blit, canvas, crop, dissolve, H, INK, Paint, R } from './pixels';
 import { IMPACT, Shore, type EnemyLook, type Stage } from './stage';
+import { bloom, cast, contact, vignette } from './light';
 import { drawFog, drawSplashes, Motes, Rain, type Drift } from './weather';
 
 type G = CanvasRenderingContext2D;
-export type Ground = 'praia' | 'camino' | 'sal' | 'cova' | 'furna' | 'monte' | 'fraga' | 'castro' | 'alen' | 'cabo' | 'solpor';
+export type Ground = 'praia' | 'camino' | 'sal' | 'cova' | 'furna' | 'monte' | 'fraga' | 'castro' | 'alen' | 'cabo' | 'solpor' | 'ouro' | 'mina' | 'lume';
 interface Place { id: FoeId; x: number; y: number }
 
 type Rnd = () => number;
@@ -241,15 +242,29 @@ function paintCape(low: boolean): HTMLCanvasElement {
   return p.c;
 }
 
+/** La cueva del rey: la misma piedra, con el brillo de lo que hay amontonado. */
+function paintHoard(): HTMLCanvasElement {
+  const c = blend(paintCave(false), '#c08a2c', (_, y) => 0.12 + Math.max(0, y - 40) * 0.0022, 12), p = new Paint(AW, 180), rnd = seeded(77), g = c.getContext('2d')!;
+  for (const [x, y, s] of [[22, 88, 20], [70, 84, 14], [158, 83, 17], [286, 88, 22], [240, 84, 11]]) {
+    p.ball(x, y, s * 1.3, s * 0.62, [R.bronze[0], R.bronze[1], R.bronze[2], R.bronze[3]]);
+    for (let i = 0; i < s * 5; i++) { const u = rnd() * 2 - 1, v = rnd() - 0.6; p.px(R.bronze[rnd() > 0.55 ? 3 : 1], x + u * s * 1.15, y + v * s * 0.8, 2, 1); if (rnd() > 0.93) p.px('#fff6c8', x + u * s, y + v * s * 0.7); }
+  }
+  for (let i = 0; i < 46; i++) { const x = rnd() * AW, y = 92 + rnd() * 40; p.px(R.bronze[1], x, y + 1, 3, 1).px(R.bronze[3], x, y, 2, 1); }
+  g.drawImage(p.c, 0, 0);
+  return c;
+}
+
 const PAINT: Record<Exclude<Ground, 'praia'>, () => HTMLCanvasElement> = {
   camino: () => paintField(false), sal: () => paintField(true), cova: () => paintCave(false), furna: () => paintCave(true),
   monte: () => paintWood(false), fraga: () => paintWood(true), castro: paintCastro, alen: paintAlen, cabo: () => paintCape(false), solpor: () => paintCape(true),
+  lume: () => blend(paintWood(true), '#c2451e', (_, y) => 0.42 - Math.abs(y - 78) * 0.004, 14),
+  ouro: () => paintHoard(), mina: () => blend(paintCave(false), '#a8492a', (_, y) => 0.42 - y * 0.0008, 10),
 };
 
 /** Sitios según cuántos sean. Caturo tiene el suyo, con Sabela atada detrás. */
 const PLACES: Record<number, [number, number][]> = { 1: [[118, 112]], 2: [[134, 103], [106, 120]], 3: [[132, 100], [98, 111], [134, 124]] };
 /** Lupa delante y sus dos hilos detrás; los enormes ocupan medio campo. */
-const SPECIAL: Record<string, [number, number][]> = { lupa: [[130, 118], [70, 104], [104, 100]], serpe: [[76, 124]], ente: [[80, 126]], ollaparo: [[112, 118]], urco: [[128, 114]], urco_mar: [[128, 114]], urco_porta: [[128, 114]], vakner: [[126, 114]], sapovello: [[124, 114]] };
+const SPECIAL: Record<string, [number, number][]> = { lupa: [[130, 118], [70, 104], [104, 100]], serpe: [[76, 124]], ente: [[80, 126]], ollaparo: [[112, 118]], urco: [[128, 114]], urco_mar: [[128, 114]], urco_porta: [[128, 114]], vakner: [[126, 114]], sapovello: [[124, 114]], cintolo: [[124, 113]], queima: [[122, 116]], tronante: [[122, 110]], baleiro: [[116, 118]] };
 const CATURO: Place[] = [{ id: 'caturo', x: 134, y: 119 }, { id: 'estaca', x: 58, y: 105 }, { id: 'estaca', x: 96, y: 105 }];
 
 export class FieldStage implements Stage {
@@ -274,11 +289,11 @@ export class FieldStage implements Stage {
   constructor(place: Ground, enemies: string[]) {
     this.shore = place === 'praia' ? new Shore() : null;
     this.bg = place === 'praia' ? null : PAINT[place]();
-    this.dry = ['cova', 'furna', 'alen', 'cabo', 'solpor'].includes(place);
+    this.dry = ['cova', 'furna', 'alen', 'cabo', 'solpor', 'ouro', 'mina', 'lume'].includes(place);
     if (place === 'alen') [this.near, this.far] = [this.near, this.far].map((f) => blend(f, R.seal[1], () => 0.7));
-    const air: Partial<Record<Ground, [Drift, number][]>> = { camino: [['leaf', 12]], fraga: [['ember', 9]], monte: [['fly', 16], ['leaf', 5]], cova: [['dust', 26]], furna: [['dust', 14]], castro: [['ember', 14]], alen: [['soul', 34]], cabo: [['leaf', 7]], solpor: [['ember', 18]] };
+    const air: Partial<Record<Ground, [Drift, number][]>> = { camino: [['leaf', 12]], fraga: [['ember', 9]], monte: [['fly', 16], ['leaf', 5]], cova: [['dust', 26]], furna: [['dust', 14]], castro: [['ember', 14]], alen: [['soul', 34]], cabo: [['leaf', 7]], solpor: [['ember', 18]], lume: [['ember', 26]], ouro: [['dust', 30]], mina: [['dust', 34]] };
     this.motes = (air[place] ?? []).map(([k, n]) => new Motes(k, n, GROUND));
-    if (place === 'solpor') [this.near, this.far] = [this.near, this.far].map((f) => blend(f, '#c9685a', () => 0.6));
+    if (place === 'solpor' || place === 'lume') [this.near, this.far] = [this.near, this.far].map((f) => blend(f, '#c9685a', () => 0.6));
     this.torches = place === 'castro';
     this.held = enemies.includes('caturo');
     this.foes = this.held ? CATURO : enemies.map((id, i) => { const [x, y] = (SPECIAL[enemies[0]] ?? PLACES[enemies.length])[i]; return { id: id as FoeId, x, y }; });
@@ -288,9 +303,11 @@ export class FieldStage implements Stage {
 
   update(dt: number): void { this.t += dt; if (this.shore) this.shore.update(dt); else this.rain.update(dt); this.motes.forEach((m) => m.update(dt)); }
   back(g: G): void { if (!this.bg) return this.shore!.back(g); g.drawImage(this.bg, 0, 0); drawFog(g, this.far, 52, this.t * 6); if (this.torches) this.flames(g); if (!this.dry) drawSplashes(g, this.t, 14, 90, GROUND); }
-  front(g: G): void { if (this.shore) return this.shore.front(g); this.motes.forEach((m) => m.draw(g)); drawFog(g, this.near, 110, this.t * 10); if (!this.dry) this.rain.draw(g); }
+  front(g: G): void { if (this.shore) return this.shore.front(g); this.motes.forEach((m) => m.draw(g)); drawFog(g, this.near, 110, this.t * 10); if (!this.dry) this.rain.draw(g); vignette(g, GROUND + 14); }
   private flames(g: G): void {
     for (const x of [109, 237]) {
+      bloom(g, x, 56, 52 + (Math.floor(this.t * 9 + x) % 3), '#ff8030', 0.42);
+      bloom(g, x, 100, 46, '#c8581e', 0.3);
       const f = Math.floor(this.t * 9 + x) % 4, r = (c: string, dx: number, dy: number, w: number, h: number) => { g.fillStyle = c; g.fillRect(x + dx, 58 + dy, w, h); };
       r(R.fire[0], -4, -4, 8, 6);
       r(R.fire[1], -3, -8 - (f % 2), 6, 10);
@@ -333,8 +350,9 @@ export class FieldStage implements Stage {
         pose = 'hurt';
         dx = s.still ? 0 : -Math.round(v.flash * 4);
       }
-      g.fillStyle = INK;
-      for (let sy = -3; sy <= 3; sy++) for (let sx = -s.foot; sx <= s.foot; sx++) if ((sx / s.foot) ** 2 + (sy / 3) ** 2 < 1 && bayer(f.x + sx, f.y + sy) < 0.6 * (v?.fade ?? 1)) g.fillRect(f.x + sx + dx, f.y + sy + dy, 1, 1);
+      const k = v?.fade ?? 1;
+      if (!s.still) cast(g, s.pose[pose], f.x + dx, f.y + dy, s.x, s.y, -0.7, 0.3, 0.24 * k);
+      contact(g, f.x + dx, f.y + dy, s.foot + 2, s.foot > 30 ? 7 : 4, k);
       dissolve(g, v && v.flash > 0.7 ? s.white : s.pose[pose], f.x - s.x + dx, f.y - s.y + dy, v?.fade ?? 1);
     });
   }

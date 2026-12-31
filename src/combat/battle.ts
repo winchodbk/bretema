@@ -54,6 +54,10 @@ export type BattleEvent =
   | { type: 'message'; text: string; warning?: boolean }
   | { type: 'end'; result: 'victory' | 'defeat' };
 
+/** Si se llega con menos gente de la prevista: fuerza y vida, según cuántos sean. Seis es la medida. */
+const FORCE = [0, 0.4, 0.52, 0.68, 0.82, 0.93, 1], LIFE = [0, 0.25, 0.42, 0.6, 0.78, 0.92, 1];
+const ease = (table: number[], n: number, meant?: number): number => (meant ? Math.min(1, table[Math.min(6, n)] / table[meant]) : 1);
+
 export class Battle {
   readonly field: Unit[];
   readonly reserve: Unit[];
@@ -80,7 +84,7 @@ export class Battle {
     const party = order.map((id) => this.recruit(id));
     this.field = party.slice(0, FIELD_SIZE);
     this.reserve = party.slice(FIELD_SIZE);
-    this.enemies = encounter.enemies.map((id, i) => enemyUnit(ENEMIES[id], i, encounter.power, encounter.bulk));
+    this.enemies = encounter.enemies.map((id, i) => enemyUnit(ENEMIES[id], i, (encounter.power ?? 1) * ease(FORCE, order.length, encounter.crowd), (encounter.bulk ?? encounter.power ?? 1) * ease(LIFE, order.length, encounter.crowd)));
     // Enemigos repetidos: A, B, C…
     for (const e of this.enemies) {
       const same = this.enemies.filter((x) => x.enemy === e.enemy);
@@ -179,6 +183,8 @@ export class Battle {
       const c = getStatus(ally, 'cover');
       if (c?.sourceId === u.id) this.clear(ally, 'cover', ev);
     }
+    // Si ya nadie se acuerda de nada, no queda quien llame: alguien tiene que acordarse solo.
+    if (u.side === 'party' && getStatus(u, 'nameless') && !this.party.some((x) => alive(x) && !getStatus(x, 'nameless'))) this.clear(u, 'nameless', ev);
     this.tick(u, ['defend', 'defUp', 'taunt'], ev);
     if (u.regen.hp && u.hp < u.stats.hp) this.heal(u, Math.max(1, Math.round(u.stats.hp * u.regen.hp)), ev);
     if (u.regen.mp && u.mp < u.stats.mp) {

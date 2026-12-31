@@ -1,4 +1,5 @@
 /** Ficha del grupo en el mapa: nivel, técnicas y equipo, con el personaje vestido como lo lleva. */
+import { tr } from './lang';
 import { audio } from '../audio/audio';
 import { CHARACTERS } from '../data/characters';
 import { bonus, GEAR, perks, SLOTS } from '../data/gear';
@@ -51,8 +52,8 @@ export class PartySheet {
     if (mouse.clicked) {
       const i = Math.floor((mouse.y - 13) / 24);
       if (mouse.x < 96 && i >= 0 && i < n) { this.index = i; this.slot = -1; }
-      else if (mouse.x > 98 && mouse.y > 94 && mouse.y < 140) {
-        const s = Math.min(3, Math.floor((mouse.y - 95) / 11));
+      else if (mouse.x > 98 && mouse.y > 102 && mouse.y < 140) {
+        const s = Math.min(3, Math.floor((mouse.y - 103) / 9));
         if (this.slot === s) this.cycle(1);
         else this.slot = s;
       }
@@ -124,16 +125,16 @@ export class PartySheet {
       text(g, `${v}`, x + 46, y, { align: 'right' });
     });
 
-    panel(g, 98, 55, 218, 36);
+    panel(g, 98, 55, 218, 46);
     def.learn.forEach(([at, skill], i) => {
-      const x = 107 + (i % 2) * 105, y = 66 + Math.floor(i / 2) * 10, known = at <= lv, k = SKILLS[skill];
+      const x = 107 + (i % 2) * 105, y = 65 + Math.floor(i / 2) * 8, known = at <= lv, k = SKILLS[skill];
       text(g, k.name, x, y, { color: known ? C.text : C.off });
       text(g, known ? `${k.mp}` : `Nv ${at}`, x + 97, y, { align: 'right', color: known ? R.blue[3] : C.bronze });
     });
 
-    panel(g, 98, 92, 218, 49, this.slot >= 0);
+    panel(g, 98, 102, 218, 39, this.slot >= 0);
     SLOTS.forEach(([slot, label], i) => {
-      const y = 104 + i * 11, piece = worn[slot] ? GEAR[worn[slot]!] : null, on = this.slot === i, more = choices(this.w, id, slot).length > 0;
+      const y = 112 + i * 9, piece = worn[slot] ? GEAR[worn[slot]!] : null, on = this.slot === i, more = choices(this.w, id, slot).length > 0;
       if (on) cursor(g, 101, y - 4);
       text(g, label, 108, y, { color: C.dim });
       const none = slot === 'arma' ? def.weapon.name : slot === 'roupa' ? 'La de siempre' : 'Nada';
@@ -146,12 +147,12 @@ export class PartySheet {
     if (this.slot >= 0) {
       const slot = SLOTS[this.slot][0], gear = worn[slot];
       text(g, gear ? GEAR[gear].desc : 'Lo que traía puesto.', 107, 153, { color: C.dim });
-      text(g, gear ? perks(GEAR[gear]) : slot === 'arma' ? bonus({ atq: def.weapon.atq || undefined, mag: def.weapon.mag || undefined }) : '', 107, 163, { color: R.blue[3] });
+      text(g, gear ? perks(GEAR[gear]) : slot === 'arma' ? bonus({ atq: def.weapon.atq || undefined, mag: def.weapon.mag || undefined }) : '', 107, 163, { color: R.blue[3], raw: true });
     } else {
       const limit = SKILLS[def.limit];
       text(g, `${limit.name}:`, 107, 153, { color: C.gold });
       text(g, 'Especial', 307, 153, { align: 'right', color: C.low });
-      text(g, `${limit.desc.split('. ')[0].replace(/\.$/, '')}.`, 107, 163, { color: C.dim });
+      text(g, `${tr(limit.desc).split('. ')[0].replace(/\.$/, '')}.`, 107, 163, { color: C.dim, raw: true });
     }
     text(g, this.slot < 0 ? 'Arriba y abajo: elegir   Izq. y der.: orden   Enter: equipo' : 'Izquierda y derecha: cambiar   Esc: listo', 160, 177, { align: 'center', color: C.dim });
   }

@@ -8,6 +8,7 @@ import { SKILLS } from '../data/skills';
 import type { Outfit } from '../data/gear';
 import type { CreatureId, Encounter, StatusId } from '../data/types';
 import { bar, C, cursor, icon, number, panel, text, wrap } from '../ui/draw';
+import { tr } from '../ui/lang';
 import { title } from '../ui/capitals';
 import { Dialog } from '../ui/dialog';
 import { audio } from '../audio/audio';
@@ -21,6 +22,8 @@ import { AH, AW, GROUND } from './backdrop';
 import { CREATURE, creatureSheet } from './creatures';
 import { Fx } from './fx';
 import { bayer, blit, canvas, crop, density, dissolve, INK, Paint, R } from './pixels';
+import { cast, contact } from './light';
+import type { Report } from '../trophies';
 import type { Scene } from './scene';
 import { dress } from './people';
 import { FOOT, HEADS, heroSheet, type HeroSheet, type PoseId } from './sprites';
@@ -114,6 +117,8 @@ export interface BattleOptions {
   /** Cartel tras ganar. Sin él, se sigue directamente con onWin. */
   won?: { title: string };
   onWin: () => void;
+  /** Cuenta cómo ha ido, al ganar. */
+  report?: (r: Report) => void;
   song?: SongId;
   /** Nivel de cada uno; sin él, el del encuentro. Lo mismo con el zurrón y la ropa. */
   levels?: Record<string, number>;
@@ -159,6 +164,7 @@ export class BattleScene implements Scene {
   private streak = 0;
   private luck: () => number;
   private special: Special | null = null;
+  private tally = { parries: 0, threats: 0, hurt: 0, falls: 0, staggers: 0, perfect: 0 };
   private slab: HTMLCanvasElement | null = null;
   private gains: Gain[] = [];
   private spoilT = 0;
@@ -247,6 +253,8 @@ export class BattleScene implements Scene {
       this.result = b.result;
       this.stage.reset();
       if (b.result === 'victory') {
+        const up = b.party.filter(alive).map((u) => u.hp / u.stats.hp);
+        this.o.report?.({ ...this.tally, id: this.o.encounter.id, boss: b.enemies.some((e) => e.enemy!.boss), named: b.named, crew: b.party.length, worst: Math.min(1, ...up) });
         this.o.keep?.({ ...b.items }, this.order, b.named);
         // Los caídos se levantan para la escena final; el resultado no cambia.
         for (const u of b.party) this.view.get(u.id)!.hp ||= 1;
@@ -360,6 +368,9 @@ export class BattleScene implements Scene {
     }
     if (th.done.includes(false)) return;
     this.threat = null;
+    this.tally.threats++;
+    if (!th.brace) this.tally.parries += th.marks.filter((m) => m === 'parry').length;
+    if (!th.marks.every(Boolean)) this.tally.hurt++;
     if (!th.brace) this.streak = th.marks.every(Boolean) ? this.streak + 1 : 0;
     foe.animT = IMPACT;
     // La frase del ataque ya se ha leído en el aviso.
@@ -438,6 +449,7 @@ export class BattleScene implements Scene {
     this.special = null;
     const hit = sp.marks.filter(Boolean).length / sp.beats.length;
     if (hit === 1) {
+      this.tally.perfect++;
       audio.sfx('flawless');
       this.popups.push({ x: sp.at[0], y: sp.at[1] - 26, t: 0, text: '¡Perfecto!', color: C.gold, num: false });
     }
@@ -574,6 +586,7 @@ export class BattleScene implements Scene {
         audio.sfx('charged');
         return 0.5;
       case 'stagger':
+        this.tally.staggers++;
         this.popup(e.unit, 'Descolocado', R.fire[3], -14);
         audio.sfx('stagger');
         return 0.3;
@@ -594,6 +607,7 @@ export class BattleScene implements Scene {
         this.animate(e.unit, 'cast');
         return 0.2;
       case 'ko':
+        if (!this.b.unit(e.unit).enemy) this.tally.falls++;
         v(e.unit).status.clear();
         audio.sfx(e.unit.includes('#') ? (this.b.unit(e.unit).enemy!.big ? 'crumble' : 'dissolve') : 'ko');
         if (this.called?.owner === e.unit) this.called = null;
@@ -792,14 +806,7 @@ export class BattleScene implements Scene {
         else at(this.heroes[move.out].pose.idle0, x + move.t * 40, y, 1 - move.t);
         x += (1 - move.t) ** 2 * 60;
       }
-      // Sombra tramada.
-      g.fillStyle = INK;
-      for (let dy = -2; dy <= 2; dy++) {
-        for (let dx = -9; dx <= 9; dx++) {
-          const px = Math.round(x) + dx, py = y + dy;
-          if ((dx / 9) ** 2 + (dy / 3) ** 2 < 1 && bayer(px, py) < 0.6) g.fillRect(px, py, 1, 1);
-        }
-      }
+      contact(g, x, y, 11, 4);
       if (v && v.hp <= 0) return this.drawFallen(g, id, x, y, 1);
       const pose = this.pose(id, i);
       if (v && this.acting === id) x -= 7;
@@ -810,6 +817,7 @@ export class BattleScene implements Scene {
         y -= Math.round(Math.sin((v.animT / 0.4) * Math.PI) * 5);
       }
       if (pose === 'hurt') x += Math.round(4 * (v?.flash ?? 0));
+      cast(g, sheet.pose[pose], x, y, FOOT.x, FOOT.y, -0.7, 0.3, 0.24);
       at(v && v.flash > 0.7 ? sheet.white : sheet.pose[pose], x, y);
       if (pointed.includes(id)) this.drawPointer(g, x, y - 41);
     });
@@ -895,7 +903,7 @@ export class BattleScene implements Scene {
     }
 
     if (this.banner.t > 0) {
-      const w = measure(this.banner.text) + 18;
+      const w = measure(tr(this.banner.text)) + 18;
       panel(g, Math.round((W - w) / 2), 32, w, 17);
       text(g, this.banner.text, W / 2, 44, { align: 'center' });
     }
@@ -923,12 +931,12 @@ export class BattleScene implements Scene {
     }
     if (!m) return this.drawDefence(g);
     const { entries, index, title: name } = m.top;
-    const lines = wrap(`${name}: ${entries[index]?.desc ?? ''}`, 296), h = lines.length * 10 + 7;
+    const lines = wrap(`${tr(name)}: ${tr(entries[index]?.desc ?? '')}`, 296), h = lines.length * 10 + 7;
     panel(g, 1, PANEL_Y - h, Math.max(...lines.map(measure)) + 14, h);
     lines.forEach((l, i) => {
       const y = PANEL_Y - h + 12 + i * 10;
-      text(g, l, 8, y);
-      if (i === 0) text(g, `${name}:`, 8, y, { color: C.gold });
+      text(g, l, 8, y, { raw: true });
+      if (i === 0) text(g, `${tr(name)}:`, 8, y, { color: C.gold, raw: true });
     });
 
     // Con el especial son seis entradas en el mismo hueco. Si hay más, la lista corre.
@@ -965,7 +973,7 @@ export class BattleScene implements Scene {
     panel(g, x, PANEL_Y, W - x - 1, H - PANEL_Y - 1);
     const all = [...this.field, ...this.reserve], row = all.length > 5 ? 8 : ROW, top = PANEL_Y + (all.length > 5 ? 3 : 4);
     // Un nombre largo empuja los números y acorta la barra.
-    const dx = Math.max(0, ...all.map((id) => measure(this.b.unit(id).name) - 34));
+    const dx = Math.max(0, ...all.map((id) => measure(tr(this.b.unit(id).name)) - 34));
     all.forEach((id, i) => {
       const u = this.b.unit(id), v = this.view.get(id)!, y = top + i * row, benched = i >= this.field.length;
       const down = v.hp <= 0, now = this.acting === id;
@@ -1041,7 +1049,8 @@ export class BattleScene implements Scene {
 
   private drawSpoils(g: CanvasRenderingContext2D): void {
     title(g, 'Victoria', W / 2, 22);
-    text(g, `${this.o.encounter.party.length ? Math.max(...this.gains.map((n) => n.after - n.before)) : 0} de experiencia${this.gains.length > 4 ? ', menos en la reserva' : ' para cada uno'}${this.o.coins ? `   ${this.o.coins} monedas` : ''}`, W / 2, 35, { align: 'center', color: C.dim });
+    const most = this.o.encounter.party.length ? Math.max(...this.gains.map((n) => n.after - n.before)) : 0;
+    text(g, `${most}${tr(' de experiencia')}${tr(this.gains.length > 4 ? ', menos en la reserva' : ' para cada uno')}${this.o.coins ? tr(`   ${this.o.coins} monedas`) : ''}`, W / 2, 35, { align: 'center', color: C.dim, raw: true });
     const h = Math.min(28, Math.floor(122 / this.gains.length));
     this.gains.forEach((n, i) => {
       const y = 42 + i * h, xp = this.xpNow(n), lv = levelOf(xp), up = lv > n.from;

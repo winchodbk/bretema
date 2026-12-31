@@ -94,7 +94,7 @@ export const RAIGAMES = alen('raigames', ['raigame', 'sedento'], 7, 1.4);
 export const ESQUECIDOS = alen('esquecidos', ['esquecido', 'sedento', 'esquecido'], 7, 2.15);
 export const ENTE = at(28, 1, LAST)('ente', ['ente'], 2.4, 2.8);
 /** Postgame: a él se le puede ganar por la fuerza, pero lo que espera es que alguien lo llame. */
-export const RESPONDEU: Encounter = { ...at(29, 1, LAST)('respondeu', ['respondeu'], 3.5, 2.7), naming: {
+export const RESPONDEU: Encounter = { ...at(46, 1.5, LAST)('respondeu', ['respondeu'], 6.8, 5.4), crowd: 6, naming: {
   flag: 'limia-lista', names: NAMES, right: RIGHT,
   deaf: 'Levanta la cabeza. Cree que lo ha soñado, y vuelve a cubrirse.', wrong: 'Se lo prueba. No es el suyo, pero se lo queda.', done: 'Se le cae la lanza. «Presente», dice, y esta vez es verdad.',
 } };
@@ -108,6 +108,23 @@ export const VELLA = at(18, 0.5, SIX)('vella', ['vella'], 2.9, 4.03);
 export const TOUZA = xiabre('touza', ['raposo', 'tardo', 'fogo'], 5.5, 3.05);
 export const UIVEOS = xiabre('uiveos', ['loba', 'nubeiro', 'loba'], 5.5, 3.19);
 export const LOBISHOME = at(22, 1, LAST)('lobishome', ['lobishome'], 2.08, 3.55);
-export const SIDE = [RESPONDEU, ASOLAGADOS, ALGAS, AMARO, VELLA, TOUZA, UIVEOS, LOBISHOME];
+
+// Un año después. Cada sitio se mide para un grupo: ir en ese orden es lo cómodo, y nadie lo dice.
+const after = (level: number, crowd: number, gain: number) => (id: string, enemies: string[], power = 3, bulk = power): Encounter => ({ ...at(level, gain, ['breixo', 'sabela', 'eira', 'pincheroto', 'artai', 'xabarin'].slice(0, crowd), { pan: 5, mel: 4, ondas: 2, caldo: 5, augardente: 3 } as Encounter['items'] as { pan: number; mel: number; ondas: number; caldo: number })(id, enemies, power, bulk), crowd });
+const rei = after(31, 2, 0.5), brasas = after(35, 3, 0.5), pindo = after(39, 4, 0.5), medulas = after(43, 5, 0.5);
+export const MOUROS = rei('mouros', ['mouro', 'mouro'], 2.2, 2.9);
+export const RECONTO = rei('reconto', ['mouro', 'sombra'], 2.9, 5);
+export const CINTOLO = after(32, 2, 1.7)('cintolo', ['cintolo'], 2.1, 4.1);
+export const TIZONS = brasas('tizons', ['tizon', 'raposo', 'tizon'], 3.1, 5);
+export const FUMEIRA = brasas('fumeira', ['tizon', 'tardo'], 4.6, 6);
+export const QUEIMA = after(36, 3, 1.7)('queima', ['queima'], 2.6, 5.1);
+export const TREBOEIROS = pindo('treboeiros', ['treboeiro', 'nubeiro', 'treboeiro'], 3.6, 6.2);
+export const CUMIO = pindo('cumio', ['corvo', 'treboeiro', 'corvo'], 4.2, 5);
+export const TRONANTE = after(40, 4, 1.7)('tronante', ['tronante'], 3, 4.9);
+export const CAPATACES = medulas('capataces', ['lexionario', 'terron', 'fundeiro'], 5.2, 8);
+export const DERRUBE = medulas('derrube', ['terron', 'raigame', 'terron'], 4.8, 6.4);
+export const BALEIRO = after(44, 5, 1.7)('baleiro', ['baleiro'], 5, 5);
+export const AFTER = [MOUROS, RECONTO, CINTOLO, TIZONS, FUMEIRA, QUEIMA, TREBOEIROS, CUMIO, TRONANTE, CAPATACES, DERRUBE, BALEIRO, RESPONDEU];
+export const SIDE = [ ASOLAGADOS, ALGAS, AMARO, VELLA, TOUZA, UIVEOS, LOBISHOME];
 export const EARLY = [AFOGADOS, MANADA, TRASNOS, REVOLTA, SOMBRAS, VIXIAS, RESACA, LAVADOIRO, COLADA, PIOS, CATURO];
 export const LATER = [TARDOS, FOGOS, BREZAL, XABARIN, RIADA, O_QUE_SOSTEN, PATRULLA, LEVA, DECURION, COBRAS, GALERIA, OLLAPARO, SERPE, GARDA, RONDA, POZO, CISTERNA, LUPA, TOXAL, BREIXEIRA, VAKNER, SAPOVELLO, NAUFRAXIO, MARUSIA, URCO_PORTA, SOLPOR, RAIGAMES, ESQUECIDOS, ENTE];

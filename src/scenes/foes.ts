@@ -1,12 +1,12 @@
 /** Enemigos de combate, a la misma escala que los héroes: el mismo muñeco, visto desde el otro lado. Solo los sellos y lo que guardan son enormes. */
-import { bat, boulder, crab, crow, fox, giant, hound, lizard, rootling, snake, sunset, toad, vakner, werewolf, wisp } from './beasts';
+import { bat, blaze, boulder, crab, crow, fox, giant, hound, lizard, rootling, serpent, snake, sunset, toad, vakner, werewolf, wisp } from './beasts';
 import { Figure } from './figure';
 import { battler, SIZE, type PoseId } from './people';
-import { H, INK, mirror, Paint, R, tint, type Ramp } from './pixels';
+import { blend, H, INK, mirror, Paint, R, tint, type Ramp } from './pixels';
 import { WOLF, wolfSheet } from './wolf';
 
 export type FoeId = 'respondeu' | 'lobo' | 'loba' | 'afogado' | 'vixia' | 'caturo' | 'estaca' | 'trasno' | 'sombra' | 'lavandeira' | 'tardo' | 'xabarin' | 'lexionario' | 'sagitario'
-  | 'decurion' | 'cobra' | 'ollaparo' | 'serpe' | 'lupa' | 'fio' | 'raigame' | 'esquecido' | 'ente' | 'urco' | 'urco_mar' | 'raposo' | 'fogo' | 'morcego' | 'penedo' | 'sapo' | 'fundeiro' | 'chuchona' | 'nubeiro' | 'sedento' | 'vella' | 'amaro' | 'lobishome' | 'raqueiro' | 'corvo' | 'centola' | 'vakner' | 'sapovello' | 'urco_porta' | 'solpor';
+  | 'decurion' | 'cobra' | 'ollaparo' | 'serpe' | 'lupa' | 'fio' | 'raigame' | 'esquecido' | 'ente' | 'urco' | 'urco_mar' | 'raposo' | 'fogo' | 'morcego' | 'penedo' | 'sapo' | 'fundeiro' | 'chuchona' | 'nubeiro' | 'sedento' | 'vella' | 'amaro' | 'lobishome' | 'raqueiro' | 'corvo' | 'centola' | 'vakner' | 'sapovello' | 'urco_porta' | 'solpor' | 'mouro' | 'cintolo' | 'tizon' | 'queima' | 'treboeiro' | 'tronante' | 'terron' | 'baleiro';
 export type FoePose = 'idle0' | 'idle1' | 'crouch' | 'leap' | 'hurt';
 export interface FoeSheet {
   pose: Record<FoePose, HTMLCanvasElement>;
@@ -49,36 +49,12 @@ export const BEASTS: Record<string, (pose: FoePose) => HTMLCanvasElement> = {
   raposo: (p) => fox(p, SIZE), fogo: (p) => wisp(p, SIZE), morcego: (p) => bat(p, SIZE), penedo: (p) => boulder(p, SIZE), sapo: (p) => toad(p, SIZE), lobo: (p) => fox(p, SIZE, true),
   cobra: (p) => snake(p, SIZE), vella: (p) => snake(p, SIZE, true), lobishome: (p) => werewolf(p, SIZE), ollaparo: (p) => giant(p, SIZE), raigame: (p) => rootling(p, SIZE), urco: (p) => hound(p, SIZE), urco_mar: (p) => hound(p, SIZE), urco_porta: (p) => hound(p, SIZE),
   corvo: (p) => crow(p, SIZE), centola: (p) => crab(p, SIZE), vakner: (p) => vakner(p, SIZE), solpor: (p) => sunset(p, SIZE), lagarto: (p) => lizard(p, SIZE),
+  tizon: (p) => wisp(p, SIZE, true), queima: (p) => blaze(p, SIZE), terron: (p) => boulder(p, SIZE, true),
+  treboeiro: (p) => blend(crow(p, SIZE), '#5f8ed8', (_, y) => 0.5 - y * 0.002, 14), baleiro: (p) => blend(giant(p, SIZE), '#a8482a', () => 0.5, 8),
   sapovello: (p) => toad(p, SIZE, 1.5, ['#142018', '#33513a', '#6b8a52', '#bccb84']), sapino: (p) => toad(p, SIZE, 0.5),
 };
 
 // ───────────── Los enormes ─────────────
-
-/** La sierpe del Pico: tres vueltas de cuerpo sobre la roca y la cabeza en alto. Mira a la derecha. */
-function serpent(pose: FoePose): HTMLCanvasElement {
-  const p = new Paint(150, 112, 2), G: Ramp = [R.moss[0], R.moss[1], R.moss[2], R.moss[3], R.moss[4]], B: Ramp = [R.wood[1], R.cloth[0], R.cloth[1], R.cloth[2], R.cloth[3]];
-  const k = pose === 'idle1' ? 1 : 0, out = pose === 'leap', up = pose === 'crouch';
-  p.limb([[24, 98], [10, 92], [6, 80], [14, 72]], 8, 1.5, G, -0.1);
-  p.limb([[20, 98], [60, 106], [104, 100], [118, 90]], 12, 11, G, -0.12);
-  p.limb([[118, 90], [96, 76], [52, 80], [32, 78]], 11, 11, G, -0.05);
-  p.limb([[32, 78], [40, 64], [70, 66], [88, 62]], 11, 10, G);
-  const head: [number, number] = out ? [124, 58] : up ? [66, 16] : pose === 'hurt' ? [72, 26] : [86, 24 + k];
-  const neck: [number, number][] = [[88, 62], [out ? 92 : 76, 50], [out ? 104 : up ? 58 : 66, out ? 50 : 36], head];
-  p.limb(neck, 10, 8, G);
-  // Vientre claro en escalones, y escamas en el lomo.
-  neck.slice(0, 3).forEach(([ax, ay], i) => { const [bx, by] = neck[i + 1]; for (let j = 0; j < 5; j++) p.px(B[3 - (j % 2)], ax + ((bx - ax) * j) / 5 + 3, ay + ((by - ay) * j) / 5, 5, 2); });
-  for (let i = 0; i < 46; i++) { const t = i / 46, x = 24 + t * 88, y = 99 + Math.sin(t * 3) * 5; p.px(G[i % 2 ? 0 : 3], x, y - 5 + (i % 3) * 4, 2, 1); p.px(G[i % 2 ? 0 : 3], 36 + t * 72, 74 + (i % 3) * 3, 2, 1); }
-  for (let i = 0; i < 9; i++) p.px(R.slate[4], 40 + i * 6, 57 + Math.abs(i - 4), 2, 3);
-  // Cabeza: cuernos cortos, ojo de brasa y mandíbula.
-  const [hx, hy] = head, open = out || up ? 7 : 2;
-  p.tube(hx - 8, hy - 6, hx - 16, hy - 15, 2.6, 0.8, R.cloth).tube(hx - 3, hy - 7, hx - 8, hy - 17, 2.6, 0.8, R.cloth);
-  p.tube(hx, hy + 4 + open / 2, hx + 18, hy + 5 + open, 5, 2.4, G, -0.15);
-  if (open > 3) p.px(R.red[1], hx + 4, hy + 4, 14, open - 1).px(R.fire[2], hx + 5, hy + 5, 6, open - 4);
-  p.ball(hx, hy, 12, 9, G).tube(hx + 4, hy, hx + 20, hy + 2, 6.5, 3.4, G);
-  p.px(INK, hx + 3, hy - 4, 6, 4).px(R.fire[3], hx + 4, hy - 3, 4, 2).px(INK, hx + 6, hy - 3, 1, 2).px(INK, hx + 19, hy, 2, 1);
-  for (const d of [9, 13, 17]) p.px(R.iron[3], hx + d, hy + 5, 1, 3);
-  return p.detail(0.22).finish(0.35);
-}
 
 /** O Que Bebe: un pozo en pie, hecho de raíces, con los que se bebió asomados por dentro. */
 function drinker(pose: FoePose): HTMLCanvasElement {
@@ -125,7 +101,7 @@ export function foeSheet(id: FoeId): FoeSheet {
   }
   const pose = all((k) => mirror(BEASTS[id]?.(k) ?? battler(id, POSE[k])));
   // Centro de la cabeza respecto a los pies, ya mirando a la derecha.
-  const [dx, up] = ({ cobra: [8, 21], vella: [8, 21], raposo: [10, 13], fogo: [0, 16], morcego: [0, 21], penedo: [2, 14], sapo: [6, 9], lobishome: [15, 21], ollaparo: [4, 29], urco: [15, 21], urco_mar: [15, 21], urco_porta: [15, 21], vakner: [16, 24], corvo: [5, 21], centola: [2, 13], sapovello: [9, 14], solpor: [0, 19], raigame: [6, 27], xabarin: [4, 22] } as Record<string, [number, number]>)[id] ?? [1, 22];
+  const [dx, up] = ({ cobra: [8, 21], vella: [8, 21], raposo: [10, 13], fogo: [0, 16], morcego: [0, 21], penedo: [2, 14], sapo: [6, 9], lobishome: [15, 21], ollaparo: [4, 29], urco: [15, 21], urco_mar: [15, 21], urco_porta: [15, 21], vakner: [16, 24], corvo: [5, 21], centola: [2, 13], sapovello: [9, 14], solpor: [0, 19], raigame: [6, 27], tizon: [0, 16], queima: [2, 22], terron: [2, 14], treboeiro: [5, 21], baleiro: [4, 29], xabarin: [4, 22] } as Record<string, [number, number]>)[id] ?? [1, 22];
   const head: [number, number] = [SIZE.w - X + dx, Y - up];
-  return { pose, white: tint(pose.hurt, R.iron[3]), x: SIZE.w - X, y: Y, mid: id === 'ollaparo' ? 18 : 15, head, foot: id === 'ollaparo' ? 14 : id.startsWith('urco') || ['lobishome', 'vakner', 'sapovello', 'centola'].includes(id) ? 17 : 9 };
+  return { pose, white: tint(pose.hurt, R.iron[3]), x: SIZE.w - X, y: Y, mid: id === 'ollaparo' || id === 'baleiro' ? 18 : 15, head, foot: id === 'ollaparo' || id === 'baleiro' ? 14 : id.startsWith('urco') || ['lobishome', 'vakner', 'sapovello', 'centola', 'queima'].includes(id) ? 17 : 9 };
 }

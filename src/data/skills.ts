@@ -68,6 +68,20 @@ const list: Skill[] = [
   { id: 'souto', name: 'O Souto', mp: 12, desc: 'Da sombra un momento: cura a todo el grupo (MAG ×1,5).', kind: 'heal', target: 'allies', power: 1.5 },
   { id: 'espinas', name: 'Toxo bravo', mp: 13, desc: 'Un tojal entero, de golpe: Tierra a todos (×2).', kind: 'magic', target: 'enemies', power: 2, element: 'tierra' },
 
+  // Lo que se aprende después del final
+  { id: 'decima', name: 'A décima', mp: 16, desc: 'La ola que nadie cuenta: Sagrado (×3,1).', kind: 'physical', target: 'enemy', power: 3.1, element: 'sagrado' },
+  { id: 'marfonda', name: 'Mar de fondo', mp: 18, desc: 'Llega cuando ya parecía tranquilo: Agua a todos (×2,3).', kind: 'physical', target: 'enemies', power: 2.3, element: 'agua' },
+  { id: 'lumieira', name: 'Lumieira', mp: 14, desc: 'Una sola luz, pero toda: Sagrado (×2,8).', kind: 'magic', target: 'enemy', power: 2.8, element: 'sagrado' },
+  { id: 'alborada', name: 'Alborada', mp: 22, desc: 'Se hace de día un momento: cura muchísimo a todo el grupo (MAG ×2,8).', kind: 'heal', target: 'allies', power: 2.8 },
+  { id: 'dobrefondo', name: 'Dobre fondo', mp: 13, desc: 'Sale de donde no cabía nadie: Oscuro (×3).', kind: 'physical', target: 'enemy', power: 3, element: 'oscuro' },
+  { id: 'troco', name: 'Cambio xusto', mp: 17, desc: 'Devuelve todo lo que debía, a puñaladas: a todos (×2,3).', kind: 'physical', target: 'enemies', power: 2.3 },
+  { id: 'resio', name: 'O resío', mp: 18, desc: 'Moja sin mojar: cura a todo el grupo (MAG ×2,2).', kind: 'heal', target: 'allies', power: 2.2 },
+  { id: 'cenanos', name: 'Cen anos', mp: 20, desc: 'Todo lo que iba a crecer, ahora: Tierra a todos (×2,6).', kind: 'magic', target: 'enemies', power: 2.6, element: 'tierra' },
+  { id: 'borralla', name: 'Borralla', mp: 17, desc: 'Ceniza que aún quema: Fuego a todos (×2,4).', kind: 'magic', target: 'enemies', power: 2.4, element: 'fuego' },
+  { id: 'trono', name: 'O trono sen nome', mp: 22, desc: 'El trueno que no contestaba: Trueno a todos (×2,7).', kind: 'magic', target: 'enemies', power: 2.7, element: 'trueno' },
+  { id: 'penaviva', name: 'Pena viva', mp: 14, desc: 'Pega con el suelo entero: Tierra (×3,1).', kind: 'physical', target: 'enemy', power: 3.1, element: 'tierra' },
+  { id: 'aterra', name: 'Aguantar a terra', mp: 14, desc: 'Carga con todos: DEF +50 % al grupo durante 3 turnos.', kind: 'status', target: 'allies', status: { id: 'defUp', turns: 3, value: 0.5 } },
+
   // Especiales: con poca vida, pulsando a tiempo
   { id: 'nove', name: 'Nove ondas', mp: 0, desc: 'Tajos sagrados, uno por ola. Pulsa a tiempo cada uno.', kind: 'physical', target: 'enemy', power: 3, element: 'sagrado', beats: [0.8, 1.2, 1.6, 1.85, 2.1] },
   { id: 'fendido', name: 'Carballo fendido', mp: 0, desc: 'Tres rayos sobre todos los enemigos. Pulsa cuando caen.', kind: 'magic', target: 'enemies', power: 2.6, element: 'trueno', beats: [0.9, 1.6, 2.4] },
@@ -174,6 +188,21 @@ const list: Skill[] = [
   { id: 'i_lingua', name: 'Lingua', mp: 0, desc: '', kind: 'physical', target: 'enemy', power: 1, hits: [0.7], rhythms: [{ hits: [1.8] }, { hits: [2.1], feints: [0.7] }], status: { id: 'poison', turns: 2, value: 0.25 } },
   { id: 'i_bufo', name: 'Bufo', mp: 0, desc: '', kind: 'magic', target: 'enemy', power: 1.1, element: 'agua', hits: [1.4], rhythms: [{ hits: [1.1, 1.9] }] },
   { id: 'v_grolo', name: 'Grolo', mp: 0, desc: '', kind: 'magic', target: 'enemy', power: 1.2, element: 'oscuro', hits: [1.2], rhythms: [{ hits: [1.2, 1.7] }, { hits: [2], feints: [1.1] }], line: 'El sedento te mira la boca.' },
+
+  // Los que guardan a los cuatro
+  { id: 'v_conta', name: 'Contar', mp: 0, desc: '', kind: 'physical', target: 'enemy', power: 1.2, hits: [0.9, 1.3, 1.7], rhythms: [{ hits: [0.9, 1.3, 2.2] }, { hits: [1, 2.3], feints: [1.6] }], line: 'Uno, dos y tres. Cobra por adelantado.' },
+  { id: 'v_ouro', name: 'Ouro vello', mp: 0, desc: '', kind: 'magic', target: 'enemy', power: 1.35, element: 'tierra', hits: [1.4], rhythms: [{ hits: [1.1, 1.9] }, { hits: [2.2], feints: [1.2] }] },
+  { id: 'v_peche', name: 'Peche', mp: 0, desc: '', kind: 'magic', target: 'enemies', power: 1, element: 'oscuro', hits: [1.6], brace: true, line: 'La cueva cierra la mano.' },
+  { id: 'v_farpa', name: 'Farpa', mp: 0, desc: '', kind: 'physical', target: 'enemy', power: 1.05, hits: [0.85], rhythms: [{ hits: [0.85, 1.4] }, { hits: [1.8], feints: [0.9] }, { hits: [0.85, 1.25, 2.1] }] },
+  { id: 'v_lingoa', name: 'Lingua de lume', mp: 0, desc: '', kind: 'magic', target: 'enemy', power: 1.3, element: 'fuego', hits: [0.9, 1.5], rhythms: [{ hits: [0.9, 1.3, 2.2] }, { hits: [1.9], feints: [1] }] },
+  { id: 'v_muxica', name: 'Muxica', mp: 0, desc: '', kind: 'magic', target: 'enemy', power: 1, element: 'fuego', hits: [1.2], rhythms: [{ hits: [1.8], feints: [0.9] }, { hits: [1, 1.6] }] },
+  { id: 'v_queimada', name: 'Queimada', mp: 0, desc: '', kind: 'magic', target: 'enemies', power: 1.15, element: 'fuego', hits: [1.7], brace: true, line: 'Respira hondo. Se lleva el aire de todos.' },
+  { id: 'v_lampo', name: 'Lampo', mp: 0, desc: '', kind: 'magic', target: 'enemy', power: 1.35, element: 'trueno', hits: [1], rhythms: [{ hits: [2.1], feints: [1] }, { hits: [1, 1.35] }, { hits: [2.4], feints: [0.9, 1.6] }] },
+  { id: 'v_trono', name: 'Trono', mp: 0, desc: '', kind: 'magic', target: 'enemies', power: 1.1, element: 'trueno', hits: [1.6], brace: true, line: 'Primero la luz. Luego, contáis hasta uno.' },
+  { id: 'v_balde', name: 'Balde', mp: 0, desc: '', kind: 'magic', target: 'enemy', power: 1.2, element: 'agua', hits: [1.5], rhythms: [{ hits: [1.2, 2] }, { hits: [2.3], feints: [1.3] }] },
+  { id: 'v_viga', name: 'Viga', mp: 0, desc: '', kind: 'physical', target: 'enemy', power: 1.35, hits: [1.7], rhythms: [{ hits: [2.4], feints: [1.3] }, { hits: [1.4, 2.4] }] },
+  { id: 'v_barro', name: 'Barro', mp: 0, desc: '', kind: 'magic', target: 'enemy', power: 1.1, element: 'tierra', hits: [1.3], rhythms: [{ hits: [1.1, 1.8] }, { hits: [2.1], feints: [1.2] }], status: { id: 'blind', turns: 2 } },
+  { id: 'v_ruina', name: 'Ruina montium', mp: 0, desc: '', kind: 'physical', target: 'enemies', power: 1.15, element: 'tierra', hits: [1.9], brace: true, line: 'Se deja caer. Así lo hacían los ingenieros.' },
 
   // Lobo da néboa
   { id: 'u_dentada', name: 'Dentellada', mp: 0, desc: '', kind: 'physical', target: 'enemy', power: 1, hits: [1.2] },

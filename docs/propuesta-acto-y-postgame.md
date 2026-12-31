@@ -1,6 +1,11 @@
 # Propuesta de postgame: *O río do esquecemento*
 
-El acto nuevo que se proponía aquí ya está hecho (Acto III, en el [documento de diseño](GDD.md)). Del postgame ya se pueden jugar **el vado, el campamento y el jefe** (partes 3 y 4), desde *Elegir capítulo*. Faltan las partes 1 y 2, que el mapa se borre a la espalda del grupo y lo de «Qué más trae».
+**Hecho, con cambios.** Lo que hay en el juego está en el [documento de diseño](GDD.md), en «Postgame». Esto queda como punto de partida. Lo que cambió:
+
+- Breixo empieza con Sabela y lo avisa un emisario, no una red sin carta.
+- Cada compañero tiene su mazmorra, con encargo y jefe, y se puede ir a por ellos o no.
+- El nivel máximo es 50.
+- No hay aldea sin nombres que recorrer: la cuenta el emisario.
 
 ## La leyenda
 

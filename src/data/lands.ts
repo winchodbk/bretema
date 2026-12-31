@@ -190,7 +190,7 @@ export const CAMPO_MAP = land(carve(34, 24, [[6, 7, 20, 11, '.'], [8, 12, 14, 7,
 export const LIMIA_MAP = land(carve(44, 50, [
   [0, 14, 44, 13, 'w'], [8, 3, 28, 11, '.'], [20, 8, 4, 6, ','], [20, 14, 4, 13, ':'], [6, 27, 32, 18, '.'], [20, 27, 4, 14, ','], [10, 34, 24, 3, ','], [14, 40, 16, 7, '.'],
 ], 'T'), {
-  start: px(22, 8),
+  start: px(22, 8), way: { x: 300, y: 74 }, stall: { x: 420, y: 92, shop: 'limia' },
   props: [prop('lista', 'stake', ...tile(12, 32), [5, 5]), prop('losa', 'slab', ...tile(35, 41), [10, 6]), prop('botas', 'boots', ...tile(31, 30), [9, 5]), prop('lume', 'hearth', ...tile(17, 34), [11, 8]), prop('estandarte', 'pennon', ...tile(26, 43), [4, 5]),
     ...[[9, 37], [15, 38], [29, 38], [34, 35]].map(([x, y], i) => prop(`tenda${i}`, 'tent', ...tile(x, y), [28, 12])), prop('pena', 'rock', ...tile(11, 9), [10, 7]), prop('barca', 'currach', ...tile(31, 11), [22, 12])],
   loot: [chest('n-caldo', 8, 42, { item: ['caldo', 3] }), glint('n-ondas', 36, 29, { item: ['ondas', 2] }), glint('n-mel', 32, 5, { item: ['mel', 3] })],

@@ -10,6 +10,7 @@ import { members, wear, type World } from '../save';
 import { dress, walker } from '../scenes/people';
 import { blit, INK, R } from '../scenes/pixels';
 import { C, cursor, panel, text, wrap } from './draw';
+import { tr } from './lang';
 import type { Input } from './input';
 import { face } from './party';
 
@@ -123,21 +124,21 @@ export class ShopSheet {
     if (now?.gear) this.drawGear(g, now.id);
     else {
       blit(g, this.man, 247 - 40, 92 - 50);
-      if (now) wrap(ITEMS[now.id].desc, 124).forEach((l, i) => text(g, l, 186, 108 + i * 10, { color: C.dim }));
+      if (now) wrap(tr(ITEMS[now.id].desc), 124).forEach((l, i) => text(g, l, 186, 108 + i * 10, { color: C.dim, raw: true }));
       if (now) text(g, `${now.price} monedas`, 186, 41, { color: C.gold });
       if (now?.right) text(g, `Tienes ${now.right.slice(1)}`, 308, 41, { align: 'right', color: C.dim });
     }
     panel(g, 4, 137, 312, 28);
     const line = this.note || (now?.gear ? GEAR[now.id].desc : 'Mira sin miedo. Tocar también es gratis.');
     text(g, line, 12, 149, { color: this.note ? C.gold : C.text });
-    if (now?.gear) text(g, perks(GEAR[now.id]), 12, 160, { color: R.blue[3] });
+    if (now?.gear) text(g, perks(GEAR[now.id]), 12, 160, { color: R.blue[3], raw: true });
     text(g, 'Izq. y der.: comprar o vender   Enter: elegir   Esc: salir', 160, 176, { align: 'center', color: C.dim });
   }
 
   /** A quién le va, y qué cambia respecto a lo que lleva. */
   private drawGear(g: CanvasRenderingContext2D, id: string): void {
     const w = this.w, it = GEAR[id], ids = members(w).filter((who) => fits(it, who));
-    text(g, `${SLOTS.find(([s]) => s === it.slot)![1]}${it.who ? ` de ${CHARACTERS[it.who].name}` : ' para cualquiera'}`, 186, 41, { color: C.gold });
+    text(g, tr(SLOTS.find(([s]) => s === it.slot)![1]) + tr(it.who ? ` de ${CHARACTERS[it.who].name}` : ' para cualquiera'), 186, 41, { color: C.gold, raw: true });
     text(g, `${GEAR[id].price} monedas`, 186, 51, { color: C.dim });
     ids.slice(0, it.who ? 1 : 6).forEach((who, i) => {
       const lv = levelOf(w.xp[who]), worn = w.worn[who] ?? {}, a = statsAt(CHARACTERS[who], lv, worn), b = statsAt(CHARACTERS[who], lv, { ...worn, [it.slot]: id });
@@ -154,7 +155,7 @@ export class ShopSheet {
         if (d) text(g, `${d > 0 ? '+' : ''}${d}`, x + 60, y, { align: 'right', color: d > 0 ? C.heal : C.low });
       });
       const old = worn[it.slot];
-      wrap(`Lleva: ${old ? GEAR[old].name : it.slot === 'arma' ? CHARACTERS[who].weapon.name : 'nada'}`, 88).forEach((l, j) => text(g, l, 220, 66 + j * 10, { color: C.dim }));
+      wrap(tr(`Lleva: ${old ? GEAR[old].name : it.slot === 'arma' ? CHARACTERS[who].weapon.name : 'nada'}`), 88).forEach((l, j) => text(g, l, 220, 66 + j * 10, { color: C.dim, raw: true }));
     });
   }
 }

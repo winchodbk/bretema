@@ -19,6 +19,11 @@ const SHOPS = {
     hello: [...say('No pongas esa cara. Yo voy a todas partes.', 'Los de aquí no compran nada, pero agradecen el silbido.'), { who: 'Eira', text: '¿Está muerto?' }, ...say('Estoy trabajando.')],
     goods: [], gear: ['novena', 'alba', 'menhir', 'vento', 'landra', 'raiobaston'],
   },
+  ano: {
+    hello: say('Un año entero sin verte y sigues con la misma ropa.', 'He traído empanada. Es de tu tía. No se acordaba de que me la había cobrado, así que se la he pagado dos veces.'),
+    goods: ['empanada', 'augamel'], gear: [],
+  },
+  limia: { hello: say('De este río no me acerco más. La última vez crucé y tardé un día en acordarme de los precios.', 'Los subí, por si acaso.'), goods: [], gear: [] },
 } satisfies Record<string, Shop>;
 export type ShopId = keyof typeof SHOPS;
 

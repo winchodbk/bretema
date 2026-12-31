@@ -203,6 +203,36 @@ export function paintProp(kind: PropKind): Art {
       p.tube(38, 6, 38, 1, 2, 1.2, R.wood);
       return art(p, 38, 72);
     }
+    case 'blaze': {
+      // Suelo quemado con ramas; las llamas van encima, animadas.
+      const p = new Paint(50, 20), rnd = seeded(5);
+      p.ball(25, 10, 24, 8, [INK, R.wood[0]]);
+      for (let i = 0; i < 9; i++) { const x = 5 + rnd() * 38, y = 5 + rnd() * 10; p.tube(x, y, x + 6 - rnd() * 12, y + 3, 1.4, 1, [INK, R.wood[0], R.wood[1]]); }
+      for (let i = 0; i < 16; i++) p.px(R.fire[i % 2], 4 + rnd() * 42, 5 + rnd() * 10, 2, 1);
+      return art(p, 25, 14, false);
+    }
+    case 'sapling': {
+      const p = new Paint(18, 24);
+      p.ball(9, 19, 7, 3, R.wood.slice(0, 3)).tube(9, 18, 9, 9, 1.1, 0.8, R.wood);
+      for (const [x, y] of [[4, 10], [14, 9], [9, 5], [6, 14], [13, 14]]) p.ball(x, y, 3.2, 2, R.moss.slice(1, 5));
+      return art(p, 9, 20);
+    }
+    case 'pile': {
+      const p = new Paint(40, 26), rnd = seeded(8);
+      p.ball(20, 17, 17, 9, R.bronze);
+      for (let i = 0; i < 70; i++) { const u = rnd() * 2 - 1, v = rnd(); p.px(R.bronze[rnd() > 0.5 ? 3 : 1], 20 + u * 15 * (0.5 + v / 2), 10 + v * 13, 2, 1); }
+      for (const [x, y] of [[12, 12], [25, 10], [30, 17], [17, 18]]) p.px('#fff6c8', x, y);
+      p.px(R.slate[3], 21, 6, 5, 6).px(R.slate[5], 21, 6, 2, 6).px(R.bronze[3], 20, 5, 7, 1);
+      return art(p, 20, 23);
+    }
+    case 'strut': {
+      // Entibado: dos pies derechos y un dintel.
+      const p = new Paint(46, 46);
+      p.px(R.wood[1], 4, 8, 6, 36).px(R.wood[3], 4, 8, 2, 36).px(R.wood[1], 36, 8, 6, 36).px(R.wood[3], 36, 8, 2, 36);
+      p.px(R.wood[2], 1, 3, 44, 7).px(R.wood[3], 1, 3, 44, 2).px(R.wood[0], 1, 9, 44, 1);
+      for (const x of [9, 20, 31]) p.px(R.wood[1], x, 6, 6, 1);
+      return art(p, 23, 43);
+    }
     case 'hearth': {
       const p = new Paint(34, 26);
       p.ball(17, 17, 13, 7, R.slate.slice(1, 4), -0.2).ball(17, 17, 9, 4.5, [INK, R.wood[0]]);

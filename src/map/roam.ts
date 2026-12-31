@@ -14,6 +14,8 @@ import { director, type Hooks } from './common';
 import { startFurnas, startMamoa } from './dungeon';
 import { lizards, openDoor } from './act4';
 import { finish } from './errands';
+import { startLimia } from './limia';
+import { POST_ROAM } from './post';
 import type { MapScene, Script } from './map';
 
 type Visit = (m: MapScene, h: Hooks) => void;
@@ -277,6 +279,8 @@ export const ROAM: Partial<Record<RegionId, { def: MapDef; run: Visit }>> = {
     d.examine({ arco: SOLIS.back, navia: SOLIS.naviaBack, ara: SOLIS.altar, urco: [{ text: 'El Urco levanta una oreja, y nada más. Hoy ya ha trabajado.' }] });
     d.patrol(L.SOLIS_RONDA);
   }),
+  ...POST_ROAM,
+  limia: at(L.LIMIA_MAP, startLimia),
   carregal: at(CARREGAL, carregal),
   xiabre: at(XIABRE, xiabre),
 };

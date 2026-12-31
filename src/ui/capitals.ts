@@ -1,5 +1,6 @@
 /** Mayúsculas de inscripción romana, 11 píxeles de alto, para los rótulos. */
 import { canvas, INK, R } from '../scenes/pixels';
+import { tr } from './lang';
 
 const x = (row: string, n: number) => Array<string>(n).fill(row);
 const GLYPHS: Record<string, string[]> = {
@@ -89,6 +90,6 @@ function carve(s: string, ramp: readonly string[], large: boolean): HTMLCanvasEl
 }
 
 export function title(g: CanvasRenderingContext2D, s: string, x0: number, baseline: number, o: { ramp?: readonly string[]; large?: boolean } = {}): void {
-  const img = carve(s, o.ramp ?? R.cloth, o.large ?? false);
+  const img = carve(tr(s), o.ramp ?? R.cloth, o.large ?? false);
   g.drawImage(img, Math.round(x0 - img.width / 2), Math.round(baseline) - (TOP + HEIGHT) * (o.large ? 2 : 1) - 2);
 }

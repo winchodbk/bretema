@@ -1,7 +1,7 @@
 import '@fontsource/press-start-2p/latin-400.css';
 import { FURNAS, MAMOA } from './data/dungeons';
 import * as L from './data/lands';
-import { award, levels, purse } from './data/progress';
+import { award, levels, MAX_LEVEL, purse, STORY_LEVEL } from './data/progress';
 import { ahead, past, STORY, type RegionId } from './data/regions';
 import type { StageId } from './data/stages';
 import { SALGADOIRO, VILLAGE, type MapDef } from './data/village';
@@ -10,7 +10,9 @@ import { startAlxibe, startCastro, startEnterro, startFraga, startPico } from '.
 import { startAlen, startCampo, startCasa, startLibredon, startTumba } from './map/act3';
 import { startSolis, startTeixido, startVakner } from './map/act4';
 import type { Chapter, Fight } from './map/common';
+import { ALDEA } from './data/afterlands';
 import { startLimia } from './map/limia';
+import { startAviso, startDespois } from './map/post';
 import { startFurnas, startMamoa } from './map/dungeon';
 import { errand } from './map/errands';
 import { ROAM } from './map/roam';
@@ -26,9 +28,12 @@ import { FieldStage } from './scenes/field';
 import { bayer, canvas, INK } from './scenes/pixels';
 import type { Scene } from './scenes/scene';
 import { BridgeStage } from './scenes/stage';
+import { toast, TrophyScene } from './scenes/trophies';
 import { TitleScene } from './scenes/title';
+import { battled, review } from './trophies';
 import { hints, NUMBER_FONT } from './ui/draw';
 import { Input } from './ui/input';
+import { language, missing, setLang, startLang } from './ui/lang';
 import { attachPad } from './ui/pad';
 
 const el = document.querySelector<HTMLCanvasElement>('#game')!;
@@ -62,7 +67,7 @@ const input = new Input(el, (x, y) => {
   return [((x - r.left) / r.width) * W, ((y - r.top) / r.height) * H];
 });
 
-attachPad(input, resize);
+const padFor = attachPad(input, resize);
 
 // ?seed=123 repite siempre el mismo combate; útil para depurar.
 const fixed = new URLSearchParams(location.search).get('seed');
@@ -96,6 +101,9 @@ const LANDS: { def: MapDef; start: Chapter; at: Checkpoint[] }[] = [
   { def: { ...VILLAGE, loot: [] }, start: startCasa, at: ['casa'] },
   { def: L.SOUTO_MAP, start: startTumba, at: ['tumba'] },
   { def: L.CAMPO_MAP, start: startCampo, at: ['campo'] },
+  { def: ALDEA, start: startAviso, at: ['aviso'] },
+  { def: L.LIMIA_MAP, start: (m, _at, h) => startLimia(m, h), at: ['xuntar'] },
+  { def: ALDEA, start: startDespois, at: ['despois'] },
 ];
 
 function toTitle(): void {
@@ -104,6 +112,8 @@ function toTitle(): void {
     ...(w ? [{ label: 'Continuar', go: () => { const mine = load()!; if (mine.where) toRegion(mine.where, mine); else toStory(mine.at, mine); } }] : []),
     { label: 'Nueva partida', go: toPrologue },
     { label: 'Elegir capítulo', go: toChapters },
+    { label: 'Idioma: castellano', go: () => setLang(language() === 'es' ? 'gl' : 'es') },
+    { label: 'Trofeos', go: () => go(() => new TrophyScene(input, toTitle)) },
   ]));
 }
 
@@ -121,7 +131,8 @@ function toChapters(): void {
     jump('Teixido', 'teixido', 'vakner'),
     jump('Ara Solis', 'solis', 'solis'),
     jump('Libredón e o Alén', 'libredon', 'libredon'),
-    { label: 'O Limia (adelanto)', go: () => toLimia(visit('campo', 'limia', load())) },
+    jump('Un ano despois', 'aviso', 'aviso'),
+    jump('O Limia', 'xuntar', 'limia'),
     { label: 'Volver', go: toTitle },
   ], load() ? 'Con tu grupo, si ya llegaste. No guardan partida' : 'Se juegan sueltos: no guardan partida'));
 }
@@ -146,9 +157,10 @@ function storyFight(map: MapScene, w: World, id: Fight, won: () => void): void {
     award: (ids, n, field) => {
       // Quien entra en plena pelea se une aquí, con su nivel.
       for (const x of ids) recruit(w, x);
-      return award(w.xp, ids, n, (x) => (field.includes(x) ? 1 : BENCH));
+      return award(w.xp, ids, n, (x) => (field.includes(x) ? 1 : BENCH), past(w.at, 'aviso') ? MAX_LEVEL : STORY_LEVEL);
     },
     coins: purse(encounter),
+    report: (r) => { if (!w.trial) battled(r); },
     onWin: () => go(() => {
       w.coins += purse(encounter);
       won();
@@ -159,11 +171,12 @@ function storyFight(map: MapScene, w: World, id: Fight, won: () => void): void {
 }
 
 /** Guarda sin mover el punto de la historia: al cambiar de equipo, comprar, abrir un cofre o ganar un combate. */
-const persist = (w: World) => (w.trial ? undefined : () => save(w));
+const store = (w: World): void => { save(w); review(w); };
+const persist = (w: World) => (w.trial ? undefined : () => store(w));
 /** Guarda, salvo en los capítulos sueltos. */
 const keep = (w: World) => (at: Checkpoint): void => {
   w.at = at;
-  if (!w.trial) save(w);
+  if (!w.trial) store(w);
 };
 
 function toPrologue(trial = false): void {
@@ -186,7 +199,7 @@ const hooks = (map: MapScene, w: World, here: RegionId) => ({
 });
 
 /** Escenas que siguen a la anterior sin pasar por el mapa. */
-const STRAIGHT: Checkpoint[] = ['enterro', 'besta', 'castro', 'alen', 'fin', 'casa', 'tumba', 'campo'];
+const STRAIGHT: Checkpoint[] = ['enterro', 'besta', 'castro', 'alen', 'fin', 'casa', 'tumba', 'campo', 'despois'];
 function onward(from: RegionId, next: Checkpoint, w: World): void {
   if (STRAIGHT.includes(next)) return toStory(next, w);
   keep(w)(next);
@@ -220,19 +233,10 @@ function toStory(at: Checkpoint, w: World): void {
     map.persist = persist(w);
     const here = ahead(at)?.id ?? 'libredon', { atlas, ...rest } = hooks(map, w, here);
     // Tras bajar al Alén ya no se sale de la historia.
-    land.start(map, at, past(at, 'alen') ? rest : { atlas, ...rest });
+    land.start(map, at, past(at, 'alen') && !past(at, 'aviso') ? rest : { atlas, ...rest });
     // El Alén tiene el suyo; el entierro y el final, ninguno.
     if (at === 'alen' || at === 'ente') errand('alen', map, (id, won) => storyFight(map, w, id, won));
     else if (!past(at, 'fin')) errand(here, map, (id, won) => storyFight(map, w, id, won));
-    return map;
-  });
-}
-
-/** El trozo del postgame que ya se puede jugar. Suelto: no guarda ni toca la historia. */
-function toLimia(w: World): void {
-  go(() => {
-    const map = new MapScene(input, L.LIMIA_MAP, w, 'limia');
-    startLimia(map, 'campo', { fight: (id, won) => storyFight(map, w, id, won), save: () => {}, go: toTitle, recruit: () => {}, dismiss: () => {} });
     return map;
   });
 }
@@ -279,8 +283,9 @@ function update(dt: number): void {
   if (change.t >= FADE * 2) change = null;
 }
 
-function draw(): void {
+function draw(dt: number): void {
   game.scene.draw(pixels);
+  toast(pixels, dt);
   if (!change) return;
   const cover = change.done ? 2 - change.t / FADE : change.t / FADE;
   pixels.fillStyle = INK;
@@ -288,7 +293,7 @@ function draw(): void {
 }
 
 // Para inspeccionar el juego desde la consola en desarrollo.
-if (import.meta.env.DEV) Object.assign(window, { game, input, step: update, toStory, toRegion, toAtlas, toLimia, skipTo: (at: Checkpoint, stage: StageId) => visit(at, stage, null), STORY });
+if (import.meta.env.DEV) Object.assign(window, { missing, setLang, game, input, step: update, toStory, toRegion, toAtlas, skipTo: (at: Checkpoint, stage: StageId) => visit(at, stage, null), STORY });
 
 let last = 0;
 function frame(now: number): void {
@@ -296,8 +301,9 @@ function frame(now: number): void {
   const dt = Math.max(0, Math.min(0.05, (now - last) / 1000));
   last = now;
   update(dt);
+  padFor(!!game.scene.walking);
   input.endFrame();
-  draw();
+  draw(dt);
   const odd = mid.width > 1;
   if (odd) {
     wide.imageSmoothingEnabled = false;
@@ -307,6 +313,7 @@ function frame(now: number): void {
   g.drawImage(odd ? mid : buffer, 0, 0, el.width, el.height);
   requestAnimationFrame(frame);
 }
+startLang();
 document.fonts.load(NUMBER_FONT).finally(() => {
   toTitle();
   last = performance.now();

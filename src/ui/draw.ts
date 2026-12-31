@@ -1,4 +1,5 @@
 import { canvas, INK, R } from '../scenes/pixels';
+import { tr } from './lang';
 import { BASELINE, glyph, measure } from './pixelfont';
 
 type G = CanvasRenderingContext2D;
@@ -9,7 +10,7 @@ export const C = {
 };
 
 type Align = 'left' | 'center' | 'right';
-interface TextOptions { color?: string; align?: Align; outline?: boolean }
+interface TextOptions { color?: string; align?: Align; outline?: boolean; /** Ya viene en su idioma: un trozo de frase, por ejemplo. */ raw?: boolean }
 
 const glyphs = new Map<string, HTMLCanvasElement>();
 function stamp(ch: string, color: string): HTMLCanvasElement {
@@ -34,6 +35,7 @@ const AROUND = [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, 1], [-1, 1], [1,
 
 /** Texto con la letra de píxel; `y` es la línea base. */
 export function text(g: G, s: string, x: number, y: number, o: TextOptions = {}): void {
+  if (!o.raw) s = tr(s);
   if (hints.touch) s = s.replace(KEYS, (k) => (k === 'Esc' ? 'B' : 'A'));
   const run = (color: string, dx: number, dy: number) => {
     let cx = start(x, measure(s), o.align) + dx;
@@ -122,6 +124,7 @@ export function icon(g: G, rows: readonly string[], x: number, y: number, ramp: 
   rows.forEach((r, j) => [...r].forEach((c, i) => { if (c !== '.') box(g, c === 'o' ? ramp[ramp.length - 1] : ramp[ramp.length - 2], x + 1 + i, y + 1 + j, 1, 1); }));
 }
 
+/** Parte en líneas una frase, ya en su idioma: lo que sale se pinta con `raw`. */
 export function wrap(s: string, width: number): string[] {
   const lines: string[] = [];
   let line = '';

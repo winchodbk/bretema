@@ -3,7 +3,9 @@ import { CHARACTERS } from './characters';
 import { ENEMIES } from './enemies';
 import type { Encounter } from './types';
 
-export const MAX_LEVEL = 30;
+export const MAX_LEVEL = 50;
+/** Hasta que no se acaba la historia no se pasa de aquí. */
+export const STORY_LEVEL = 30;
 /** Experiencia total con la que se alcanza un nivel: 0, 20, 60, 120, 200, 300… */
 export const xpAt = (level: number): number => 10 * level * (level - 1);
 export function levelOf(xp: number): number {
@@ -28,10 +30,10 @@ export function join(p: Progress, id: string): void {
 export interface Gain { id: string; from: number; to: number; before: number; after: number; learned: string[] }
 
 /** Reparte la experiencia (`share`, la parte de cada uno) y devuelve lo que ha cambiado, para enseñarlo. */
-export function award(p: Progress, ids: string[], xp: number, share: (id: string) => number = () => 1): Gain[] {
+export function award(p: Progress, ids: string[], xp: number, share: (id: string) => number = () => 1, cap = MAX_LEVEL): Gain[] {
   return ids.map((id) => {
     join(p, id);
-    const before = p[id], from = levelOf(before), after = (p[id] = before + Math.round(xp * share(id))), to = levelOf(after);
+    const before = p[id], from = levelOf(before), after = (p[id] = Math.max(before, Math.min(xpAt(cap), before + Math.round(xp * share(id))))), to = levelOf(after);
     return { id, from, to, before, after, learned: CHARACTERS[id].learn.filter(([l]) => l > from && l <= to).map(([, s]) => s) };
   });
 }

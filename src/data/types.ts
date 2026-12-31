@@ -127,6 +127,8 @@ export interface Encounter {
   power?: number;
   /** Multiplica sus HP; sin él, lo mismo que `power`. */
   bulk?: number;
+  /** Para cuántos está pensado, si se puede llegar con menos: afloja algo, pero no lo iguala. */
+  crowd?: number;
   /** Parte de un nivel que da a quien llega con el nivel previsto. Sin ella, la suma de los enemigos. */
   gain?: number;
   party: string[];

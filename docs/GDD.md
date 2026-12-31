@@ -78,9 +78,9 @@ Inspirada en *Clair Obscur: Expedition 33*. Los ataques enemigos se ven llegar y
 ### Experiencia y niveles
 - **Cada personaje tiene su experiencia y sus técnicas.** Quien pelea cobra la cantidad entera, también si cae; la reserva, el 80 %. Cambiar de capítulo no toca el nivel de nadie, y «Elegir capítulo» usa el grupo propio si la partida ya llegó hasta ahí.
 - Para el nivel *n* hacen falta `10 · n · (n − 1)` puntos en total: 20, 60, 120, 200, 300…
-- **Nivel máximo 30.** Peleando con quien sale al paso, sin repetir zonas, se llega a O Vákner hacia el 22, a Ara Solis hacia el 25 y se acaba hacia el 28. Un test lo comprueba. Los encargos y las mazmorras opcionales suman uno o dos niveles más.
+- **Nivel máximo 30 en la historia y 50 en el postgame.** Peleando con quien sale al paso, sin repetir zonas, se llega a O Vákner hacia el 22, a Ara Solis hacia el 25 y se acaba hacia el 28. Un test lo comprueba. Los encargos y las mazmorras opcionales suman uno o dos niveles más.
 - Lo que da cada combate se mide en partes de nivel (`gain` en `encounters.ts`), no por enemigo: así cada zona rinde lo previsto.
-- Seis técnicas propias por personaje (cuatro Cernu), aprendidas por nivel hasta el 24. Sin tiendas de hechizos ni puntos que repartir.
+- Seis técnicas propias por personaje (cuatro Cernu), aprendidas por nivel hasta el 24, y dos más en el postgame, del 32 al 46. Sin tiendas de hechizos ni puntos que repartir.
 - Quien se une trae su nivel de partida, y nunca entra por debajo del último del grupo. Al ganar se ve la barra, la subida y lo aprendido. En el mapa, **Esc** abre la ficha del grupo, con lo que falta por aprender y a qué nivel.
 - No hay encuentros al azar: los enemigos se ven y las peleas opcionales avisan antes.
 
@@ -233,8 +233,11 @@ Vendedor ambulante con carro, toldo a rayas rojas y crema, farol y rueda que ech
 ### Guardado
 La historia avanza por puntos (`CHECKPOINTS`). Entre ellos se guarda solo al cambiar de equipo, comprar, abrir un cofre o ganar un combate. Los capítulos sueltos no guardan.
 
+### Trofeos
+Veintiocho, en `src/trophies.ts`. Se guardan aparte de la partida, así que una nueva no los borra. Los capítulos sueltos no dan ninguno. Los secretos salen con un interrogante hasta que se ganan.
+
 ### En el móvil
-Con pantalla táctil aparecen palanca, A y B, y los avisos dejan de nombrar teclas. De pie, el juego ocupa el ancho y los mandos van debajo; tumbado, a los lados. También se puede tocar directamente cualquier opción. Con teclado, los mandos desaparecen.
+Con pantalla táctil aparecen los mandos: **palanca al andar, y cuatro flechas separadas en menús y combates**, además de A, B y correr. Los avisos dejan de nombrar teclas. De pie, el juego ocupa el ancho y los mandos van debajo; tumbado, a los lados. También se puede tocar directamente cualquier opción. Con teclado, los mandos desaparecen.
 
 ## 4. Personajes
 
@@ -516,8 +519,17 @@ Equilibrio de Caturo (250 combates):
 | **O castiñeiro** | Visita a Cernu y despedidas | La cuchara aparece |
 | **Oitocentos anos despois** | Paio y las luces | «Un campo entero de estrellas» |
 
-### Adelanto del postgame: o Limia
-Se entra desde *Elegir capítulo* y no guarda. Es el vado y su jefe; lo que va antes está en [la propuesta](propuesta-acto-y-postgame.md).
+### Postgame: Un ano despois y O Limia
+Al acabar la historia, *Continuar* lleva a la aldea un año después. Breixo ya está con Sabela. Un emisario llega del Limia, donde a la gente se le caen los nombres, y dice por dónde anda cada compañero. Se puede ir a por todos, a por alguno o a por nadie: el Limia está abierto desde el principio.
+
+| Sitio | A quién se encuentra | Idea propia | Encargo | Jefe |
+|---|---|---|---|---|
+| **A cova do rei** | Eira | Contar el tesoro de tres salas; los cofres se cobran al final | El espejo roto | O rei Cintolo |
+| **O monte queimado** | Pincheroto | Llevar agua en un caldero que gotea | Cuatro arbolitos | A Queima |
+| **O Pindo** | Artai | Rayos que avisan en el suelo; se espera bajo las losas | Una para cada esquina | O Tronante |
+| **As Médulas** | Xabarín | Trombas de agua por las galerías | Los que tosen | O Monte Baleiro |
+
+Las cuatro no son igual de duras, y el juego no dice en qué orden convienen. Quien va a por todos llega al Limia más fuerte y mejor equipado. El último jefe se ajusta a cuántos van (`crowd`), pero con menos gente sigue siendo más difícil. Al volver, la conversación cambia según quién esté.
 
 1. **El vado.** Se cruza de uno en uno y quien está en el agua olvida quién es. Se le devuelve con una frase que solo conoce quien ha jugado. Fallar no castiga. Breixo va el último, y son los demás quienes lo llaman.
 2. **El campamento.** Una lista con seis nombres y dos pistas más que descartan a cinco.
@@ -560,7 +572,7 @@ Pixel art estricto, al estilo de los 16 bits.
 - **Enemigos:** a la escala del grupo; las bestias, en `beasts.ts`. Solo son enormes los guardianes de los sellos y O Que Bebe.
 - **Rótulos:** mayúsculas de inscripción romana con interpuntos (`src/ui/capitals.ts`).
 - **El Alén** usa los tonos del sello: suelo claro, roca negra y un canto de luz donde acaba el camino. Se tiñe una sola vez al cargar (`src/map/souls.ts`). Solo tienen color los vivos, Cernu y el Afiador.
-- **Idioma:** los diálogos, objetos y equipo van en castellano. Quedan en gallego los nombres propios, los títulos de capítulo, las técnicas y las criaturas.
+- **Idioma:** castellano y gallego, a elegir en el título; se recuerda. El juego se escribe en castellano y cada frase se busca en `src/data/gl/` al pintarla (`src/ui/lang.ts`). Un test avisa si falta alguna. En castellano quedan en gallego los nombres propios, los títulos de capítulo, las técnicas y las criaturas.
 - **Letra propia de 5×7** en `src/ui/pixelfont.ts`. Un test avisa si un texto usa un carácter sin dibujar.
 
 ## 9. Sonido
@@ -582,10 +594,13 @@ TypeScript, Vite y Canvas 2D. El motor (`src/combat/`) no conoce el dibujo: devu
 | `src/scenes/` | Título, combate, escenarios (`stage.ts`), sprites y efectos |
 | `src/data/regions.ts`, `src/scenes/atlas.ts` | Regiones, caminos y mapa de Iria |
 | `src/map/` | Exploración, guiones de cada capítulo (`act1.ts` a `act4.ts`; `act4.ts` es el Acto III, que se hizo el último), encargos (`errands.ts`), visitas libres y mazmorras opcionales (`roam.ts`), peleas de la historia (`fights.ts`) y dibujo de los mapas |
+| `src/map/post.ts`, `src/map/limia.ts` | Postgame |
+| `src/data/gl/`, `src/ui/lang.ts` | Traducción al gallego |
+| `src/trophies.ts` | Trofeos |
 | `src/audio/` | Efectos, canciones y mezcla |
 | `src/save.ts`, `src/data/progress.ts` | Guardado y experiencia |
 | `src/ui/` | Menús, entrada y dibujo de interfaz |
-| `tests/`, `tools/sim.ts`, `tools/tune.ts` | Tests, simulador y ajuste de los capítulos nuevos |
+| `tests/`, `tools/sim.ts`, `tools/tune.ts`, `tools/texts.mjs` | Tests, simulador, ajuste de los capítulos nuevos y lista de textos por traducir |
 
 `npm run dev` para jugar, `npm test`, `npm run sim`, `npm run build`. Con `?seed=123` en la URL se repite la misma tirada de azar.
 
@@ -595,4 +610,4 @@ TypeScript, Vite y Canvas 2D. El motor (`src/combat/`) no conoce el dibujo: devu
 2. Escuchar la música y los efectos, que solo se han medido por volumen.
 3. Nombre del protagonista a elegir (Breixo por defecto).
 4. Especiales combinados entre dos personajes y más conversaciones al descansar.
-5. Resto del postgame: ver [la propuesta](propuesta-acto-y-postgame.md).
+5. Una lectura del gallego por alguien que lo hable a diario.

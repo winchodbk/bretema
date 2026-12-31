@@ -2,6 +2,7 @@
  * Equipo: arma, ropa y sombrero son de una sola persona y cambian su dibujo (ver OUTFITS en scenes/people.ts).
  * Los accesorios los lleva cualquiera y no se ven.
  */
+import { tr } from '../ui/lang';
 import type { Element, Stats, StatusId } from './types';
 
 export type Slot = 'arma' | 'roupa' | 'sombreiro' | 'accesorio';
@@ -80,6 +81,20 @@ const list: Gear[] = [
   artai('roupa', 'treboa', 'Capa de tormenta', 'Truena un poco cuando se enfada.', 1000, { def: 12, mag: 6, mp: 24 }, { resist: ['trueno'] }),
   artai('sombreiro', 'pico', 'Sombrero de pico', 'De ala ancha y punta torcida. Cernu lo habría tirado al río.', 380, { def: 4, mag: 5 }),
 
+  // Un año después
+  breixo('arma', 'ourorei', 'Espada de Cintolo', 'Oro por fuera, hierro por dentro. Se la debía a alguien.', 2400, { atq: 38, mag: 12 }, { crit: 0.06 }),
+  breixo('roupa', 'minador', 'Sayo de minero', 'Barro rojo hasta en las costuras. Ya no se cae: es la mitad de la tela.', 2200, { def: 22, hp: 80, mag: 4 }, { resist: ['tierra'] }),
+  sabela('arma', 'lueiro', 'Hoz de luciérnagas', 'Alumbra más cuanto menos se la mira.', 2400, { atq: 11, mag: 37 }),
+  sabela('roupa', 'nubela', 'Vestido de nube', 'No pesa. A veces llovizna.', 2200, { def: 18, mag: 12, mp: 36 }, { resist: ['trueno'] }),
+  eira('arma', 'coitelos', 'Cuchillos de los mouros', 'Contados y pesados. Dos, por si alguien pregunta.', 2400, { atq: 36, vel: 4 }, { crit: 0.12 }),
+  eira('roupa', 'xustillo', 'Justillo de cobre', 'Lo encontró. De verdad: estaba en el suelo.', 2200, { def: 18, vel: 3, hp: 50 }),
+  pinche('arma', 'gromo', 'Nariz con brote', 'Le ha salido una hoja en la punta. No quiere que se la quiten.', 2400, { atq: 10, mag: 38 }),
+  pinche('roupa', 'casca2', 'Corteza nueva', 'Un anillo más. Le aprieta de orgullo.', 2200, { def: 22, hp: 60 }, { resist: ['fuego'] }),
+  artai('arma', 'vara', 'Vara del Tronante', 'Era el mango de un paraguas muy grande.', 2400, { atq: 8, mag: 39 }),
+  artai('roupa', 'nimbo', 'Capa de nimbo', 'La cosió la tormenta, que cose fatal.', 2200, { def: 18, mag: 10, mp: 36 }, { resist: ['agua'] }),
+  xabarin('arma', 'mazo', 'Mazo de Las Médulas', 'Partió un monte. Con cariño, parte lo que sea.', 2400, { atq: 43, def: 7 }),
+  xabarin('roupa', 'ferrollo', 'Peto de hierro y barro', 'Cocido encima. No hay otra manera de quitárselo.', 2200, { def: 24, hp: 110 }, { resist: ['oscuro'] }),
+
   any('dente', 'Dente de lobo', 'De la manada de la niebla.', 120, { stats: { atq: 4 } }),
   any('brazalete', 'Brazalete de oro', 'Una espiral que da tres vueltas.', 180, { stats: { mag: 5 } }),
   any('torques', 'Torques de guerrero', 'Solo se quita después de muerto.', 520, { stats: { atq: 6, def: 6 } }),
@@ -109,6 +124,11 @@ const list: Gear[] = [
   any('farol', 'Farol de la Estadea', 'De repuesto. Recupera un 5 % de los MP en cada turno.', 900, { stats: { mag: 8 }, regen: { mp: 0.05 }, resist: ['oscuro'] }),
   any('corno', 'Cuerno de Amaro', 'Ya no llama al agua. Suena a que es hora de cenar.', 800, { stats: { hp: 40, mag: 7 }, resist: ['agua'] }),
   any('cinto', 'Cinto de Roi', 'Siete agujeros. Le sobran seis.', 900, { stats: { hp: 50, vel: 4, def: 5 } }),
+  any('espello', 'Espejo de Xila', 'De cobre, en tres trozos. Devuelve lo que ve, y un poco más.', 1500, { stats: { mag: 14, mp: 30 }, resist: ['sagrado', 'oscuro'] }),
+  any('cinta', 'Cinta del arbolito', 'Con un nudo que no se suelta. Recupera un 6 % de los HP en cada turno.', 1500, { stats: { def: 10, hp: 60 }, regen: { hp: 0.06 } }),
+  any('esquina', 'Piedra de la cuarta esquina', 'Aquí ya cayó uno.', 1500, { stats: { vel: 5, def: 6 }, resist: ['trueno', 'agua'] }),
+  any('lucerna', 'Lucerna de Anio', 'De mina. No la apaga ni un río.', 1500, { stats: { atq: 14, hp: 60 }, crit: 0.1 }),
+  any('presente', 'Escudo de Marco', 'El último de la fila. Contesta por ti.', 2000, { stats: { def: 16, hp: 100 }, immune: ['nameless', 'blind'] }),
   any('cairolobo', 'Colmillo del séptimo', 'Pesa más de lo que debería.', 900, { stats: { atq: 14 }, crit: 0.1 }),
 ];
 export const GEAR: Record<string, Gear> = Object.fromEntries(list.map((g) => [g.id, g]));
@@ -119,13 +139,13 @@ export const SLOTS: [Slot, string][] = [['arma', 'Arma'], ['roupa', 'Ropa'], ['s
 export const fits = (g: Gear, id: string): boolean => !g.who || g.who === id;
 
 const PART: Record<Element, string> = { agua: 'Agua', fuego: 'Fuego', tierra: 'Tierra', trueno: 'Trueno', sagrado: 'Sagrado', oscuro: 'Oscuro' };
-const ILL: Partial<Record<StatusId, string>> = { poison: 'veneno', blind: 'ceguera' };
+const ILL: Partial<Record<StatusId, string>> = { poison: 'veneno', blind: 'ceguera', nameless: 'olvido' };
 /** «ATQ +7 MAG +2», para menús. */
 export function bonus(s: Partial<Stats>): string {
   return (['hp', 'mp', 'atq', 'def', 'mag', 'vel'] as const).filter((k) => s[k]).map((k) => `${k.toUpperCase()} ${s[k]! > 0 ? '+' : ''}${s[k]}`).join(' ');
 }
 /** Todo lo que da una pieza, en una línea. */
 export function perks(g: Gear): string {
-  return [bonus(g.stats), g.resist?.map((e) => PART[e]).join(' y ').replace(/^/, '1/2 '), g.immune?.map((s) => `Sin ${ILL[s] ?? s}`).join(' '),
-    g.regen?.hp && !g.regen.mp ? 'HP +5 %/turno' : g.regen?.mp && !g.regen.hp ? 'MP +5 %/turno' : g.regen ? 'HP y MP/turno' : '', g.crit ? `Crítico +${Math.round(g.crit * 100)} %` : ''].filter(Boolean).join(' ');
+  return [bonus(g.stats), g.resist && `1/2 ${g.resist.map((e) => tr(PART[e])).join(tr(' y '))}`, g.immune?.map((s) => tr(`Sin ${ILL[s] ?? s}`)).join(' '),
+    tr(g.regen?.hp && !g.regen.mp ? 'HP +5 %/turno' : g.regen?.mp && !g.regen.hp ? 'MP +5 %/turno' : g.regen ? 'HP y MP/turno' : ''), g.crit ? tr(`Crítico +${Math.round(g.crit * 100)} %`) : ''].filter(Boolean).join(' ');
 }

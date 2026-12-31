@@ -2,15 +2,22 @@
 import { audio } from '../audio/audio';
 import * as L from '../data/lands';
 import { VAO as T } from '../data/limia';
-import { director, type Chapter } from './common';
-import type { Script } from './map';
+import { director, type Hooks } from './common';
+import type { MapScene, Script } from './map';
 
-export const startLimia: Chapter = (m, _from, h) => {
+export const startLimia = (m: MapScene, h: Hooks): void => {
   const d = director(m, h), { p, flags } = d, F = L.FORD;
   const found = () => L.LIMIA_CLUES.filter((c) => flags.includes(`limia-${c}`)).length;
   const goal = () => { m.goal = found() < 3 ? `Averigua quién es el soldado: ${found()} de 3` : 'Habla con el soldado, al sur'; };
   m.song = 'alen';
   m.fog = 0.45;
+  if (flags.includes('limia-feito')) {
+    m.song = 'alba';
+    m.fog = 0.12;
+    m.goal = '';
+    m.doors.push({ x: F.x, y: F.top - 2, r: 13, once: true, run: d.chat(T.back) });
+    return d.examine({ lista: T.list, losa: T.grave, botas: T.boots, estandarte: [{ text: 'El estandarte se ha caído solo. Ya no espera a nadie.' }] });
+  }
   const man = m.add('respondeu', F.post.x, F.post.y, 'up');
   m.fixed.add('respondeu');
 
@@ -85,6 +92,8 @@ export const startLimia: Chapter = (m, _from, h) => {
     if (!flags.includes('limia-nome')) {
       man.hidden = true;
       yield m.say(T.nameless);
+      m.world!.coins += 900;
+      yield m.say([{ text: 'En la tienda del pagador hay tres pagas sin cobrar: 900 monedas.' }]);
     } else {
       yield m.say(T.named);
       m.low = false;
@@ -93,18 +102,21 @@ export const startLimia: Chapter = (m, _from, h) => {
       Object.assign(man, { x: F.x, y: F.bottom });
       yield m.all(m.walk(man, F.x, F.top - 10, 34), m.say(T.gone));
       man.hidden = true;
+      yield m.say(T.shield);
+      yield m.give({ gear: 'presente' });
     }
+    flags.push('limia-feito');
     yield m.wait(0.8);
-    yield m.showCard(T.end, T.endSub, 6);
-    yield* d.leave();
+    yield m.showCard(flags.includes('limia-nome') ? T.end : T.endNameless, T.endSub, 5);
+    yield* d.leave('despois');
   });
 
-  m.play((function* (): Script {
+  d.intro('post-limia', '', function* () {
     p.dir = 'down';
     yield m.showCard(T.title, T.sub, 3.8);
     yield* d.gather('down');
     yield m.say(T.opening);
     yield* d.fold();
     m.goal = 'Baja al vado';
-  })());
+  }, () => { if (flags.includes('limia-cruzado')) goal(); else m.goal = 'Baja al vado'; });
 };

@@ -56,6 +56,6 @@ export class TitleScene implements Scene {
     });
     if (this.first > 0) text(g, '…', 232, this.box + 12, { align: 'right', color: C.dim });
     if (this.first + this.shown < this.choices.length) text(g, '…', 232, this.top(this.first + this.shown - 1) + 8, { align: 'right', color: C.dim });
-    text(g, hints.touch ? 'Toca una opción, o usa la palanca y A' : `Flechas y Enter, o el ratón   M: ${audio.muted ? 'con' : 'sin'} sonido`, AW / 2, 176, { align: 'center', color: C.dim, outline: true });
+    text(g, hints.touch ? 'Toca una opción, o usa las flechas y A' : `Flechas y Enter, o el ratón   M: ${audio.muted ? 'con' : 'sin'} sonido`, AW / 2, 176, { align: 'center', color: C.dim, outline: true });
   }
 }

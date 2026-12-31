@@ -1,11 +1,11 @@
 /** Estado de la partida y guardado automático. */
 import { fits, GEAR, type Outfit, type Slot } from './data/gear';
-import { join, xpAt, type Progress } from './data/progress';
+import { join, STORY_LEVEL, xpAt, type Progress } from './data/progress';
 import { CHARACTERS } from './data/characters';
 import { past, type RegionId } from './data/regions';
 import { dressed, STAGES, type StageId } from './data/stages';
 
-export const CHECKPOINTS = ['salgadoiro', 'mamoa', 'eira', 'furna', 'caturo', 'monte', 'xabarin', 'ponte', 'sello', 'fraga', 'decurion', 'pico', 'serpe', 'castro', 'lupa', 'vakner', 'besta', 'teixido', 'cume', 'solis', 'solpor', 'libredon', 'alen', 'ente', 'fin', 'casa', 'enterro', 'alxibe', 'tumba', 'campo'] as const;
+export const CHECKPOINTS = ['salgadoiro', 'mamoa', 'eira', 'furna', 'caturo', 'monte', 'xabarin', 'ponte', 'sello', 'fraga', 'decurion', 'pico', 'serpe', 'castro', 'lupa', 'vakner', 'besta', 'teixido', 'cume', 'solis', 'solpor', 'libredon', 'alen', 'ente', 'fin', 'casa', 'enterro', 'alxibe', 'tumba', 'campo', 'aviso', 'xuntar', 'despois'] as const;
 export type Checkpoint = (typeof CHECKPOINTS)[number];
 export interface World {
   at: Checkpoint;
@@ -24,6 +24,8 @@ export interface World {
   trial?: boolean;
   /** Orden de combate: los cuatro primeros salen al campo. */
   order: string[];
+  /** Los que siguieron su camino al acabar la historia, con lo que sabían y lo que llevaban. */
+  away?: Record<string, { xp: number; worn: Outfit }>;
   /** Cofres abiertos y cosas que solo pasan una vez. */
   flags: string[];
 }
@@ -41,9 +43,11 @@ export function fielded(w: World, party: string[], guests: string[] = []): strin
 /** Quien llega tarde no entra por debajo del último del grupo. A quien ya estaba no se le toca el nivel. */
 export function recruit(w: World, id: string): void {
   if (id in w.xp) return;
+  const back = w.away?.[id];
   const least = Math.min(...Object.values(w.xp));
   join(w.xp, id);
-  if (Number.isFinite(least)) w.xp[id] = Math.max(w.xp[id], least);
+  if (Number.isFinite(least)) w.xp[id] = Math.max(w.xp[id], least, back?.xp ?? 0);
+  if (back) { w.worn[id] = { ...back.worn }; delete w.away![id]; }
   w.order = members(w);
 }
 /** Se va, y lo suyo con él; el accesorio, que es de todos, se queda. */
@@ -52,6 +56,22 @@ export function dismiss(w: World, id: string): void {
   delete w.worn[id];
   w.owned = w.owned.filter((g) => GEAR[g].who !== id);
 }
+
+/** Cada uno a su casa: se llevan su nivel y su ropa. El accesorio, que es de todos, se queda. */
+export function part(w: World, stay: string[]): void {
+  w.away ??= {};
+  for (const id of members(w)) {
+    if (stay.includes(id)) continue;
+    const { accesorio, ...worn } = w.worn[id] ?? {};
+    void accesorio;
+    w.away[id] = { xp: w.xp[id], worn };
+    delete w.xp[id];
+    delete w.worn[id];
+  }
+  w.order = members(w);
+}
+/** Lo que solo existe después del final: al repetirlo como capítulo suelto se empieza de cero. */
+const AFTER = /^(post|limia|visto-post|encargo-post|feito-post|n-)/;
 
 /** Los que esperan en la reserva aprenden algo menos que los que pelean. */
 export const BENCH = 0.8;
@@ -66,6 +86,7 @@ export function visit(at: Checkpoint, stage: StageId, own: World | null): World 
   const { level, ids, gear } = STAGES[stage];
   if (own && past(own.at, at)) {
     const w: World = { ...structuredClone(own), at, trial: true, where: undefined };
+    if (at === 'aviso') w.flags = w.flags.filter((f) => !AFTER.test(f));
     for (const id of Object.keys(w.xp)) if (!ids.includes(id)) delete w.xp[id];
     for (const id of ids) recruit(w, id);
     return w;
@@ -94,6 +115,8 @@ const OLD: Partial<Record<Checkpoint, Checkpoint>> = { eira: 'mamoa', caturo: 'f
 function tidy(w: World): World {
   // Quien ya iba por Libredón antes de que existiera el camino del oeste lo encuentra ahora delante.
   if (['libredon', 'alen', 'ente'].includes(w.at) && !w.flags.includes('cunchas')) { w.at = 'vakner'; delete w.where; }
+  // El tope de la historia: lo ganado de más no se guarda para luego.
+  if (!past(w.at, 'aviso')) for (const id of Object.keys(w.xp)) w.xp[id] = Math.min(w.xp[id], xpAt(STORY_LEVEL));
   w.owned = w.owned.filter((g) => GEAR[g]);
   for (const [id, o] of Object.entries(w.worn)) for (const [slot, g] of Object.entries(o) as [Slot, string][]) {
     if (!GEAR[g] || GEAR[g].slot !== slot || !fits(GEAR[g], id)) delete o[slot];

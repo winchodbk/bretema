@@ -1,7 +1,7 @@
 /** El mapa de Iria: de la ría al Pico Sacro. Se elige sitio y Breixo va andando hasta él. */
 import { audio } from '../audio/audio';
 import { progress, QUESTS } from '../data/quests';
-import { ahead, FIRST, known, PATHS, region, REGIONS, route, type Region, type RegionId, type Sign } from '../data/regions';
+import { ahead, FIRST, known, past, PATHS, region, REGIONS, route, type Region, type RegionId, type Sign } from '../data/regions';
 import type { World } from '../save';
 import { ROAM } from '../map/roam';
 import { WALK, walkSheet } from '../map/walkers';
@@ -90,6 +90,11 @@ const SIGNS: Record<Sign, [readonly string[], readonly string[]]> = {
   beast: [['o..o.o..o', '.oo...oo.', '..o###o..', '.o#-#-#o.', '.#######.', '..#---#..', '...###...'], R.moss.slice(2)],
   cliff: [['..oooooo.', '.o#####-.', '.##-##--.', '.o#-#-#-.', '.##-#--..', 'ooo.....o', '.oooooooo'], R.slate.slice(3)],
   sun: [['....o....', '.o.ooo.o.', '..o###o..', '.o#####o.', 'ooooooooo', '..-----..', '.--...--.'], R.fire.slice(1)],
+  crown: [['o...o...o', 'oo.ooo.oo', 'ooooooooo', 'o#o#o#o#o', '#########', '.-------.', '.........'], R.bronze],
+  fire: [['....o....', '...oo.o..', '..o##oo..', '.o####o#.', '.o#--##-.', '..#---#..', '...---...'], R.fire],
+  bolt: [['.....ooo.', '....oo#..', '...oo#...', '..oooooo.', '....o#...', '...o#....', '..o......'], R.fire.slice(1)],
+  mine: [['...ooo...', '.oo###oo.', 'o#######-', '##o---o##', '##o---o##', '##o---o##', '#-o---o-#'], ['#3a160f', '#7d3420', '#b85c34', '#e8a468']],
+  ford: [['.........', '.oo...oo.', 'o##o.o##o', '....o....', '.oo...oo.', 'o##o.o##o', '.........'], R.water.slice(2)],
   wolf: [['o.....o..', 'oo...oo..', 'o##o##o..', '.#-#-#...', '.o###o...', '..#-#....', '...#.....'], R.cloth.slice(1)],
 };
 
@@ -189,7 +194,7 @@ export class AtlasScene implements Scene {
 
   private set(): void {
     const to = this.here;
-    if (to.shut) { audio.sfx('back'); return this.tell(to.shut); }
+    if (to.shut && !past(this.world.at, 'aviso')) { audio.sfx('back'); return this.tell(to.shut); }
     audio.sfx('ok');
     this.legs = route(this.at, to.id, this.open.map((r) => r.id)).slice(1).map((id) => { const r = region(id); return [r.x, r.y]; });
     this.at = to.id;
@@ -269,6 +274,6 @@ export class AtlasScene implements Scene {
     const [q] = this.errands(r), how = q && progress(this.world.flags, q.id), left = (ROAM[r.id]?.def.loot ?? []).filter((l) => l.kind === 'chest' && !this.world.flags.includes(l.id)).length;
     text(g, q && how !== 'done' ? q.brief : r.about, 18, FLOOR + 25, { color: C.text });
     text(g, q ? `Encargo: ${q.name}. ${how === 'done' ? 'Hecho' : how === 'open' ? 'En marcha' : 'Sin empezar'}` : '', 18, FLOOR + 35, { color: how === 'done' ? C.dim : C.bronze });
-    text(g, left ? `${left} ${left > 1 ? 'cofres' : 'cofre'}` : hints.touch || r.shut ? '' : 'Enter: ir', AW - 9, FLOOR + 35, { align: 'right', color: C.dim });
+    text(g, left ? `${left} ${left > 1 ? 'cofres' : 'cofre'}` : hints.touch || (r.shut && !past(this.world.at, 'aviso')) ? '' : 'Enter: ir', AW - 9, FLOOR + 35, { align: 'right', color: C.dim });
   }
 }

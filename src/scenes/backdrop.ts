@@ -252,7 +252,9 @@ export function makeFog(w: number, h: number, color: string, density: number, se
         const dx = Math.min(Math.abs(x - bx), w - Math.abs(x - bx)) / rx, d = dx * dx + ((y - by) / ry) ** 2;
         if (d < 1) v += (1 - d) * density;
       }
-      if (Math.min(0.62, v) > bayer(x, y)) img.data.set([r, gg, b, 255], (y * w + x) * 4);
+      // Bancos suaves, en pocos escalones: ni trama ni degradado liso.
+      const a = Math.round(Math.min(0.62, v) * 0.82 * 14 + (bayer(x, y) - 0.5) * 0.7) / 14;
+      if (a > 0) img.data.set([r, gg, b, Math.round(a * 255)], (y * w + x) * 4);
     }
   }
   g.putImageData(img, 0, 0);

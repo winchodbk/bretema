@@ -303,6 +303,8 @@ export const startCampo: Chapter = (m, _from, h) => {
     yield m.wait(1.5);
     yield m.showCard('Fin', 'Ningún libro trae sus nombres.', 60);
     yield m.showCard('Brétema', 'Breixo, Sabela, Cernu, Eira, Xabarín, Artai y Pincheroto', 60);
+    h.save('aviso');
+    yield m.showCard('Un ano despois', 'La historia sigue: elige Continuar', 12);
     yield* d.leave();
   })());
 };

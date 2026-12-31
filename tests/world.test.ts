@@ -12,6 +12,7 @@ import { QUESTS } from '../src/data/quests';
 import { GEAR } from '../src/data/gear';
 import { award, levelOf, xpAt } from '../src/data/progress';
 import { BENCH, CHECKPOINTS, newWorld, recruit, visit } from '../src/save';
+import { dressed, STAGES } from '../src/data/stages';
 import { SKILLS } from '../src/data/skills';
 import { CHARACTERS } from '../src/data/characters';
 import { FIGHTS } from '../src/map/fights';
@@ -149,7 +150,7 @@ describe('elementos y enemigos', () => {
 
 describe('el vado del Limia', () => {
   const start = (phased = false) => {
-    const b = new Battle(RESPONDEU, seeded(3)), foe = b.enemies[0];
+    const b = new Battle(RESPONDEU, seeded(3), RESPONDEU.party, { worn: dressed(STAGES.limia) }), foe = b.enemies[0];
     foe.phased = phased;
     return { b, foe, turn: (id: string) => { b.actor = b.unit(id); } };
   };

@@ -5,7 +5,7 @@
 import { autoAction } from '../src/combat/autoplay';
 import { Battle } from '../src/combat/battle';
 import { seeded } from '../src/combat/rng';
-import { EARLY, LATER, SIDE } from '../src/data/encounters';
+import { AFTER, EARLY, LATER, SIDE } from '../src/data/encounters';
 import { STAGES, dressed, type StageId } from '../src/data/stages';
 import type { Encounter } from '../src/data/types';
 
@@ -19,7 +19,8 @@ const PLAN: Record<string, [StageId, number, number]> = {
   garda: ['castro', 17, 98], ronda: ['castro', 17, 98], pozo: ['castro', 17, 98], cisterna: ['castro', 18, 98], lupa: ['castro', 50, 91],
   toxal: ['vakner', 17, 98], breixeira: ['vakner', 17, 98], vakner: ['vakner', 46, 92], sapovello: ['vakner', 46, 92], naufraxio: ['solis', 18, 98], marusia: ['solis', 18, 98], 'urco-porta': ['solis', 32, 95], solpor: ['solis', 60, 91],
   raigames: ['libredon', 18, 98], esquecidos: ['libredon', 18, 98], ente: ['libredon', 68, 90],
-  respondeu: ['limia', 62, 92], asolagados: ['fraga', 18, 98], algas: ['fraga', 18, 98], amaro: ['pico', 46, 91], vella: ['pico', 40, 94], touza: ['castro', 18, 98], uiveos: ['castro', 18, 98], lobishome: ['castro', 48, 91],
+  mouros: ['cintolo', 16, 97], reconto: ['cintolo', 16, 97], cintolo: ['cintolo', 38, 88], tizons: ['brasas', 19, 97], fumeira: ['brasas', 17, 97], queima: ['brasas', 46, 88],
+  treboeiros: ['pindo', 20, 97], cumio: ['pindo', 20, 97], tronante: ['pindo', 56, 89], capataces: ['medulas', 20, 97], derrube: ['medulas', 20, 97], baleiro: ['medulas', 60, 89], respondeu: ['limia', 70, 90], asolagados: ['fraga', 18, 98], algas: ['fraga', 18, 98], amaro: ['pico', 46, 91], vella: ['pico', 40, 94], touza: ['castro', 18, 98], uiveos: ['castro', 18, 98], lobishome: ['castro', 48, 91],
 };
 export function play(e: Encounter, power: number, bulk: number, n = N): { win: number; turns: number; kos: number } {
   let win = 0, turns = 0, kos = 0;
@@ -35,7 +36,7 @@ export function play(e: Encounter, power: number, bulk: number, n = N): { win: n
   }
   return { win: (100 * win) / n, turns: turns / n, kos: kos / n };
 }
-for (const e of [...EARLY, ...LATER, ...SIDE]) {
+for (const e of [...EARLY, ...LATER, ...SIDE, ...AFTER]) {
   if (ONLY && !ONLY.split(',').includes(e.id)) continue;
   const [, turns, win] = PLAN[e.id], now = play(e, e.power ?? 1, e.bulk ?? e.power ?? 1);
   if (process.argv[4]) { console.log(`${e.id.padEnd(13)} ${now.win.toFixed(0)} % ${now.turns.toFixed(0)} t ${now.kos.toFixed(1)} c`); continue; }

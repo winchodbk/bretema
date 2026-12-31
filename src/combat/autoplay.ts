@@ -43,20 +43,20 @@ export function autoAction(b: Battle): Action {
   }
   const crowd = foes.filter((e) => !e.enemy?.inert).length > 1, hurt = allies.filter((a) => ratio(a) < 0.7).length;
   if (u.id === 'sabela' && hurt >= 3) {
-    const a = can('arrolo') ?? can('nana');
+    const a = can('alborada') ?? can('arrolo') ?? can('nana');
     if (a) return a;
   }
   // Si conoce algo que le duela a quien tiene delante, lo usa: es lo que haría cualquiera tras probar una vez.
   const sore = foe?.enemy && !foe.enemy.inert ? u.skills.map((id) => SKILLS[id]).filter((k) => k.power && k.element && foe.weak.includes(k.element) && (k.target === 'enemy' || k.target === 'enemies')).sort((x, y) => y.power! - x.power!) : [];
   for (const k of sore) { const a = can(k.id); if (a) return a; }
   switch (u.id) {
-    case 'breixo': return (crowd ? can('novena') ?? can('mare') : null) ?? (foe.weak.includes('agua') ? can('salitre') : null) ?? can(foe.weak.includes('fuego') ? 'ferro' : 'fio') ?? can('ferro') ?? attack;
+    case 'breixo': return (crowd ? can('marfonda') : can('decima')) ?? (crowd ? can('novena') ?? can('mare') : null) ?? (foe.weak.includes('agua') ? can('salitre') : null) ?? can(foe.weak.includes('fuego') ? 'ferro' : 'fio') ?? can('ferro') ?? attack;
     case 'cernu': return (crowd ? can('treboada') : null) ?? can(foe.weak.includes('fuego') ? 'lume' : 'lostrego') ?? item('mel', u.id) ?? attack;
-    case 'sabela': return (crowd && u.mp >= 26 ? can('faro') : null) ?? (u.mp >= 13 ? can('luz') : null) ?? attack;
-    case 'xabarin': return (getStatus(u, 'taunt') || ratio(u) < 0.5 ? null : can('bruar')) ?? (crowd ? can('tremor') ?? can('fozar') : null) ?? can('testarada') ?? can('embestida') ?? attack;
-    case 'eira': return (foe.enemy?.inert ? attack : null) ?? (getStatus(foe, 'poison') ? null : can('gume')) ?? (getStatus(foe, 'blind') ? null : can('area')) ?? (crowd ? can('chuvia') : null) ?? can('paso') ?? can('dousfios') ?? attack;
-    case 'pincheroto': return (getStatus(foe, 'blind') ? null : can('curuxa')) ?? (foe.weak.includes('agua') ? can('londra') : null) ?? can('espinas') ?? can('cervo') ?? attack;
-    case 'artai': return (getStatus(u, 'focus') || ratio(u) < 0.5 || u.mp < 14 ? null : can('desatado')) ?? (foe.weak.includes('agua') ? can('sarabia') : null) ?? (crowd || foe.weak.includes('fuego') ? can('labarada') : null) ?? (crowd ? can('estrelas') : null) ?? can('raio') ?? can('faisca') ?? item('mel', u.id) ?? attack;
+    case 'sabela': return (!crowd && u.mp >= 40 ? can('lumieira') : null) ?? (crowd && u.mp >= 26 ? can('faro') : null) ?? (u.mp >= 13 ? can('luz') : null) ?? attack;
+    case 'xabarin': return (getStatus(u, 'taunt') || ratio(u) < 0.5 ? null : can('bruar')) ?? (crowd ? can('tremor') ?? can('fozar') : null) ?? can('penaviva') ?? can('testarada') ?? can('embestida') ?? attack;
+    case 'eira': return (foe.enemy?.inert ? attack : null) ?? (getStatus(foe, 'poison') ? null : can('gume')) ?? (getStatus(foe, 'blind') ? null : can('area')) ?? (crowd ? can('troco') ?? can('chuvia') : null) ?? can('dobrefondo') ?? can('paso') ?? can('dousfios') ?? attack;
+    case 'pincheroto': return (getStatus(foe, 'blind') ? null : can('curuxa')) ?? (foe.weak.includes('agua') ? can('londra') : null) ?? (hurt >= 3 ? can('resio') : null) ?? can('cenanos') ?? can('espinas') ?? can('cervo') ?? attack;
+    case 'artai': return (getStatus(u, 'focus') || ratio(u) < 0.5 || u.mp < 14 ? null : can('desatado')) ?? (foe.weak.includes('agua') ? can('sarabia') : null) ?? can('trono') ?? (crowd ? can('borralla') : null) ?? (crowd || foe.weak.includes('fuego') ? can('labarada') : null) ?? (crowd ? can('estrelas') : null) ?? can('raio') ?? can('faisca') ?? item('mel', u.id) ?? attack;
     default: return attack;
   }
 }

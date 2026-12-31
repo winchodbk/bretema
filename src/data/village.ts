@@ -41,7 +41,7 @@ export const MAP_W = GRID[0].length * TILE;
 export const MAP_H = GRID.length * TILE;
 export const WATERLINE = 21 * TILE;
 
-export type PropKind = 'hut' | 'hearth' | 'altar' | 'rack' | 'currach' | 'net' | 'rock' | 'woodpile' | 'stoneboat' | 'vat' | 'salt' | 'stake' | 'grave' | 'lamp' | 'slab' | 'light' | 'sluice' | 'dolmen' | 'gate' | 'cave' | 'chest' | 'stump' | 'oak' | 'tent' | 'pen' | 'pennon' | 'rocker' | 'bull' | 'cart' | 'crack' | 'tomb' | 'web' | 'thread' | 'seal' | 'stall' | 'table' | 'cairn' | 'chestnut' | 'milladoiro' | 'horn' | 'boots' | 'menhir' | 'arch' | 'disc' | 'discb' | 'lantern' | 'yoke';
+export type PropKind = 'hut' | 'hearth' | 'altar' | 'rack' | 'currach' | 'net' | 'rock' | 'woodpile' | 'stoneboat' | 'vat' | 'salt' | 'stake' | 'grave' | 'lamp' | 'slab' | 'light' | 'sluice' | 'dolmen' | 'gate' | 'cave' | 'chest' | 'stump' | 'oak' | 'tent' | 'pen' | 'pennon' | 'rocker' | 'bull' | 'cart' | 'crack' | 'tomb' | 'web' | 'thread' | 'seal' | 'stall' | 'table' | 'cairn' | 'chestnut' | 'milladoiro' | 'horn' | 'boots' | 'menhir' | 'arch' | 'disc' | 'discb' | 'lantern' | 'yoke' | 'blaze' | 'sapling' | 'pile' | 'strut';
 export interface Prop {
   id: string;
   kind: PropKind;
@@ -107,6 +107,8 @@ export interface MapDef {
   dusk?: boolean;
   /** El Alén: sin cielo, sin lluvia y sin mar. */
   deep?: boolean;
+  /** Color de la roca, del suelo y de los árboles, sobre el corriente. */
+  hue?: { rock?: string; ground?: string; tree?: string };
   /** Roca con agua, para el fondo y los charcos. */
   wet?: boolean;
 }

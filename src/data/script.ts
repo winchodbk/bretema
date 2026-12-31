@@ -1,4 +1,6 @@
 export interface Line {
+  /** Quien lo dice si el primero no está en el grupo. */
+  or?: string;
   who?: string;
   text: string;
 }

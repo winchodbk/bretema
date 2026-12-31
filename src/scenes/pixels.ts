@@ -126,6 +126,32 @@ export function blend(src: HTMLCanvasElement, color: string, amount: (x: number,
   return like(c, src);
 }
 
+/** Baño de color rápido: el dibujo entero toma ese tono sin perder sus luces. */
+export function wash(src: HTMLCanvasElement, color: string, k = 1): HTMLCanvasElement {
+  const [c, g] = canvas(src.width, src.height);
+  g.drawImage(src, 0, 0);
+  g.globalAlpha = k;
+  g.globalCompositeOperation = 'color';
+  g.fillStyle = color;
+  g.fillRect(0, 0, c.width, c.height);
+  g.globalAlpha = 1;
+  g.globalCompositeOperation = 'destination-in';
+  g.drawImage(src, 0, 0);
+  return like(c, src);
+}
+
+/** Oscurece hacia un color. */
+export function multiply(src: HTMLCanvasElement, color: string): HTMLCanvasElement {
+  const [c, g] = canvas(src.width, src.height);
+  g.drawImage(src, 0, 0);
+  g.globalCompositeOperation = 'multiply';
+  g.fillStyle = color;
+  g.fillRect(0, 0, c.width, c.height);
+  g.globalCompositeOperation = 'destination-in';
+  g.drawImage(src, 0, 0);
+  return like(c, src);
+}
+
 /** Silueta de un solo color. */
 export function tint(src: HTMLCanvasElement, color: string): HTMLCanvasElement {
   const [c, g] = canvas(src.width, src.height);

@@ -19,6 +19,7 @@ import { CHAPTER_2 } from '../src/data/script';
 import { canCarve } from '../src/ui/capitals';
 import * as A from '../src/data/acts';
 import * as L from '../src/data/lands';
+import * as M from '../src/data/afterlands';
 import { SOLIS, TEIXIDO, VAKNER as VAKNER_T } from '../src/data/solpor';
 import type { Encounter } from '../src/data/types';
 import { FIGHTS } from '../src/map/fights';
@@ -26,7 +27,7 @@ import { CARREGAL, XIABRE } from '../src/data/wilds';
 import { QUESTS } from '../src/data/quests';
 
 /** Lo que se gana con los encargos; el del Xiabre da una pieza u otra. */
-const PRIZES = [...QUESTS.map((q) => q.gear), 'cinto', 'cairolobo'];
+const PRIZES = [...QUESTS.map((q) => q.gear), 'cinto', 'cairolobo', 'vara', 'presente'];
 
 const MAPS: Record<string, MapDef> = { limia: L.LIMIA_MAP, monte: L.MONTE_MAP, ponte: L.PONTE_MAP, fraga: L.FRAGA_MAP, pico: L.PICO_MAP, vakner: L.VAKNER_MAP, teixido: L.TEIXIDO_MAP, solis: L.SOLIS_MAP, castro: L.CASTRO_MAP, alxibe: L.ALXIBE_MAP, libredon: L.LIBREDON_MAP, alen: L.ALEN_MAP };
 
@@ -370,7 +371,7 @@ describe('grupo', () => {
 
 describe('equipo', () => {
   it('cada pieza cambia el dibujo y las cuentas, y está en algún sitio', () => {
-    const found = [SALGADOIRO, MAMOA, FURNAS, CARREGAL, XIABRE, ...Object.values(MAPS)].flatMap((d) => d.loot!.map((l) => l.gear));
+    const found = [SALGADOIRO, MAMOA, FURNAS, CARREGAL, XIABRE, M.CINTOLO, M.BRASAS, M.PINDO, M.MEDULAS, ...Object.values(MAPS)].flatMap((d) => d.loot!.map((l) => l.gear));
     for (const g of Object.values(GEAR)) {
       // Lo de Pincheroto se pinta aparte: no tiene cuerpo de persona.
       if (g.slot !== 'accesorio' && g.who !== 'pincheroto') expect(OUTFITS[g.id], g.id).toBeDefined();

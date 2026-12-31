@@ -1,0 +1,21 @@
+/** Castellano → galego. «=» queda igual. */
+export default [
+  ['Una rueda de afilar, un toldo a rayas y un silbido que sube y baja. Se le oye antes de verlo.', 'Unha roda de afiar, un toldo a raias e un asubío que sobe e baixa. Óeselle antes de velo.'],
+  ['¡Afilo, arreglo y vendo! Cuchillos, tijeras y reyes destronados.', 'Afío, arranxo e vendo! Coitelos, tesoiras e reis destronados.'],
+  ['Tú traes una espada que echa humo. No pregunto. Preguntar es malo para el negocio.', 'Ti traes unha espada que bota fume. Non pregunto. Preguntar é malo para o negocio.'],
+  ['¿De noche y por el monte? Pues como yo. A mí la Estadea me compra velas.', 'De noite e polo monte? Pois coma min. A min a Estadea cómprame candeas.'],
+  ['Aquí al lado hay un puente que respira. Yo me iría pronto, pero primero vendo.', 'Aquí ao lado hai unha ponte que respira. Eu marcharía cedo, pero primeiro vendo.'],
+  ['A los romanos les afilo las espadas. Un poco menos de lo que creen.', 'Aos romanos afíolles as espadas. Un pouco menos do que cren.'],
+  ['¿Que cómo he entrado? Por la puerta. ¿Había que contestar algo?', 'Que como entrei? Pola porta. Había que contestar algo?'],
+  ['Aquí duermen todos de pie. Es el peor mercado de mi vida.', 'Aquí dormen todos de pé. É o peor mercado da miña vida.'],
+  ['Aquí se acaba el mundo, y yo sin haber vendido el paraguas.', 'Aquí acábase o mundo, e eu sen vender o paraugas.'],
+  ['Los de abajo me compran faroles. No pregunto. Ya os dije que es malo para el negocio.', 'Os de abaixo cómpranme farois. Non pregunto. Xa vos dixen que é malo para o negocio.'],
+  ['No pongas esa cara. Yo voy a todas partes.', 'Non poñas esa cara. Eu vou a todas partes.'],
+  ['Los de aquí no compran nada, pero agradecen el silbido.', 'Os de aquí non compran nada, pero agradecen o asubío.'],
+  ['¿Está muerto?', 'Está morto?'],
+  ['Estoy trabajando.', 'Estou traballando.'],
+  ['Un año entero sin verte y sigues con la misma ropa.', 'Un ano enteiro sen verte e segues coa mesma roupa.'],
+  ['He traído empanada. Es de tu tía. No se acordaba de que me la había cobrado, así que se la he pagado dos veces.', 'Trouxen empanada. É da túa tía. Non se lembraba de que ma cobrara, así que lla paguei dúas veces.'],
+  ['De este río no me acerco más. La última vez crucé y tardé un día en acordarme de los precios.', 'Deste río non me achego máis. A última vez crucei e tardei un día en lembrarme dos prezos.'],
+  ['Los subí, por si acaso.', 'Subinos, por se acaso.'],
+] as [string, string][];

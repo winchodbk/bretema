@@ -2,7 +2,7 @@
 import type { Line } from './script';
 import type { RegionId } from './regions';
 
-export type QuestId = 'axuar' | 'saba' | 'vela' | 'landras' | 'vella' | 'cabalo' | 'espertar' | 'soltas' | 'cidade' | 'setimo' | 'marcos' | 'herba' | 'fanais';
+export type QuestId = 'axuar' | 'saba' | 'vela' | 'landras' | 'vella' | 'cabalo' | 'espertar' | 'soltas' | 'cidade' | 'setimo' | 'marcos' | 'herba' | 'fanais' | 'post-espello' | 'post-regar' | 'post-raio' | 'post-tose';
 /** El Alén no sale en el mapa: se entra por Libredón. */
 export interface Quest { id: QuestId; name: string; where: RegionId | 'alen'; brief: string; gear: string }
 export const QUESTS: Quest[] = [
@@ -19,6 +19,10 @@ export const QUESTS: Quest[] = [
   { id: 'soltas', name: 'Tres luces sueltas', where: 'alen', brief: 'A la Estadea se le han escapado tres.', gear: 'farol' },
   { id: 'cidade', name: 'El cuerno de la laguna', where: 'carregal', brief: 'La aldea de Sabela sigue cenando bajo el agua.', gear: 'corno' },
   { id: 'setimo', name: 'El séptimo hijo', where: 'xiabre', brief: 'Seis hermanos atrancan la puerta para que no entre el pequeño.', gear: '' },
+  { id: 'post-espello', name: 'El espejo roto', where: 'cintolo', brief: 'Una encantada no recuerda qué cara tiene.', gear: 'espello' },
+  { id: 'post-regar', name: 'Cuatro arbolitos', where: 'brasas', brief: 'Un sapo no puede dormir: los árboles tienen sed.', gear: 'cinta' },
+  { id: 'post-raio', name: 'Una para cada esquina', where: 'pindo', brief: 'Un pastor quiere tres piedras del rayo para su casa.', gear: 'esquina' },
+  { id: 'post-tose', name: 'Los que tosen', where: 'medulas', brief: 'Cuatro mineros se esconden a oscuras.', gear: 'lucerna' },
 ];
 export const quest = (id: QuestId): Quest => QUESTS.find((q) => q.id === id)!;
 export type Progress = 'new' | 'open' | 'done';

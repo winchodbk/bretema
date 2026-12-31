@@ -14,6 +14,10 @@ export class Input {
   map = false;
   /** Teclas pulsadas ahora mismo, para andar. */
   held = new Set<Key>();
+  /** Correr: con Mayúsculas apretada, o fijado con R o con su botón. */
+  private shift = false;
+  hurry = false;
+  get run(): boolean { return this.shift !== this.hurry; }
   mouse = { x: -1, y: -1, moved: false, clicked: false, down: false };
   private okSince: number | null = null;
 
@@ -22,13 +26,15 @@ export class Input {
       audio.unlock();
       if (e.code === 'KeyM' && !e.repeat) audio.toggle();
       if (e.code === 'Tab') { e.preventDefault(); this.map ||= !e.repeat; }
+      this.shift = e.shiftKey;
+      if (e.code === 'KeyR' && !e.repeat) this.hurry = !this.hurry;
       const k = MAP[e.code];
       if (!k || e.ctrlKey || e.metaKey || e.altKey) return;
       e.preventDefault();
       if (k === 'ok' && e.repeat) return;
       this.press(k);
     });
-    addEventListener('keyup', (e) => this.lift(MAP[e.code]));
+    addEventListener('keyup', (e) => { this.shift = e.shiftKey; this.lift(MAP[e.code]); });
     addEventListener('blur', () => this.release());
     const at = (e: PointerEvent) => ([this.mouse.x, this.mouse.y] = toGame(e.clientX, e.clientY));
     canvas.addEventListener('pointermove', (e) => { at(e); this.mouse.moved = true; });
@@ -54,6 +60,7 @@ export class Input {
 
   private release(): void {
     this.okSince = null;
+    this.shift = false;
     this.held.clear();
     this.mouse.down = false;
   }

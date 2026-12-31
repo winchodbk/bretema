@@ -108,11 +108,30 @@ const LOOKS: Record<string, Look> = {
   tome: { iris: H.leaf[2], style: 'crop', hair: H.copper, top: H.indigo, legs: H.leather, trim: H.cream },
   erica: { iris: H.indigo[2], style: 'scarf', hair: H.raven, top: H.crimson, legs: H.crimson, trim: H.cream, robe: true, apron: H.slate, cloth: H.cream },
   paio: { iris: H.slate[2], style: 'bald', hair: H.white, top: H.boar, legs: H.boar, trim: H.cream, robe: true },
+  emisario: { iris: H.slate[2], style: 'messy', hair: H.brown, beard: true, top: H.cream, legs: H.leather, trim: H.indigo, cape: H.slate },
+  mouro: { style: 'long', hair: H.gold, top: H.crimson, legs: H.raven, trim: H.gold, spear: true, weapon: 'spear', plate: H.gold, skin: ['#5a4420', '#a8843a', '#e2c36a', '#fff0b4'], eyes: '#ffffff', hat: { kind: 'horns', ramp: H.gold, trim: H.crimson } },
+  cintolo: { style: 'queen', hair: H.white, beard: true, top: H.gold, legs: H.crimson, trim: H.gold, robe: true, cape: H.crimson, weapon: 'staff', blade: H.gold, skin: ['#5a4420', '#a8843a', '#e2c36a', '#fff0b4'], eyes: '#ffffff' },
+  xila: { iris: H.leaf[2], style: 'loose', hair: H.gold, top: H.white, legs: H.white, trim: H.leaf, robe: true, hat: { kind: 'wreath', ramp: H.leaf, trim: H.gold } },
+  pastor: { iris: H.leather[2], style: 'crop', beard: true, hair: H.white, top: H.boar, legs: H.leather, trim: H.cream, cape: H.sap, hat: { kind: 'wide', ramp: H.sap, trim: H.leather } },
+  anio: { iris: H.leaf[2], style: 'crop', hair: H.copper, top: H.boar, legs: H.leather, trim: H.copper, child: true, cap: H.leather },
+  mineiro: { iris: H.slate[2], style: 'bald', hair: H.raven, beard: true, top: H.copper, legs: H.leather, trim: H.boar },
+  mineira: { iris: H.leather[2], style: 'scarf', hair: H.raven, top: H.copper, legs: H.leather, trim: H.boar, robe: true, cloth: H.boar },
+  tronante: { style: 'long', hair: H.white, beard: true, top: H.slate, legs: [R.slate[3], R.slate[4], R.slate[5], R.slate[6]], trim: H.gold, robe: true, cape: H.white, weapon: 'staff', blade: H.gold, skin: [R.slate[3], R.slate[4], R.slate[5], R.slate[6]], eyes: R.fire[3], hat: { kind: 'wide', ramp: H.raven, trim: H.gold, plume: true } },
   atanasio: { style: 'crop', hair: H.brown, top: H.leather, legs: H.leather, trim: H.cream, robe: true },
 };
 
 /** Lo que cambia cada pieza de equipo en el dibujo. */
 export const OUTFITS: Record<string, Partial<Look>> = {
+  ourorei: { blade: H.gold, trim: H.gold },
+  minador: { top: H.boar, legs: H.leather, cape: H.copper, trim: H.gold },
+  lueiro: { blade: H.leaf },
+  nubela: { top: H.white, legs: H.white, trim: H.slate, cape: H.slate, apron: H.white },
+  coitelos: { blade: H.gold },
+  xustillo: { top: H.copper, legs: H.leather, trim: H.gold, plate: H.copper },
+  vara: { blade: H.indigo },
+  nimbo: { top: H.white, legs: H.slate, trim: H.gold, cape: H.slate },
+  mazo: { blade: H.crimson },
+  ferrollo: { plate: H.copper, cape: H.boar },
   bronce: { blade: H.gold },
   falcata: { blade: H.copper },
   novena: { blade: R.water.slice(2, 6) },
@@ -191,17 +210,17 @@ const stride = (view: View, frame: number): Rig => {
   /** Un pie: medio ciclo apoyado, yéndose atrás, y medio en el aire, volviendo. */
   const foot = (q: number): Pt => { const p = ((q % 1) + 1) % 1; return p < 0.5 ? [-7 + p * 28, 0] : [7 - (p - 0.5) * 28, -3.6 * Math.sin((p - 0.5) * 2 * Math.PI)]; };
   if (view === 'left') {
-    if (still) return { hip: [0, -20], chest: [0, -32], head: [-1, -45], footF: [-2, 0], footB: [3, 0], handF: [-1, -20], handB: [3, -20.5], sway: 0, profile: true };
+    if (still) return { hip: [0, -20], chest: [0, -32], head: [-1, -45], footF: [-2, 0], footB: [3, 0], handF: [-1.4, -20.4], handB: [2.6, -20.8], sway: 0, profile: true, swing: 0 };
     const f = foot(ph), b = foot(ph + 0.5), y = Math.abs(f[0]) > 5 ? 1 : Math.abs(f[0]) < 2 ? -0.6 : 0;
     // El brazo entero es un péndulo que cuelga del hombro, al revés que el pie de su lado.
     const hand = (x: number): Pt => { const a = (x / 7) * 0.62; return [0.4 - Math.sin(a) * 13.4, -34.2 + y + Math.cos(a) * 13.4]; };
     return { hip: [0, -20 + y], chest: [-0.6, -32 + y], head: [-1.6, -45 + y], footF: f, footB: b, handF: hand(f[0]), handB: hand(b[0]), sway: 2 + y * 0.6, profile: true, swing: 0 };
   }
-  if (still) return { hip: [0, -20], chest: [0, -32], head: [0, -45], footF: [-4, 0], footB: [4, 0], handF: [-9.6, -20.5], handB: [9.6, -20.5], sway: 0 };
+  if (still) return { hip: [0, -20], chest: [0, -32], head: [0, -45], footF: [-4, 0], footB: [4, 0], handF: [-9, -20.4], handB: [9, -20.4], sway: 0, swing: 0 };
   // De frente los pies apenas se separan: se nota en lo que se levantan y en el braceo.
   const s = Math.sin(ph * 2 * Math.PI), up = (v: number) => -3.4 * Math.max(0, v), y = Math.abs(s) > 0.8 ? -0.8 : 0;
   // El que viene hacia quien mira baja y se cierra; el que se aleja, sube.
-  const arm = (k: number): Pt => { const near = s * k * (view === 'up' ? 1 : -1) * -1; return [k * (9.6 - Math.max(0, near) * 2.2 - Math.max(0, -near) * 0.8), -20.5 + y + near * 2.6]; };
+  const arm = (k: number): Pt => { const near = s * k * (view === 'up' ? 1 : -1) * -1; return [k * (9 - Math.max(0, near) * 2.2 - Math.max(0, -near) * 0.8), -20.5 + y + near * 2.6]; };
   return { hip: [0, -20 + y], chest: [0, -32 + y], head: [0, -45 + y], footF: [-4, up(s)], footB: [4, up(-s)], handF: arm(-1), handB: arm(1), sway: s, swing: s };
 };
 
@@ -485,25 +504,29 @@ function boarHead(s: Sculpt, l: Look, view: View, o: Pt, shut = false): void {
   for (const k of [-1, 1]) { s.lock(add(o, k * 6, 10), add(o, k * 9, 8), add(o, k * 8, 2), 4, T, 0.2).end(H.bark); s.dot(LINE, o[0] + (k < 0 ? -8 : 4), o[1] - 3, 5, 1).dot(H.gold[3], o[0] + (k < 0 ? -7 : 4), o[1] - 2, 3, 2).dot(LINE, o[0] + (k < 0 ? -5 : 4), o[1] - 2, 1, 2).end(null); }
 }
 
+/** Un brazo es un solo trazo del hombro a la muñeca: la manga, el brazal y la piel cambian de color, no de pieza. */
 function arms(s: Sculpt, l: Look, from: Pt, to: Pt, bend: number, dim: number, straight = false): void {
-  const e = joint(from, to, (l.child ? 5.4 : l.bare ? 7.8 : 7.3) * BODY, straight ? bend * 0.12 : bend), skin = l.skin ?? H.skin, big = (l.bare ? 1.4 : 1) * 0.94, on = (k: number): Pt => [e[0] + (to[0] - e[0]) * k, e[1] + (to[1] - e[1]) * k];
-  // El antebrazo adelgaza hasta la muñeca; el puño es apenas más ancho.
-  s.limb([e, on(0.9)], [2.1 * big, 1.5 * big], skin, 0.2 - dim).end(skin);
-  if (l.robe) s.limb([from, e, on(0.3), on(0.8)], [2.8, 2.5, 2.6, 3], l.top, 0.05 - dim).end(l.top, 1).limb([on(0.68), on(0.76)], [2.9, 3], l.trim, -dim).end(l.trim);
-  else {
-    if (l.weapon || l.bare) { const b = l.plate ?? H.leather; s.limb([on(0.3), on(0.7)], [2.3 * big, 1.9 * big], b, 0.1 - dim).end(b); }
-    s.limb([from, e, on(0.12)], [2.9 * big, 2.4 * big, 2.4 * big], l.top, 0.08 - dim).end(l.top, 1);
+  const e = joint(from, to, (l.child ? 5.6 : l.bare ? 7.9 : 7.5) * BODY, straight ? bend * 0.42 : bend), skin = l.skin ?? H.skin, big = l.bare ? 1.32 : 1, d = Math.hypot(to[0] - e[0], to[1] - e[1]) || 1, ux = (to[0] - e[0]) / d, uy = (to[1] - e[1]) / d;
+  const hand = () => s.mass([{ p: [add(to, ux * 0.4, uy * 0.4), add(to, ux * 2, uy * 2)], r: [1.9 * big, 1.7 * big] }, { p: [add(to, ux * 0.6 - uy * bend * 1.1, uy * 0.6 + ux * bend * 1.1)], r: [1.1 * big] }], skin, { bias: 0.22 - dim, blend: 2 }).end(skin);
+  // La manga del hábito se abre en la muñeca y tapa media mano.
+  if (l.robe) {
+    hand();
+    s.coil([from, e, add(to, -ux * 0.6, -uy * 0.6)], [2.9, 2.5, 3.1], (t) => (t > 0.88 ? l.trim : l.top), { bias: 0.02 - dim, relief: (t, v) => (t > 0.84 && t < 0.88 ? -0.3 : Math.sin(t * 9 + v * 2.4) > 0.86 ? -0.16 : 0) }).end(l.top, 1);
+    return;
   }
-  s.limb([on(0.98), on(1.2)], [2.2 * big, 1.9 * big], skin, 0.32 - dim).end(skin);
-  if (l.plate) s.limb([add(from, 0, -1), add(from, bend > 0 ? -1 : 1, 2)], [4, 3.2], l.plate, 0.05 - dim).end(l.plate, 1);
+  const guard = l.plate ?? H.leather, armed = l.weapon || l.bare, sleeve = l.bare ? -1 : armed ? 0.62 : 0.8;
+  s.coil([from, e, to], [2.95 * big, (l.bare ? 2.5 : 2.3) * big, 1.6 * big], (t) => (t < sleeve ? l.top : armed && t > 0.66 && t < 0.93 ? guard : skin), {
+    bias: 0.06 - dim, relief: (t, v) => (Math.abs(t - sleeve) < 0.035 ? -0.42 : armed && (Math.abs(t - 0.67) < 0.02 || Math.abs(t - 0.92) < 0.02) ? 0.3 : t < sleeve && t > 0.34 && Math.sin(t * 22 + v * 1.6) > 0.7 ? -0.16 : 0),
+  }).end(l.bare ? skin : l.top, 1);
+  hand();
+  if (l.plate) s.mass([{ p: [add(from, bend > 0 ? 0.4 : -0.4, -0.8), add(from, bend > 0 ? -0.6 : 0.6, 1.8)], r: [3.9, 3.3] }], l.plate, { bias: 0.05 - dim, relief: (_, y) => (Math.round(y - from[1]) === 2 ? -0.35 : 0) }).end(l.plate, 1);
 }
 
+/** Pierna y bota, también de un trazo; el pie va aparte porque dobla. */
 function legs(s: Sculpt, l: Look, hip: Pt, foot: Pt, side: boolean, dim: number): void {
-  const k = joint(hip, add(foot, 0, -2), (l.child ? 7 : 10.2) * BODY, side ? -0.8 : 0), P = l.bare ? H.skin : l.legs, B = H.leather, shin: Pt = [k[0] + (foot[0] - k[0]) * 0.35, k[1] + (foot[1] - 2 - k[1]) * 0.35];
-  s.limb([hip, k, shin], [4, 3.4, 3], P, 0.05 - dim).end(P);
-  // Bota alta con vuelta y suela.
-  s.limb([shin, add(foot, 0, -3)], [3.4, 2.8], B, 0.12 - dim).limb(side ? [add(foot, 0, -2.4), add(foot, -4, -1.8)] : [add(foot, -0.9, -3), add(foot, 0.9, -3)], side ? [2.8, 2.1] : [2.8, 2.8], B, 0.12 - dim).end(B);
-  s.limb([add(shin, -2.6, 0), add(shin, 2.6, 0.4)], [1.5, 1.5], l.bare ? H.boar : B, 0.4 - dim).end(B).dot(rich(B)[1], foot[0] - (side ? 6 : 3), foot[1] - 1, side ? 9 : 0, 1).end(null);
+  const k = joint(hip, add(foot, 0, -2), (l.child ? 7 : 10.2) * BODY, side ? -0.8 : 0), P = l.bare ? H.skin : l.legs, B = H.leather, cuff = l.bare ? H.boar : B;
+  s.mass(side ? [{ p: [add(foot, 0.4, -2.8), add(foot, -4, -1.8)], r: [2.7, 1.9] }] : [{ p: [add(foot, -0.8, -2.6), add(foot, 0.8, -2.6)], r: [2.7, 2.7] }], B, { bias: 0.12 - dim }).end(B).dot(rich(B)[0], foot[0] - (side ? 6 : 3), foot[1] - 1, side ? 9 : 7, 1).end(null);
+  s.coil([hip, k, add(foot, side ? 0.4 : 0, -3)], [4, 3.2, 2.6], (t) => (t < 0.6 ? P : t < 0.72 ? cuff : B), { bias: 0.06 - dim, relief: (t) => (t >= 0.6 && t < 0.72 ? 0.2 : Math.abs(t - 0.74) < 0.03 ? -0.4 : 0) }).end(P);
 }
 
 function torso(s: Sculpt, l: Look, view: View, c: Pt, h: Pt, sway: number, foot: number, slim: boolean): void {
@@ -588,7 +611,7 @@ function person(l: Look, rig: Rig, view: View): HTMLCanvasElement {
   const s = new Sculpt(SIZE.w * 2, SIZE.h * 2), X = SIZE.x * 2, Y = SIZE.y * 2, side = view === 'left', up = view === 'up', low = l.child ? 6 : 0;
   const at = ([x, y]: Pt, d = 0): Pt => [X + x, Y + y + d], grow = l.child ? 0.9 : 0.95, tall = ([x, y]: Pt): Pt => [x * 0.95, y * grow], h = at(tall(rig.hip), low), c = at(tall(rig.chest), low * 1.3), o: Pt = [c[0] + (rig.head[0] - rig.chest[0]) * 0.95, c[1] + (rig.head[1] - rig.chest[1]) * 1.12], handF = at(tall(rig.handF), low), handB = at(tall(rig.handB), low);
   const slim = !!rig.profile, w = l.bare ? 8 : side ? 4.8 : 6, straight = rig.swing !== undefined, ahead = rig.swing ?? 0, armed = rig.angle !== undefined && l.weapon, base = armed && rig.angle! > 150 && rig.angle! < 160 ? (HOLD[l.weapon!] ?? rig.angle!) : rig.angle ?? 0;
-  const hip = h, sF = slim ? add(c, 0.6, -2.4) : add(c, -w, -2.2), sB = slim ? add(c, 1.4, -2.8) : add(c, w, side ? -2.8 : -2.2);
+  const hip = h, sF = slim ? add(c, 0.4, -2.2) : add(c, -w * 0.94, -2), sB = slim ? add(c, 1.2, -2.6) : add(c, w * 0.94, side ? -2.6 : -2);
   // Lo que queda detrás.
   if (l.cape && !up) cloak(s, l.cape, view, c, h, rig.sway, Y);
   if (l.weapon === 'sword' && !armed && !up) s.limb([add(h, 5, -4), add(h, 13, 8)], [1.8, 1.4], H.leather).end(H.leather).limb([add(h, 4, -6), add(h, 2, -9)], [1.4, 1.6], H.gold).end(H.gold);
@@ -634,44 +657,74 @@ export function battler(id: string, pose: PoseId): HTMLCanvasElement {
 }
 /** Fotograma de paseo: 0 y 2 quieto, 1 y 3 paso. */
 export function walker(id: string, view: View, frame: number): HTMLCanvasElement {
-  return id === 'pincheroto' ? stump(stride('left', frame), 'idle0') : person(lookOf(id), stride(view, frame), view);
+  return id === 'pincheroto' ? stump(stride(view, frame), 'idle0', view, frame > 0) : person(lookOf(id), stride(view, frame), view);
 }
 
 // ───────────── Pincheroto ─────────────
 
-/** Tocón vivo: corteza con vetas, cara en el corte claro, nariz de rama, musgo y brotes en la cabeza. */
-function stump(rig: Rig, pose: PoseId): HTMLCanvasElement {
-  const gear = worn.pincheroto ?? {}, nose: Ramp = ({ buxo: H.crimson, narizferro: H.steel, landra: H.gold } as Record<string, Ramp>)[gear.arma ?? ''] ?? H.sap, s = new Sculpt(SIZE.w * 2, SIZE.h * 2), X = SIZE.x * 2, Y = SIZE.y * 2;
-  const c: Pt = [X + rig.hip[0] * 0.8, Y - 27 + (rig.hip[1] + 20) * 0.8], T = H.root, B = H.bark, lit = pose === 'cast' || pose === 'strike', at = (pts: Pt[]) => pts.map(([x, y]) => add(c, x, y));
-  const limb = (a: Pt, b: Pt, bend: number, dim: number) => {
-    const e = joint(a, b, 9, bend), d = Math.atan2(b[1] - e[1], b[0] - e[0]);
-    for (const k of [-0.7, 0, 0.7]) s.limb([b, [b[0] + Math.cos(d + k) * 5, b[1] + Math.sin(d + k) * 5]], [1.5, 0.8], T, -dim);
-    s.end(T).limb([a, e, b], [2.6, 2.9, 2], T, 0.05 - dim).end(T).dot(rich(T)[1], e[0], e[1], 2, 1).end(null);
+/**
+ * Tocón vivo. Tiene que leerse como un tronco: cilindro de corteza agrietada, el corte de arriba con sus anillos,
+ * dos raíces por piernas y dos ramas por brazos. La cara va tallada donde falta la corteza.
+ */
+function stump(rig: Rig, pose: PoseId, view: View = 'left', walking = false): HTMLCanvasElement {
+  const gear = worn.pincheroto ?? {}, nose: Ramp = ({ buxo: H.crimson, narizferro: H.steel, landra: H.gold, gromo: H.leaf } as Record<string, Ramp>)[gear.arma ?? ''] ?? H.sap, s = new Sculpt(SIZE.w * 2, SIZE.h * 2), X = SIZE.x * 2, Y = SIZE.y * 2, side = view === 'left', up = view === 'up';
+  const c: Pt = [X + rig.hip[0] * 0.8, Y - 29 + (rig.hip[1] + 20) * 0.8], T = H.root, B = H.bark, lit = pose === 'cast' || pose === 'strike', at = (pts: Pt[]) => pts.map(([x, y]) => add(c, x, y));
+  const grain = (t: number, v: number) => (Math.sin(v * 5 + Math.sin(t * 7) * 0.8) > 0.72 ? -0.3 : 0);
+  /** Rama con codo, y tres ramitas por dedos. */
+  const branch = (a: Pt, b: Pt, bend: number, dim: number) => {
+    const e = joint(a, b, 9.4, bend), d = Math.atan2(b[1] - e[1], b[0] - e[0]);
+    for (const k of [-0.75, 0, 0.75]) s.coil([b, [b[0] + Math.cos(d + k * 0.7) * 3, b[1] + Math.sin(d + k * 0.7) * 3], [b[0] + Math.cos(d + k) * 6, b[1] + Math.sin(d + k) * 6]], [1.7, 1.3, 0.7], T, { bias: -dim });
+    s.end(T).coil([a, e, b], [3.2, 2.7, 1.9], T, { bias: 0.04 - dim, relief: grain }).end(T, 1);
+    s.lock(e, add(e, bend * 2, 2), add(e, bend * 4, 1), 2.4, T, -dim).end(T);
   };
-  const far = lit ? [13, -22] as Pt : pose === 'hurt' ? [20, 4] as Pt : [18, 13] as Pt, near = pose === 'strike' ? [-27, 14] as Pt : pose === 'cast' ? [-26, -8] as Pt : pose === 'windup' ? [-24, 2] as Pt : pose === 'guard' ? [-24, 4] as Pt : [-21, 17] as Pt;
-  limb(add(c, 11, 1), add(c, ...far), -1, 0.25);
-  // El de este lado nace por debajo de la mejilla y queda tras la corteza: la cara siempre se ve.
-  limb(add(c, -12, 11), add(c, ...near), 1, 0.06);
-  for (const [x, f, dim] of [[5, rig.footB, 0.25], [-5, rig.footF, 0]] as [number, Pt, number][]) {
-    const t: Pt = [X + f[0], Y + f[1] - 1];
-    for (const k of [-6, -2, 4]) s.limb([add(t, 0, -3), add(t, k, 0)], [2, 1.1], T, -dim);
-    s.end(T).limb([add(c, x, 12), joint(add(c, x, 12), t, 7, -0.6), add(t, 0, -3)], [4.4, 3.6, 2.8], T, -dim).end(T);
+  const leg = (x: number, f: Pt, dim: number) => {
+    const t: Pt = [X + f[0] * (side ? 1.1 : 1.5), Y + f[1] - 1];
+    for (const k of side ? [-7, -3, 4] : [-4.6, 0, 4.6]) s.coil([add(t, 0, -4), add(t, k * 0.6, -1.6), add(t, k, 0)], [2.4, 1.8, 0.9], T, { bias: -dim });
+    s.end(T).coil([add(c, x, 12), joint(add(c, x, 12), t, 7.4, side ? -0.6 : 0), add(t, 0, -3)], [4.8, 3.6, 2.9], T, { bias: 0.02 - dim, relief: grain }).end(T);
+  };
+  const swing = walking ? (rig.swing || rig.footF[0] / 7) * 4 : 0;
+  if (side) {
+    const far = lit ? [15, -24] as Pt : pose === 'hurt' ? [22, 0] as Pt : [19, 9 + swing] as Pt, near = pose === 'strike' ? [-28, 10] as Pt : pose === 'cast' ? [-25, -12] as Pt : pose === 'windup' ? [-22, -4] as Pt : pose === 'guard' ? [-22, 0] as Pt : [-20, 13 - swing] as Pt;
+    branch(add(c, 11, -2), add(c, ...far), -1, 0.2);
+    leg(5, rig.footB, 0.22);
+    leg(-5, rig.footF, 0);
+    branch(add(c, -10, 5), add(c, ...near), 1, 0.04);
+  } else {
+    leg(6, rig.footB, 0.04); leg(-6, rig.footF, 0.04);
+    for (const k of [-1, 1]) branch(add(c, k * 11, -1), add(c, k * 18, 12 + swing * k), -k, 0.04);
   }
-  const bark = (x: number, y: number) => (Math.sin((x - c[0]) * 1.5 + Math.sin((y - c[1]) * 0.35) * 1.6) > 0.5 ? -0.4 : Math.sin((x - c[0]) * 0.9 + 2) > 0.8 ? 0.25 : 0);
-  s.blob(at([[-15, -13], [-8, -19], [6, -20], [15, -14], [16, 0], [13, 13], [4, 18], [-8, 17], [-14, 9]]), B, { relief: bark, round: 7 }).end(B, 1);
-  for (const [x, y] of [[11, -4], [9, 8]]) s.limb([add(c, x, y)], [2.6], B, 0.3).end(B).dot(rich(B)[0], c[0] + x - 1, c[1] + y - 1, 2, 2).end(null);
-  // Corte de arriba con sus anillos, y la cara.
-  s.blob(at([[-14, -13], [-7, -18.5], [6, -19.5], [14, -14], [6, -10], [-7, -9]]), H.sap, { round: 2, bias: 0.25, relief: (x, y) => (Math.sin(Math.hypot((x - c[0]) * 0.45, (y - c[1] + 14.5)) * 2.6) > 0.55 ? -0.4 : 0) }).end(H.sap);
-  s.blob(at([[-15, -9], [-4, -8], [4, -9], [6, 0], [1, 9], [-6, 12], [-12, 7], [-15, 0]]), H.sap, { bias: 0.12, relief: (x, y) => (Math.sin((x - c[0]) * 0.5 + (y - c[1]) * 0.9) > 0.9 ? -0.25 : 0) }).end(H.sap);
-  for (const [x, w] of [[-13, 4], [-3, 6]]) {
-    if (rig.shut) { s.dot(LINE, c[0] + x, c[1] - 1, w, 1); continue; }
-    s.limb([add(c, x + w / 2, -3), add(c, x + w / 2, 0)], [w / 2 + 0.3, w / 2 + 0.6], [LINE, LINE, LINE, LINE]).dot(lit ? R.seal[4] : '#ffffff', c[0] + x + 1, c[1] - 4, 2, 2).dot(lit ? R.seal[3] : H.leather[2], c[0] + x + w / 2, c[1] + 1, 2, 1);
+  // Corteza: grietas hondas de arriba abajo, más juntas hacia los lados para que se vea redondo.
+  const bark = (x: number, y: number) => {
+    const u = Math.asin(Math.max(-0.99, Math.min(0.99, (x - c[0]) / 14.5))) * 5.4, w = u + Math.sin((y - c[1]) * 0.23 + Math.floor(u) * 1.7) * 0.42, v = w - Math.floor(w);
+    return (v < 0.2 ? -0.5 : v < 0.36 ? 0.2 : 0) + (Math.sin((y - c[1]) * 0.8 + Math.floor(w) * 2.6) > 0.86 ? -0.3 : 0);
+  };
+  s.blob(at([[-12.6, -17], [-13, -8], [-12, 2], [-12.6, 9], [-15, 15], [-7, 15.4], [0, 17], [7, 15.4], [15, 14.6], [12.6, 8], [12, 1], [13, -8], [12.8, -17]]), B, { relief: bark, round: 9 }).end(B, 1);
+  // Nudo de una rama que se cayó.
+  const knot = (x: number, y: number) => s.limb([add(c, x, y)], [3.2], B, 0.3).end(B).limb([add(c, x, y)], [1.7], B, -0.4).end(null);
+  if (side) knot(8, 4); else if (up) { knot(-5, 2); knot(5, 9); }
+  // El corte: un cerco de corteza y los anillos.
+  const ring = (rx: number, ry: number): Pt[] => Array.from({ length: 16 }, (_, i) => add(c, Math.cos((i / 16) * 6.283) * rx, -17.4 + Math.sin((i / 16) * 6.283) * ry));
+  s.blob(ring(13.4, 5.6), B, { round: 2, bias: 0.2, relief: (x) => (x % 4 === 0 ? -0.3 : 0) }).end(B, 1);
+  s.blob(ring(11.2, 4.1), H.sap, { round: 1, bias: 0.3, relief: (x, y) => { const d = Math.hypot((x + 0.5 - c[0] - 1) / 2.7, y + 0.5 - c[1] + 17.4); return d % 1.4 < 0.55 ? -0.5 : 0; } }).end(null);
+  if (!up) {
+    // Cara: donde se cayó la corteza queda la madera clara.
+    const f = (x: number, y: number): Pt => add(c, side ? x - 4 : x, y), wood = (x: number, y: number) => (Math.sin((x - c[0]) * 1.1 + Math.sin((y - c[1]) * 0.4)) > 0.86 ? -0.18 : 0);
+    s.blob([[-8.6, -7], [-4, -10], [0, -9], [4.6, -10], [8.6, -6], [8, 2], [5, 8], [0, 10], [-5, 8], [-8, 2]].map(([x, y]) => f(x, y)), H.sap, { bias: 0.16, round: 3, relief: wood }).end(rich(B)[0]);
+    for (const [x, w] of side ? [[-7.4, 4], [1.6, 5]] : [[-6.4, 4], [2.4, 4]]) {
+      const [ex, ey] = f(x, -5);
+      if (rig.shut) { s.dot(LINE, ex, ey + 4, w, 1); continue; }
+      s.dot(LINE, ex, ey, w, 7).dot(LINE, ex + 1, ey - 1, w - 2, 9).dot(lit ? R.seal[4] : '#ffffff', ex + 1, ey, 2, 3).dot(lit ? R.seal[3] : H.leather[2], ex + 1, ey + 5, w - 2, 1);
+    }
+    const [mx, my] = f(0, 6);
+    s.dot(rich(H.bark)[1], mx - 3, my, 6, 1).dot(rich(H.bark)[1], mx - 4, my - 1).dot(rich(H.bark)[1], mx + 3, my - 1).end(null);
+    // Nariz: una rama cortada, con su anillo en la punta. De frente se ve la punta.
+    const n = pose === 'strike' ? 23 : 13;
+    if (side) s.coil([f(-1, 1), f(-1 - n * 0.55, 1.8), f(-1 - n, 0.6)], [2.7, 2.2, 1.7], nose, { bias: 0.1, relief: (t) => ((t * 9) % 2 < 0.5 ? -0.16 : 0) }).end(nose, 2).dot(rich(nose)[5], ...f(-2 - n, 0), 1, 2).end(null);
+    else s.limb([f(0, 1), f(0, 3)], [2.5, 2.8], nose, 0.1).end(nose, 2).limb([f(0, 3.2)], [1.6], nose, 0.4).dot(rich(nose)[1], ...f(-0.5, 2.8)).end(null);
   }
-  s.dot(rich(H.sap)[1], c[0] - 9, c[1] + 8, 6, 1).dot(rich(H.sap)[1], c[0] - 10, c[1] + 7, 1, 1).dot(rich(H.sap)[1], c[0] - 3, c[1] + 7, 1, 1).end(null);
-  const n = pose === 'strike' ? 24 : 14;
-  s.limb([add(c, -6, 3), add(c, -6 - n * 0.6, 3.5), add(c, -6 - n, 2)], [2.6, 2.1, 1.4], nose, 0.15).end(nose, 2);
-  // Musgo, brotes y seta.
-  for (const [x, y, k] of [[-13, -13, -3], [-8, -16, -4], [8, -17, 4], [13, -13, 4], [15, -9, 3], [10, -12, 2]]) s.lock(add(c, x, y - 2), add(c, x + k * 0.5, y + 2), add(c, x + k, y + 7), 6, H.mossy).end(H.mossy, 1);
+  // Musgo solo en el hombro que mira al norte, para no tapar la forma.
+  const M: [number, number, number][] = side ? [[13, -16, 7], [10, -14, 9], [7, -13, 6]] : up ? [[-12, -14, 8], [-8, -13, 6], [11, -14, 9]] : [[12, -15, 8], [9, -14, 6]];
+  s.mass(M.map(([x, y, n]) => ({ p: [add(c, x, y), add(c, x + 0.6, y + n * 0.6)] as Pt[], r: [2.7, 1.4] })), H.mossy, { blend: 3, relief: (x, y) => ((x * 3 + y * 5) % 7 < 2 ? 0.26 : 0) }).end(H.mossy, 1);
   if (gear.sombreiro === 'cogomelo') {
     s.limb([add(c, 1, -16), add(c, 1, -22)], [4, 3.4], H.cream).end(H.cream).blob(at([[-15, -20], [-9, -30], [2, -34], [13, -30], [18, -20], [2, -17]]), H.crimson, { round: 7 }).end(H.crimson, 1);
     for (const [x, y] of [[-7, -25], [3, -29], [10, -23], [0, -21]]) s.limb([add(c, x, y)], [1.9], H.white, 0.2);
@@ -679,9 +732,13 @@ function stump(rig: Rig, pose: PoseId): HTMLCanvasElement {
   } else if (gear.sombreiro === 'nino') {
     s.blob(at([[-12, -22], [0, -19], [13, -22], [10, -15], [0, -13], [-10, -15]]), H.root, { round: 3, relief: (x, y) => (Math.sin(x * 1.9 + y * 2.7) > 0.5 ? -0.4 : 0.1) }).end(H.root, 1);
     for (const x of [-4, 3]) s.limb([add(c, x, -23), add(c, x, -25)], [3, 2.4], H.steel, 0.3).end(H.steel);
-  } else s.limb([add(c, 2, -15), add(c, 4, -22), add(c, 3, -27)], [1.4, 1.1, 0.8], T).end(T);
-  if (!gear.sombreiro) for (const [x, y, u, v] of [[3, -26, -6, -31], [3, -27, 8, -33], [4, -22, 11, -25]]) s.lock(add(c, x, y), add(c, (x + u) / 2, v), add(c, u, v), 5, H.mossy, 0.2).end(H.mossy);
-  s.limb([add(c, 14, 3), add(c, 17, 2)], [1.4, 1.2], H.cream).end(H.cream).limb([add(c, 16, 0), add(c, 20, 0)], [2.4, 1.6], H.crimson, 0.2).end(H.crimson);
-  if (gear.roupa) for (let i = 0; i < 16; i++) { const G = gear.roupa === 'cortiza' ? H.leather : H.leaf; const x = 5 + ((i * 7) % 12), y = -14 + i * 1.9; s.lock(add(c, x, y), add(c, x + 3, y), add(c, x + 4, y + 5), 5, G, i % 3 ? 0 : 0.2).end(G); }
+  } else {
+    // Un solo brote, que sale del corte.
+    s.coil([add(c, 4, -17), add(c, 5, -22), add(c, 4, -28)], [1.3, 1.1, 0.8], T).end(T);
+    for (const [x, y, u, v] of [[4, -27, -5, -32], [4, -28, 11, -33]]) s.lock(add(c, x, y), add(c, (x + u) / 2, v), add(c, u, v), 5.4, H.mossy, 0.18).end(H.mossy);
+  }
+  // Setas de repisa en el costado.
+  if (!up) for (const [x, y, w] of [[13, 6, 4.4], [13.4, 10.6, 3]]) s.limb([add(c, x, y), add(c, x + w, y)], [2, 1.5], H.crimson, 0.15).end(H.crimson).dot(H.cream[3], c[0] + x, c[1] + y + 1, w, 1).end(null);
+  if (gear.roupa) for (let i = 0; i < 14; i++) { const G = gear.roupa === 'cortiza' ? H.leather : H.leaf, x = side ? 5 + ((i * 7) % 8) : -11 + ((i * 7) % 23), y = side ? -12 + i * 1.7 : up ? -10 + i * 1.6 : 8 + (i % 3) * 2.4; s.lock(add(c, x, y), add(c, x + 2, y), add(c, x + 2, y + 6), 5, G, i % 3 ? 0 : 0.2).end(G); }
   return s.render();
 }
