@@ -19,7 +19,7 @@ export interface EnemyLook {
   /** 1 = entero, 0 = deshecho. */
   fade: number;
   /** Embestida: punto al que se lanza y cuánto ha recorrido (0 a 1). */
-  reach?: { x: number; y: number; k: number };
+  reach?: { x: number; y: number; k: number; /** Altura del salto en ese punto. */ up?: number };
 }
 
 /** Lugar del combate: fondo, enemigos y sus reacciones. */
@@ -28,12 +28,16 @@ export interface Stage {
   readonly slots: readonly (readonly [number, number])[];
   readonly bench: readonly [number, number];
   readonly fadeSpeed: number;
+  /** Suelo mojado: devuelve reflejos. */
+  readonly wet?: boolean;
   update(dt: number): void;
   back(g: G): void;
   front(g: G): void;
   enemies(g: G, looks: (EnemyLook | undefined)[], time: number): void;
   /** Centro de un enemigo, para efectos y cifras. */
   spot(index: number): [number, number];
+  /** Dónde se planta quien va a pegarle de cerca. */
+  before(index: number): [number, number];
   portrait(g: G, x: number, y: number, size: number, index: number): void;
   /** Un enemigo cae; devuelve cuánto esperar. */
   fall(fx: Fx, index: number): number;
@@ -50,6 +54,7 @@ export class BridgeStage implements Stage {
   readonly slots = SLOTS;
   readonly bench = [292, 104] as const;
   readonly fadeSpeed = 0.6;
+  readonly wet = true;
   private boss = makeBoss();
   private glow = makeGlow(R.seal[1], 24);
   private pillar = makeCrackedPillar();
@@ -61,6 +66,8 @@ export class BridgeStage implements Stage {
   warn(): void { this.ambient.ebbTarget = 1; }
   reset(): void { this.ambient.ebbTarget = 0; }
   spot(): [number, number] { return [BOSS.x + SEAL.x, BOSS.y + SEAL.y - 6]; }
+  /** El jefe está en el río: no se pasa de la orilla. */
+  before(): [number, number] { return [196, 114]; }
   portrait(g: G, x: number, y: number, n: number): void { crop(g, this.boss.pose.idle, 80, 13 + n / 2, n, x, y); }
 
   fall(fx: Fx): number {

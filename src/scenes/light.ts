@@ -1,6 +1,7 @@
 /** Luz del escenario: noche con color, resplandores, sombras proyectadas, nubes que pasan y viñeta. Todo a la rejilla de 320×180. */
 import { AH, AW } from './backdrop';
 import { canvas, density, like, rgb } from './pixels';
+import { high, low } from './quality';
 
 type G = CanvasRenderingContext2D;
 export interface Lamp { x: number; y: number; r: number; color?: string }
@@ -42,6 +43,7 @@ export class Darkness {
 }
 /** Resplandor que suma luz: alrededor del fuego, no sobre él. */
 export function bloom(g: G, x: number, y: number, r: number, color: string, k = 0.3): void {
+  if (low()) return;
   g.globalAlpha = k;
   g.globalCompositeOperation = 'screen';
   g.drawImage(glow(r, color), Math.round(x) - r, Math.round(y) - r);
@@ -52,6 +54,7 @@ export function bloom(g: G, x: number, y: number, r: number, color: string, k = 
 let frame: HTMLCanvasElement | null = null;
 /** Bordes un poco más hondos, para que la vista vaya al centro. */
 export function vignette(g: G, h = AH): void {
+  if (low()) return;
   if (!frame) {
     const [c, n] = canvas(AW, AH), img = n.createImageData(AW, AH);
     for (let y = 0, i = 0; y < AH; y++) for (let x = 0; x < AW; x++, i += 4) {
@@ -86,6 +89,7 @@ export function contact(g: G, x: number, y: number, rx: number, ry: number, k = 
 const DARK = new WeakMap<HTMLCanvasElement, HTMLCanvasElement>();
 /** Silueta tendida en el suelo, hacia donde manda la luz. (x, y): los pies; (ax, ay): su sitio en el dibujo. */
 export function cast(g: G, img: HTMLCanvasElement, x: number, y: number, ax: number, ay: number, lean = 0.55, tall = 0.34, k = 0.26): void {
+  if (low()) return;
   let c = DARK.get(img);
   if (!c) {
     const [made, n] = canvas(img.width, img.height);
@@ -108,6 +112,7 @@ let sky: HTMLCanvasElement | null = null;
 const CLOUD = 512;
 /** Sombras de nubes que cruzan el suelo. Son del mundo: van con él al mover la cámara. */
 export function clouds(g: G, ox: number, oy: number, t: number, k = 0.2): void {
+  if (low()) return;
   if (!sky) {
     const n = CLOUD / 4, [c, p] = canvas(n, n), img = p.createImageData(n, n), S = 6.2832 / n;
     // Senos de periodo entero: el dibujo se repite sin costura.
@@ -122,4 +127,68 @@ export function clouds(g: G, ox: number, oy: number, t: number, k = 0.2): void {
   for (let y = sy; y < AH; y += CLOUD) for (let x = sx; x < AW; x += CLOUD) g.drawImage(sky, x, y, CLOUD, CLOUD);
   g.imageSmoothingEnabled = soft;
   g.globalAlpha = 1;
+}
+
+/** Reflejo en el suelo mojado, encogido y a medio borrar. Solo en calidad alta. Los mismos datos que `cast`. */
+export function mirror(g: G, img: HTMLCanvasElement, x: number, y: number, ax: number, ay: number, k = 0.36): void {
+  if (!high()) return;
+  const d = density(img), rows = Math.min(ay, 26);
+  g.save();
+  g.translate(Math.round(x), Math.round(y));
+  // Por franjas: cuanto más lejos de los pies, menos se ve.
+  for (let i = 0; i < rows; i += 2) {
+    g.globalAlpha = k * (1 - i / rows);
+    g.drawImage(img, 0, (ay - i * 1.6 - 1.6) * d, img.width, 1.6 * d, -ax + (i % 4 ? 0.5 : 0), i / 1.25, img.width / d, 1.6);
+  }
+  g.restore();
+}
+
+let beams: HTMLCanvasElement | null = null;
+/** Rayos de luz que cruzan el aire húmedo, muy despacio. Solo en calidad alta. */
+export function shafts(g: G, t: number, k = 0.12): void {
+  if (!high()) return;
+  if (!beams) {
+    const [c, p] = canvas(256, 90), img = p.createImageData(256, 90);
+    for (let y = 0, i = 0; y < 90; y++) for (let x = 0; x < 256; x++, i += 4) {
+      const u = (x + y * 0.8) * (6.2832 / 256), v = Math.sin(u * 3) + Math.sin(u * 5 + 1.3) * 0.7 + Math.sin(u * 11 + 0.4) * 0.35;
+      img.data.set([255, 232, 184, Math.max(0, Math.min(1, v / 1.5)) * (1 - y / 90) * 255], i);
+    }
+    p.putImageData(img, 0, 0);
+    beams = c;
+  }
+  const x = -((t * 3) % 512), soft = g.imageSmoothingEnabled;
+  g.imageSmoothingEnabled = true;
+  g.globalCompositeOperation = 'screen';
+  g.globalAlpha = k * (0.8 + Math.sin(t * 0.4) * 0.2);
+  g.drawImage(beams, x, 0, 512, AH);
+  g.drawImage(beams, x + 512, 0, 512, AH);
+  g.globalAlpha = 1;
+  g.globalCompositeOperation = 'source-over';
+  g.imageSmoothingEnabled = soft;
+}
+
+const HALO: [HTMLCanvasElement, G][] = [];
+/** Halo de toda la imagen: lo más claro se derrama sobre lo que tiene al lado. Va antes de los carteles. Solo en calidad alta. */
+export function halo(g: G, k = 0.8): void {
+  if (!high()) return;
+  if (!HALO.length) HALO.push(canvas(160, 90), canvas(40, 23));
+  const [[a, p], [b, q]] = HALO, soft = g.imageSmoothingEnabled;
+  p.imageSmoothingEnabled = q.imageSmoothingEnabled = true;
+  p.globalCompositeOperation = 'copy';
+  p.drawImage(g.canvas, 0, 0, 160, 90);
+  // Multiplicada por sí misma, solo queda lo claro.
+  p.globalCompositeOperation = 'multiply';
+  p.drawImage(a, 0, 0);
+  p.drawImage(a, 0, 0);
+  q.globalCompositeOperation = 'copy';
+  q.drawImage(a, 0, 0, 40, 23);
+  g.imageSmoothingEnabled = true;
+  g.globalCompositeOperation = 'screen';
+  g.globalAlpha = k * 0.6;
+  g.drawImage(a, 0, 0, AW, AH);
+  g.globalAlpha = k;
+  g.drawImage(b, 0, 0, AW, AH);
+  g.globalAlpha = 1;
+  g.globalCompositeOperation = 'source-over';
+  g.imageSmoothingEnabled = soft;
 }

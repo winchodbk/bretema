@@ -15,7 +15,7 @@ type Style = 'messy' | 'band' | 'plait' | 'scarf' | 'crop' | 'queen' | 'loose' |
 export const SIZE = { w: 76, h: 56, x: 40, y: 50 };
 const LINE = '#16101c';
 
-export type PoseId = 'idle0' | 'idle1' | 'windup' | 'strike' | 'cast' | 'guard' | 'hurt';
+export type PoseId = 'idle0' | 'idle1' | 'windup' | 'strike' | 'cast' | 'guard' | 'hurt' | 'low' | 'rise' | 'slam' | 'thrust' | 'leap' | 'ram' | 'aim' | 'pray';
 type Weapon = 'sword' | 'staff' | 'sickle' | 'mace' | 'daggers' | 'spear' | 'hook' | 'bow';
 
 interface Look {
@@ -202,6 +202,18 @@ const POSES: Record<PoseId, Rig> = {
   cast: { hip: [0, -20], chest: [0, -32], head: [-1, -46], footF: [-7, 0], footB: [7, 0], handF: [-13, -44], handB: [11, -43], angle: -98, sway: 5 },
   guard: { hip: [3, -17], chest: [3, -28], head: [0, -40], footF: [-10, 0], footB: [12, 0], handF: [-12, -29], handB: [-7, -21], angle: -78, sway: 0 },
   hurt: { hip: [4, -18], chest: [6, -29], head: [6, -41], footF: [-6, 0], footB: [13, 0], handF: [-8, -20], handB: [16, -25], angle: 118, sway: -2, shut: true },
+  // Agachado y lanzado, con el arma a rastras.
+  low: { hip: [1, -15], chest: [-5, -25], head: [-10, -36], footF: [-13, 0], footB: [14, 0], handF: [7, -18], handB: [-12, -19], angle: 22, sway: 7 },
+  // Tajo de abajo arriba, ya arriba.
+  rise: { hip: [-3, -20], chest: [-5, -32], head: [-7, -45], footF: [-14, 0], footB: [9, 0], handF: [-17, -46], handB: [7, -24], angle: -112, sway: 5 },
+  // El golpe cae hasta el suelo.
+  slam: { hip: [-1, -14], chest: [-7, -23], head: [-13, -33], footF: [-15, 0], footB: [13, 0], handF: [-21, -15], handB: [-15, -13], angle: 161, sway: 6 },
+  thrust: { hip: [-7, -16], chest: [-11, -28], head: [-14, -40], footF: [-22, 0], footB: [15, 0], handF: [-26, -29], handB: [7, -30], angle: 180, sway: 9 },
+  leap: { hip: [0, -21], chest: [-1, -32], head: [-4, -44], footF: [-9, -8], footB: [10, -5], handF: [4, -49], handB: [-13, -38], angle: -52, behind: true, sway: 9 },
+  // De cabeza.
+  ram: { hip: [5, -17], chest: [-6, -23], head: [-17, -30], footF: [-6, 0], footB: [17, 0], handF: [4, -15], handB: [9, -20], angle: 30, sway: 9 },
+  aim: { hip: [1, -19], chest: [0, -31], head: [-3, -44], footF: [-11, 0], footB: [10, 0], handF: [-19, -33], handB: [6, -29], angle: 192, sway: 6 },
+  pray: { hip: [1, -18], chest: [-1, -29], head: [-5, -40], footF: [-7, 0], footB: [8, 0], handF: [-12, -28], handB: [-10, -26], angle: -92, sway: 0, shut: true },
 };
 /** Fotogramas del paseo: el 0 es de pie y los demás dan dos pasos. */
 export const STEPS_OF_WALK = 8;
@@ -219,8 +231,8 @@ const stride = (view: View, frame: number): Rig => {
   if (still) return { hip: [0, -20], chest: [0, -32], head: [0, -45], footF: [-4, 0], footB: [4, 0], handF: [-9, -20.4], handB: [9, -20.4], sway: 0, swing: 0 };
   // De frente los pies apenas se separan: se nota en lo que se levantan y en el braceo.
   const s = Math.sin(ph * 2 * Math.PI), up = (v: number) => -3.4 * Math.max(0, v), y = Math.abs(s) > 0.8 ? -0.8 : 0;
-  // El que viene hacia quien mira baja y se cierra; el que se aleja, sube.
-  const arm = (k: number): Pt => { const near = s * k * (view === 'up' ? 1 : -1) * -1; return [k * (9 - Math.max(0, near) * 2.2 - Math.max(0, -near) * 0.8), -20.5 + y + near * 2.6]; };
+  // El que viene hacia quien mira baja y se cierra; el que se aleja se encoge, con la mano a la altura del cinturón. Nunca se esconde.
+  const arm = (k: number): Pt => { const near = s * k * (view === 'up' ? -1 : 1); return near > 0 ? [k * (9 - near * 2.4), -20.4 + y + near * 1.7] : [k * (9 - near * 0.7), -20.4 + y + near * 3.4]; };
   return { hip: [0, -20 + y], chest: [0, -32 + y], head: [0, -45 + y], footF: [-4, up(s)], footB: [4, up(-s)], handF: arm(-1), handB: arm(1), sway: s, swing: s };
 };
 
@@ -506,7 +518,9 @@ function boarHead(s: Sculpt, l: Look, view: View, o: Pt, shut = false): void {
 
 /** Un brazo es un solo trazo del hombro a la muñeca: la manga, el brazal y la piel cambian de color, no de pieza. */
 function arms(s: Sculpt, l: Look, from: Pt, to: Pt, bend: number, dim: number, straight = false): void {
-  const e = joint(from, to, (l.child ? 5.6 : l.bare ? 7.9 : 7.5) * BODY, straight ? bend * 0.42 : bend), skin = l.skin ?? H.skin, big = l.bare ? 1.32 : 1, d = Math.hypot(to[0] - e[0], to[1] - e[1]) || 1, ux = (to[0] - e[0]) / d, uy = (to[1] - e[1]) / d;
+  const bone = (l.child ? 5.6 : l.bare ? 7.9 : 7.5) * BODY, reach = Math.hypot(to[0] - from[0], to[1] - from[1]);
+  // Andando el brazo se ve en escorzo: más corto, pero nunca en jarras.
+  const e = joint(from, to, straight ? Math.min(bone, reach * 0.507) : bone, straight ? bend * 0.6 : bend), skin = l.skin ?? H.skin, big = l.bare ? 1.32 : 1, d = Math.hypot(to[0] - e[0], to[1] - e[1]) || 1, ux = (to[0] - e[0]) / d, uy = (to[1] - e[1]) / d;
   const hand = () => s.mass([{ p: [add(to, ux * 0.4, uy * 0.4), add(to, ux * 2, uy * 2)], r: [1.9 * big, 1.7 * big] }, { p: [add(to, ux * 0.6 - uy * bend * 1.1, uy * 0.6 + ux * bend * 1.1)], r: [1.1 * big] }], skin, { bias: 0.22 - dim, blend: 2 }).end(skin);
   // La manga del hábito se abre en la muñeca y tapa media mano.
   if (l.robe) {
@@ -616,9 +630,7 @@ function person(l: Look, rig: Rig, view: View): HTMLCanvasElement {
   if (l.cape && !up) cloak(s, l.cape, view, c, h, rig.sway, Y);
   if (l.weapon === 'sword' && !armed && !up) s.limb([add(h, 5, -4), add(h, 13, 8)], [1.8, 1.4], H.leather).end(H.leather).limb([add(h, 4, -6), add(h, 2, -9)], [1.4, 1.6], H.gold).end(H.gold);
   const outer = side && !slim ? -1 : 1, high = rig.handF[1] < -28;
-  if (side || (!up && ahead < -0.1)) arms(s, l, sB, handB, side ? outer : 1, side ? 0.22 : 0.12, straight);
-  if (!side && !up && ahead > 0.1) arms(s, l, sF, handF, -1, 0.12, straight);
-  if (up && l.cape) { arms(s, l, sB, handB, 1, 0, straight); arms(s, l, sF, handF, -1, 0, straight); }
+  if (side) arms(s, l, sB, handB, outer, 0.22, straight);
   if (l.weapon === 'daggers' && armed) { weapon(s, 'daggers', handB, base === 172 ? 196 : base + 10, l.blade); arms(s, l, sB, handB, outer, 0.22); }
   legs(s, l, add(hip, 3, 0), at(rig.footB), side, side ? 0.24 : 0);
   legs(s, l, add(hip, -3, 0), at(rig.footF), side, 0);
@@ -634,9 +646,13 @@ function person(l: Look, rig: Rig, view: View): HTMLCanvasElement {
   const frontArm = () => {
     if (l.spear && !armed) weapon(s, 'spear', add(handF, side ? 0 : -1, 0), -90);
     if (armed) weapon(s, l.weapon!, handF, base, l.blade);
-    // De frente, el que va atrás ya quedó tras el cuerpo; de espaldas, la capa los tapa.
-    if (!side && !(up ? l.cape : ahead < -0.1)) arms(s, l, sB, handB, 1, 0.04, straight);
-    if (side || !(up ? l.cape : ahead > 0.1)) arms(s, l, sF, handF, side ? 1 : -1, 0, straight);
+    // De frente se ven siempre los dos, y el que va atrás queda algo en sombra; de espaldas, la capa los tapa.
+    if (side) arms(s, l, sF, handF, 1, 0, straight);
+    else if (!up || !l.cape) {
+      const far = up ? -ahead : ahead;
+      arms(s, l, add(sB, 0, far * 0.7), handB, 1, 0.04 + Math.max(0, -far) * 0.12, straight);
+      arms(s, l, add(sF, 0, -far * 0.7), handF, -1, Math.max(0, far) * 0.12, straight);
+    }
   };
   if (!rig.behind && !high) frontArm();
   if (armed && rig.behind) { weapon(s, l.weapon!, handF, base, l.blade); arms(s, l, add(sF, 2, 0), handF, 1, 0); }
@@ -668,7 +684,7 @@ export function walker(id: string, view: View, frame: number): HTMLCanvasElement
  */
 function stump(rig: Rig, pose: PoseId, view: View = 'left', walking = false): HTMLCanvasElement {
   const gear = worn.pincheroto ?? {}, nose: Ramp = ({ buxo: H.crimson, narizferro: H.steel, landra: H.gold, gromo: H.leaf } as Record<string, Ramp>)[gear.arma ?? ''] ?? H.sap, s = new Sculpt(SIZE.w * 2, SIZE.h * 2), X = SIZE.x * 2, Y = SIZE.y * 2, side = view === 'left', up = view === 'up';
-  const c: Pt = [X + rig.hip[0] * 0.8, Y - 29 + (rig.hip[1] + 20) * 0.8], T = H.root, B = H.bark, lit = pose === 'cast' || pose === 'strike', at = (pts: Pt[]) => pts.map(([x, y]) => add(c, x, y));
+  const c: Pt = [X + rig.hip[0] * 0.8, Y - 29 + (rig.hip[1] + 20) * 0.8], T = H.root, B = H.bark, lit = ['cast', 'strike', 'aim', 'thrust', 'pray'].includes(pose), at = (pts: Pt[]) => pts.map(([x, y]) => add(c, x, y));
   const grain = (t: number, v: number) => (Math.sin(v * 5 + Math.sin(t * 7) * 0.8) > 0.72 ? -0.3 : 0);
   /** Rama con codo, y tres ramitas por dedos. */
   const branch = (a: Pt, b: Pt, bend: number, dim: number) => {
@@ -684,7 +700,7 @@ function stump(rig: Rig, pose: PoseId, view: View = 'left', walking = false): HT
   };
   const swing = walking ? (rig.swing || rig.footF[0] / 7) * 4 : 0;
   if (side) {
-    const far = lit ? [15, -24] as Pt : pose === 'hurt' ? [22, 0] as Pt : [19, 9 + swing] as Pt, near = pose === 'strike' ? [-28, 10] as Pt : pose === 'cast' ? [-25, -12] as Pt : pose === 'windup' ? [-22, -4] as Pt : pose === 'guard' ? [-22, 0] as Pt : [-20, 13 - swing] as Pt;
+    const far = lit ? [15, -24] as Pt : pose === 'hurt' ? [22, 0] as Pt : [19, 9 + swing] as Pt, near = pose === 'leap' || pose === 'rise' ? [-22, -16] as Pt : pose === 'aim' ? [-30, -2] as Pt : pose === 'pray' ? [-17, -6] as Pt : pose === 'slam' ? [-20, 17] as Pt : pose === 'low' || pose === 'ram' ? [-14, 15] as Pt : pose === 'strike' || pose === 'thrust' ? [-28, 10] as Pt : pose === 'cast' ? [-25, -12] as Pt : pose === 'windup' ? [-22, -4] as Pt : pose === 'guard' ? [-22, 0] as Pt : [-20, 13 - swing] as Pt;
     branch(add(c, 11, -2), add(c, ...far), -1, 0.2);
     leg(5, rig.footB, 0.22);
     leg(-5, rig.footF, 0);
@@ -718,7 +734,7 @@ function stump(rig: Rig, pose: PoseId, view: View = 'left', walking = false): HT
     const [mx, my] = f(0, 6);
     s.dot(rich(H.bark)[1], mx - 3, my, 6, 1).dot(rich(H.bark)[1], mx - 4, my - 1).dot(rich(H.bark)[1], mx + 3, my - 1).end(null);
     // Nariz: una rama cortada, con su anillo en la punta. De frente se ve la punta.
-    const n = pose === 'strike' ? 23 : 13;
+    const n = pose === 'strike' || pose === 'thrust' ? 23 : 13;
     if (side) s.coil([f(-1, 1), f(-1 - n * 0.55, 1.8), f(-1 - n, 0.6)], [2.7, 2.2, 1.7], nose, { bias: 0.1, relief: (t) => ((t * 9) % 2 < 0.5 ? -0.16 : 0) }).end(nose, 2).dot(rich(nose)[5], ...f(-2 - n, 0), 1, 2).end(null);
     else s.limb([f(0, 1), f(0, 3)], [2.5, 2.8], nose, 0.1).end(nose, 2).limb([f(0, 3.2)], [1.6], nose, 0.4).dot(rich(nose)[1], ...f(-0.5, 2.8)).end(null);
   }

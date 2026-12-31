@@ -7,7 +7,7 @@ import { broadleaf, cells, fbm, fern, frame, hash, leaves, noise, ridge, sky, to
 import { battler, SIZE } from './people';
 import { bayer, blend, blit, canvas, crop, dissolve, H, INK, Paint, R } from './pixels';
 import { IMPACT, Shore, type EnemyLook, type Stage } from './stage';
-import { bloom, cast, contact, vignette } from './light';
+import { bloom, cast, contact, mirror, vignette } from './light';
 import { drawFog, drawSplashes, Motes, Rain, type Drift } from './weather';
 
 type G = CanvasRenderingContext2D;
@@ -271,6 +271,7 @@ export class FieldStage implements Stage {
   readonly slots = [[203, 95], [222, 105], [241, 116], [262, 126]] as const;
   readonly bench = [295, 104] as const;
   readonly fadeSpeed: number;
+  readonly wet: boolean;
   private t = 0;
   private rain = new Rain(60, GROUND + 4);
   private near: HTMLCanvasElement = makeFog(384, 26, R.slate[4], 0.18, 9);
@@ -290,6 +291,7 @@ export class FieldStage implements Stage {
     this.shore = place === 'praia' ? new Shore() : null;
     this.bg = place === 'praia' ? null : PAINT[place]();
     this.dry = ['cova', 'furna', 'alen', 'cabo', 'solpor', 'ouro', 'mina', 'lume'].includes(place);
+    this.wet = !this.dry || place === 'furna';
     if (place === 'alen') [this.near, this.far] = [this.near, this.far].map((f) => blend(f, R.seal[1], () => 0.7));
     const air: Partial<Record<Ground, [Drift, number][]>> = { camino: [['leaf', 12]], fraga: [['ember', 9]], monte: [['fly', 16], ['leaf', 5]], cova: [['dust', 26]], furna: [['dust', 14]], castro: [['ember', 14]], alen: [['soul', 34]], cabo: [['leaf', 7]], solpor: [['ember', 18]], lume: [['ember', 26]], ouro: [['dust', 30]], mina: [['dust', 34]] };
     this.motes = (air[place] ?? []).map(([k, n]) => new Motes(k, n, GROUND));
@@ -319,6 +321,7 @@ export class FieldStage implements Stage {
   warn(): void {}
   reset(): void {}
   spot(i: number): [number, number] { const f = this.foes[i]; return [f.x, f.y - this.sheets[f.id]!.mid]; }
+  before(i: number): [number, number] { const f = this.foes[i]; return [f.x + this.sheets[f.id]!.foot + 15, f.y + 2]; }
   portrait(g: G, x: number, y: number, n: number, i: number): void {
     const s = this.sheets[this.foes[i].id]!;
     crop(g, s.pose.idle0, s.head[0], s.head[1], n, x, y);
@@ -339,12 +342,13 @@ export class FieldStage implements Stage {
     this.foes.map((f, i) => ({ f, i })).sort((a, b) => a.f.y - b.f.y).forEach(({ f, i }) => {
       const v = looks[i], s = this.sheets[f.id]!;
       if (v?.fade === 0) return;
-      let pose: FoePose = Math.floor(time * 1.8 + i * 0.6) % 2 ? 'idle1' : 'idle0', dx = 0, dy = 0;
+      let pose: FoePose = Math.floor(time * 1.8 + i * 0.6) % 2 ? 'idle1' : 'idle0', dx = 0, dy = 0, lift = 0;
       if (v?.anim === 'strike' && v.animT < 0.55) {
         pose = v.animT < IMPACT ? 'crouch' : 'leap';
         if (v.reach && !s.still) {
           dx = Math.round((v.reach.x - 15 - f.x) * v.reach.k);
           dy = Math.round((v.reach.y - f.y) * v.reach.k);
+          lift = Math.round(v.reach.up ?? 0);
         }
       } else if (v && v.flash > 0) {
         pose = 'hurt';
@@ -352,8 +356,9 @@ export class FieldStage implements Stage {
       }
       const k = v?.fade ?? 1;
       if (!s.still) cast(g, s.pose[pose], f.x + dx, f.y + dy, s.x, s.y, -0.7, 0.3, 0.24 * k);
+      if (this.wet) mirror(g, s.pose[pose], f.x + dx, f.y + dy, s.x, s.y, 0.36 * k);
       contact(g, f.x + dx, f.y + dy, s.foot + 2, s.foot > 30 ? 7 : 4, k);
-      dissolve(g, v && v.flash > 0.7 ? s.white : s.pose[pose], f.x - s.x + dx, f.y - s.y + dy, v?.fade ?? 1);
+      dissolve(g, v && v.flash > 0.7 ? s.white : s.pose[pose], f.x - s.x + dx, f.y - s.y + dy - lift, v?.fade ?? 1);
     });
   }
 

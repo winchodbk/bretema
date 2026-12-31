@@ -4,7 +4,8 @@ import type { Line } from '../data/script';
 import { AH, AW, makeFog } from '../scenes/backdrop';
 import { bayer, blit, canvas, density, INK, multiply, R, rgb, wash } from '../scenes/pixels';
 import type { Scene } from '../scenes/scene';
-import { bloom, cast, clouds, contact, Darkness, vignette } from '../scenes/light';
+import { bloom, cast, clouds, contact, Darkness, halo, mirror, shafts, vignette } from '../scenes/light';
+import { low } from '../scenes/quality';
 import { drawFog, drawSplashes, Motes, Rain } from '../scenes/weather';
 import { heroSheet } from '../scenes/sprites';
 import { WOLF, wolfSheet } from '../scenes/wolf';
@@ -672,6 +673,7 @@ export class MapScene implements Scene {
         // Al ponerse el sol, la sombra se estira hacia el este.
         if (this.def.dusk) cast(g, img, sx, sy, WALK.x, WALK.y, -1.5, 0.42, 0.3);
         else if (!this.night) cast(g, img, sx, sy, WALK.x, WALK.y, -0.5, 0.3, 0.2);
+        if (this.footing(a.x, a.y) === 'charco' || (!this.def.dusk && this.footing(a.x, a.y) === 'pedra')) mirror(g, img, sx, sy, WALK.x, WALK.y, 0.4);
         contact(g, sx, sy, 8, 3);
       } });
       put(this.departed(a) ? this.soul(img) : img, a.x, a.y, WALK.x, WALK.y);
@@ -707,12 +709,14 @@ export class MapScene implements Scene {
 
     if (this.vision > 0) this.drawVision(g);
     else if (!this.night && !this.def.deep) {
-      const rows = this.def.dusk ? 0 : Math.round(this.fog * 7);
+      const rows = this.def.dusk ? 0 : Math.min(low() ? 1 : 9, Math.round(this.fog * 7));
       for (let i = 0; i < rows; i++) drawFog(g, this.mist[i % 2], AH - 34 - i * 26 - (oy % 26) * 0.4, this.t * (6 + i * 2) + ox + i * 90);
       if (!this.def.dusk) this.rain.draw(g);
     }
 
+    if (!this.night && !this.def.deep && this.vision <= 0) shafts(g, this.t, this.def.dusk ? 0.42 : 0.24);
     vignette(g);
+    halo(g);
     if (this.goal && !this.task) {
       panel(g, 2, 2, measure(tr(this.goal)) + 14, 17);
       text(g, this.goal, 9, 14);

@@ -26,14 +26,16 @@ import { AH as H, AW as W } from './scenes/backdrop';
 import { BattleScene } from './scenes/battle';
 import { FieldStage } from './scenes/field';
 import { bayer, canvas, INK } from './scenes/pixels';
+import { nextQuality, pace, quality, setQuality, startQuality, type Quality } from './scenes/quality';
 import type { Scene } from './scenes/scene';
 import { BridgeStage } from './scenes/stage';
 import { toast, TrophyScene } from './scenes/trophies';
 import { TitleScene } from './scenes/title';
 import { battled, review } from './trophies';
-import { hints, NUMBER_FONT } from './ui/draw';
+import { hints, NUMBER_FONT, panel, text } from './ui/draw';
+import { measure } from './ui/pixelfont';
 import { Input } from './ui/input';
-import { language, missing, setLang, startLang } from './ui/lang';
+import { language, missing, setLang, startLang, tr } from './ui/lang';
 import { attachPad } from './ui/pad';
 
 const el = document.querySelector<HTMLCanvasElement>('#game')!;
@@ -106,6 +108,8 @@ const LANDS: { def: MapDef; start: Chapter; at: Checkpoint[] }[] = [
   { def: ALDEA, start: startDespois, at: ['despois'] },
 ];
 
+const GRADE: Record<Quality, string> = { baja: 'Gráficos: calidad baja', media: 'Gráficos: calidad media', alta: 'Gráficos: calidad alta' };
+
 function toTitle(): void {
   const w = load();
   go(() => new TitleScene(input, [
@@ -113,6 +117,7 @@ function toTitle(): void {
     { label: 'Nueva partida', go: toPrologue },
     { label: 'Elegir capítulo', go: toChapters },
     { label: 'Idioma: castellano', go: () => setLang(language() === 'es' ? 'gl' : 'es') },
+    { get label() { return GRADE[quality()]; }, go: nextQuality },
     { label: 'Trofeos', go: () => go(() => new TrophyScene(input, toTitle)) },
   ]));
 }
@@ -283,9 +288,16 @@ function update(dt: number): void {
   if (change.t >= FADE * 2) change = null;
 }
 
+/** Lo que le queda al cartel que dice la calidad recién puesta. */
+let told = 0;
 function draw(dt: number): void {
   game.scene.draw(pixels);
   toast(pixels, dt);
+  if ((told -= dt) > 0) {
+    const s = tr(GRADE[quality()]), w = measure(s) + 16;
+    panel(pixels, (W - w) >> 1, 4, w, 18);
+    text(pixels, s, W / 2, 16, { align: 'center', raw: true });
+  }
   if (!change) return;
   const cover = change.done ? 2 - change.t / FADE : change.t / FADE;
   pixels.fillStyle = INK;
@@ -293,13 +305,15 @@ function draw(dt: number): void {
 }
 
 // Para inspeccionar el juego desde la consola en desarrollo.
-if (import.meta.env.DEV) Object.assign(window, { missing, setLang, game, input, step: update, toStory, toRegion, toAtlas, skipTo: (at: Checkpoint, stage: StageId) => visit(at, stage, null), STORY });
+if (import.meta.env.DEV) Object.assign(window, { missing, setLang, setQuality, game, input, step: update, toStory, toRegion, toAtlas, skipTo: (at: Checkpoint, stage: StageId) => visit(at, stage, null), STORY });
 
 let last = 0;
 function frame(now: number): void {
   // El primer fotograma puede traer una marca anterior a `last`.
   const dt = Math.max(0, Math.min(0.05, (now - last) / 1000));
   last = now;
+  pace(dt);
+  if (input.finer) { nextQuality(); told = 1.6; }
   update(dt);
   padFor(!!game.scene.walking);
   input.endFrame();
@@ -314,6 +328,7 @@ function frame(now: number): void {
   requestAnimationFrame(frame);
 }
 startLang();
+startQuality(hints.touch);
 document.fonts.load(NUMBER_FONT).finally(() => {
   toTitle();
   last = performance.now();

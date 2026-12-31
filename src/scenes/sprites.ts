@@ -7,7 +7,7 @@ export type { PoseId };
 const FACE = (dx: number, up: number): [number, number] => [SIZE.x + dx, SIZE.y - up];
 export const HEADS: Record<string, [number, number]> = { breixo: FACE(-1, 24), cernu: FACE(-1, 24), sabela: FACE(-1, 24), xabarin: FACE(-4, 22), eira: FACE(0, 24), pincheroto: FACE(-3, 15), artai: FACE(-1, 24) };
 export const FOOT = { x: SIZE.x, y: SIZE.y };
-const POSES: PoseId[] = ['idle0', 'idle1', 'windup', 'strike', 'cast', 'guard', 'hurt'];
+const POSES: PoseId[] = ['idle0', 'idle1', 'windup', 'strike', 'cast', 'guard', 'hurt', 'low', 'rise', 'slam', 'thrust', 'leap', 'ram', 'aim', 'pray'];
 
 export interface HeroSheet {
   pose: Record<PoseId, HTMLCanvasElement>;
@@ -18,7 +18,9 @@ export interface HeroSheet {
 }
 
 export function heroSheet(id: string): HeroSheet {
-  const pose = Object.fromEntries(POSES.map((k) => [k, battler(id, k)])) as Record<PoseId, HTMLCanvasElement>;
+  // Cada postura se pinta la primera vez que hace falta.
+  const pose = {} as Record<PoseId, HTMLCanvasElement>, done: Partial<Record<PoseId, HTMLCanvasElement>> = {};
+  for (const k of POSES) Object.defineProperty(pose, k, { enumerable: true, get: () => (done[k] ??= battler(id, k)) });
   const dark = (c: HTMLCanvasElement, k: number) => blend(c, R.slate[0], () => k, 0, true);
   // Un giro de 90° exactos no deforma los píxeles.
   const fallen = document.createElement('canvas');

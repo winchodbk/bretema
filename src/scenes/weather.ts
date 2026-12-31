@@ -1,12 +1,13 @@
 import { AW } from './backdrop';
 import { R } from './pixels';
+import { low, MORE, some } from './quality';
 
 type G = CanvasRenderingContext2D;
 
 export class Rain {
   private drops: { x: number; y: number; v: number }[];
-  constructor(count: number, private bottom: number) {
-    this.drops = Array.from({ length: count }, () => ({ x: Math.random() * 380, y: Math.random() * bottom, v: 150 + Math.random() * 90 }));
+  constructor(private count: number, private bottom: number) {
+    this.drops = Array.from({ length: Math.ceil(count * MORE) }, () => ({ x: Math.random() * 380, y: Math.random() * bottom, v: 150 + Math.random() * 90 }));
   }
 
   update(dt: number): void {
@@ -18,7 +19,7 @@ export class Rain {
   }
 
   draw(g: G): void {
-    for (const d of this.drops) {
+    for (const d of this.drops.slice(0, some(this.count))) {
       const near = d.v > 200, x = Math.round(d.x), y = Math.round(d.y);
       g.fillStyle = near ? R.slate[5] : R.slate[4];
       g.fillRect(x, y, 1, near ? 3 : 2);
@@ -45,12 +46,12 @@ const DRIFT: Record<Drift, { vx: number; vy: number; colors: readonly string[] }
 export class Motes {
   private t = 0;
   private all: { x: number; y: number; k: number }[];
-  constructor(private kind: Drift, count: number, private h = 180) { this.all = Array.from({ length: count }, () => ({ x: Math.random() * 340, y: Math.random() * h, k: Math.random() * 6.28 })); }
+  constructor(private kind: Drift, private count: number, private h = 180) { this.all = Array.from({ length: Math.ceil(count * MORE) }, () => ({ x: Math.random() * 340, y: Math.random() * h, k: Math.random() * 6.28 })); }
   get glows(): boolean { return this.kind === 'fly' || this.kind === 'soul'; }
   update(dt: number): void { this.t += dt; }
   draw(g: G, ox = 0, oy = 0): void {
     const { vx, vy, colors } = DRIFT[this.kind], wrap = (v: number, n: number) => ((v % n) + n) % n;
-    this.all.forEach((m, i) => {
+    this.all.slice(0, some(this.count)).forEach((m, i) => {
       const x = Math.round(wrap(m.x + vx * this.t * (0.7 + (i % 5) * 0.15) + Math.sin(this.t * 0.9 + m.k) * 8 - ox, 340) - 10), y = Math.round(wrap(m.y + vy * this.t * (0.7 + (i % 3) * 0.25) + Math.sin(this.t * 1.3 + m.k * 2) * 4 - oy, this.h + 10) - 5);
       if (y >= this.h) return;
       const beat = Math.sin(this.t * 2.2 + m.k * 3);
@@ -65,7 +66,8 @@ export class Motes {
 
 /** Gotas que rompen en el suelo entre `top` y `bottom`. */
 export function drawSplashes(g: G, t: number, count: number, top: number, bottom: number, ox = 0, oy = 0): void {
-  for (let i = 0; i < count; i++) {
+  if (low()) return;
+  for (let i = 0, n = some(count); i < n; i++) {
     const life = t * 2.6 + i * 0.37, n = Math.floor(life), k = life - n;
     if (k > 0.45) continue;
     const rx = Math.abs(Math.sin(n * 91.7 + i * 37.3) * 4375.85) % 1, ry = Math.abs(Math.sin(n * 53.1 + i * 71.9) * 2437.61) % 1;

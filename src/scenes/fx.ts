@@ -2,11 +2,25 @@ import { audio } from '../audio/audio';
 import { SOUNDS, type SoundId } from '../audio/sounds';
 import { AW, GROUND } from './backdrop';
 import { bayer, R } from './pixels';
+import { some } from './quality';
+import { beam, blaze, bolt, chain, crescent, fall, flash, gorse, jaws, orb, star, streak, wave } from './strikes';
 
 type G = CanvasRenderingContext2D;
 interface Particle { x: number; y: number; vx: number; vy: number; g: number; life: number; max: number; color: string; size: number }
-interface Timed { t: number; dur: number; draw: (g: G, k: number) => void }
+interface Timed { t: number; dur: number; draw: (g: G, k: number) => void; glare?: boolean }
 
+/** Color del filo según el elemento: [borde, medio, cuerpo, luz]. */
+const EDGE: Record<string, readonly string[]> = {
+  fuego: [R.fire[0], R.fire[1], R.fire[2], R.fire[4]], agua: [R.water[1], R.water[3], R.water[4], R.water[5]], sagrado: [R.bronze[1], R.bronze[2], R.bronze[3], R.fire[4]],
+  tierra: [R.wood[0], R.wood[2], R.wood[3], R.cloth[3]], oscuro: [R.slate[0], R.seal[1], R.seal[2], R.seal[4]], trueno: [R.blue[0], R.blue[2], R.blue[3], R.iron[3]],
+};
+const BLADE = [R.iron[0], R.iron[1], R.iron[2], R.iron[3]] as const;
+/** Sonido de los que no se llaman como el suyo. */
+const HEARD: Record<string, SoundId> = {
+  corte: 'slash', sube: 'slash', estoque: 'slash', cruz: 'slash', xiro: 'slash', tallo: 'slash', fouce: 'slash', fouceSube: 'slash', caida: 'slash', coitelos: 'slash', cadea: 'slash', garra: 'slash',
+  golpe: 'hurt', golpazo: 'crumble', toque: 'beat', dentada: 'hurt', onda: 'tierra', toxos: 'tierra', bruar: 'charged', area: 'herba',
+  treboada: 'trueno', raio: 'trueno', faisca: 'trueno', lapa: 'fuego', labarada: 'fuego', borralla: 'fuego', sarabia: 'chorro', estrelas: 'sagrado', faro: 'sagrado', lumieira: 'sagrado',
+};
 const pick = <T,>(a: T[]): T => a[Math.floor(Math.random() * a.length)];
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -49,7 +63,7 @@ export class Fx {
   }
 
   burst(x: number, y: number, colors: string[], n: number, o: { speed?: number; g?: number; life?: number; up?: number; spread?: number } = {}): void {
-    for (let i = 0; i < n; i++) {
+    for (let i = 0, m = some(n); i < m; i++) {
       const a = Math.random() * Math.PI * 2, v = (o.speed ?? 40) * (0.3 + Math.random());
       const life = (o.life ?? 0.6) * (0.6 + Math.random() * 0.6), s = o.spread ?? 4;
       this.parts.push({
@@ -59,12 +73,20 @@ export class Fx {
     }
   }
 
+  /** Fogonazo. Nunca dos encima, y ninguno si se ha pedido menos movimiento. */
+  private glare(dur: number, c: string, most: number): void {
+    if (calm || this.timed.some((f) => f.glare)) return;
+    this.timed.push({ t: 0, dur, draw: flash(c, most), glare: true });
+  }
+
   private add(dur: number, draw: Timed['draw']): void {
     this.timed.push({ t: 0, dur, draw });
   }
 
   /** Efecto de una habilidad sobre un objetivo, según elemento o tipo. */
-  play(kind: string, x: number, y: number): void {
+  play(kind: string, x: number, y: number, element?: string, all: [number, number][] = [[x, y]]): void {
+    if (HEARD[kind]) audio.sfx(HEARD[kind]);
+    if (this.strike(kind, x, y, (element && EDGE[element]) || BLADE, all)) return;
     // Los efectos sin sonido propio ya lo piden aparte.
     if (kind in SOUNDS) audio.sfx(kind as SoundId);
     switch (kind) {
@@ -201,6 +223,58 @@ export class Fx {
         });
         this.burst(x, y, [R.iron[2], R.slate[4]], 9, { speed: 55 });
     }
+  }
+
+  /** Golpes con arma y magias con dibujo propio. Devuelve si lo era. */
+  private strike(kind: string, x: number, y: number, c: readonly string[], all: [number, number][]): boolean {
+    const chips = (n: number, speed = 60) => this.burst(x, y, [c[3], c[2]], n, { speed, life: 0.4 });
+    switch (kind) {
+      case 'corte': this.add(0.3, crescent(x + 14, y - 4, 26, -100, -235, 6, c)); chips(9); break;
+      case 'sube': this.add(0.3, crescent(x + 12, y + 2, 25, 105, 250, 5.5, c)); chips(9); break;
+      case 'estoque': this.add(0.26, streak(x + 30, y + 1, x - 26, y - 2, 2.6, c)); this.later(0.04, () => this.add(0.24, star(x - 4, y - 1, 13, c, 7))); chips(8, 80); break;
+      case 'cruz': this.add(0.28, streak(x + 22, y - 20, x - 22, y + 18, 3, c)); this.later(0.07, () => this.add(0.28, streak(x - 22, y - 20, x + 22, y + 18, 3, c))); chips(14, 75); this.quake(2, 0.1); break;
+      case 'xiro': {
+        // Un solo giro que abarca a todos.
+        const xs = all.map((p) => p[0]), wide = (Math.max(...xs) - Math.min(...xs)) / 2 + 34;
+        this.add(0.36, crescent(x, y + 6, wide, 25, -205, wide > 45 ? 8 : 6, c, 0.42));
+        for (const [ax, ay] of all) this.burst(ax, ay, [c[3], c[2]], 8, { speed: 60, life: 0.4 });
+        break;
+      }
+      case 'tallo': this.add(0.42, streak(x + 52, y - 12, x - 52, y + 10, 5, c)); this.glare(0.18, c[3], 0.28); chips(20, 95); this.quake(4, 0.2); break;
+      case 'caida': this.add(0.36, crescent(x + 22, y + 10, 42, -65, -190, 8, c)); chips(14, 80); this.burst(x, y + 16, [R.slate[4], R.wood[3]], 12, { speed: 45, g: 150, up: 40, spread: 26 }); this.quake(3, 0.16); break;
+      case 'fouce': this.add(0.38, crescent(x + 2, y, 27, -40, -260, 8, c, 0.86)); chips(8); break;
+      case 'fouceSube': this.add(0.36, crescent(x, y - 3, 24, 60, 280, 7, c)); chips(8); break;
+      case 'golpe': this.add(0.34, star(x, y, 19, c === BLADE ? [R.bronze[1], R.bronze[2], R.bronze[3], R.fire[4]] : c)); chips(10, 70); this.quake(3, 0.12); break;
+      case 'golpazo': this.add(0.42, star(x, y, 32, c === BLADE ? [R.bronze[1], R.bronze[2], R.bronze[3], R.fire[4]] : c, 11)); this.burst(x, y + 14, [R.slate[4], R.wood[3], R.slate[5]], 20, { speed: 65, g: 170, up: 50, spread: 24 }); this.quake(6, 0.22); break;
+      case 'toque': this.add(0.26, star(x, y, 11, c, 6)); chips(6, 45); break;
+      case 'garra': for (let i = 0; i < 3; i++) this.later(0.001 + i * 0.03, () => this.add(0.3, crescent(x - 16 + i * 8, y + 2, 25, -80, 45, 2.6, [R.red[1], R.red[2], R.red[3], R.cloth[4]]))); chips(8); break;
+      case 'dentada': this.add(0.36, jaws(x, y)); this.quake(2, 0.1); break;
+      case 'cadea': this.add(0.36, chain(x, y)); this.later(0.1, () => this.add(0.24, star(x + 6, y, 13, BLADE, 7))); break;
+      case 'onda': for (const [ax, ay] of [[x, Math.min(GROUND - 2, y + 20)]]) { this.add(0.6, wave(ax, ay)); this.burst(ax, ay, [R.slate[4], R.wood[2], R.wood[3]], 30, { speed: 60, g: 180, up: 75, spread: 60 }); } this.quake(7, 0.4); break;
+      case 'coitelos': this.add(0.75, fall('coitelo', all, 7)); break;
+      case 'bruar': for (let i = 0; i < 3; i++) this.later(0.001 + i * 0.1, () => this.add(0.4, star(x - 8, y - 8, 20 + i * 6, [R.red[1], R.red[2], R.red[3], R.fire[3]], 0))); this.quake(4, 0.35); break;
+      case 'area': this.burst(x + 8, y - 4, [R.cloth[3], R.cloth[2], R.bronze[3]], 34, { speed: 42, g: 60, life: 0.8, up: 14, spread: 20 }); break;
+      case 'raio': this.add(0.5, bolt(x, y + 8, 5)); this.glare(0.3, R.blue[3], 0.34); this.add(0.4, star(x, y, 26, EDGE.trueno, 9)); this.burst(x, y, [R.iron[3], R.blue[3]], 30, { speed: 100 }); this.quake(7, 0.35); break;
+      case 'faisca': this.add(0.36, bolt(x, y, 2)); this.add(0.3, star(x, y, 14, EDGE.trueno, 7)); this.burst(x, y, [R.iron[3], R.blue[3]], 12, { speed: 80 }); break;
+      case 'treboada':
+        this.add(1, (g, k) => { g.fillStyle = R.slate[0]; g.globalAlpha = 0.5 * Math.sin(Math.PI * k); g.fillRect(0, 0, AW, GROUND); g.globalAlpha = 1; });
+        all.forEach(([ax, ay], i) => { for (let j = 0; j < 2; j++) this.later(0.12 + i * 0.09 + j * 0.24, () => { this.add(0.34, bolt(ax + (j ? 9 : -4), ay + 4, 3)); this.glare(0.16, R.blue[3], 0.2); this.burst(ax, ay, [R.iron[3], R.blue[3]], 14, { speed: 85 }); }); });
+        this.quake(5, 0.7);
+        break;
+      case 'lapa':
+        for (let i = 0; i < 6; i++) this.later(0.001 + i * 0.05, () => { const a = i * 1.05, r = 24 - i * 3.4; this.burst(x + Math.cos(a) * r, y + 6 + Math.sin(a) * r * 0.5, [R.fire[3], R.fire[2], R.fire[1]], 9, { speed: 16, g: -60, life: 0.6, up: 14 }); });
+        this.later(0.3, () => { this.add(0.4, orb(x, y, [R.fire[0], R.fire[1], R.fire[2], R.fire[4]], 21)); this.burst(x, y + 6, [R.fire[4], R.fire[3], R.fire[2]], 34, { speed: 50, g: -80, life: 0.9, up: 24, spread: 16 }); this.quake(3, 0.2); });
+        break;
+      case 'labarada': this.add(1, blaze(all)); for (const [ax, ay] of all) this.later(0.35, () => this.burst(ax, ay + 10, [R.fire[3], R.fire[2]], 18, { speed: 26, g: -70, life: 0.9, up: 26, spread: 26 })); this.quake(3, 0.5); break;
+      case 'borralla': this.add(1.2, fall('brasa', all, 12)); this.glare(0.9, R.fire[0], 0.3); for (const [ax, ay] of all) this.later(0.55, () => this.burst(ax, ay + 8, [R.fire[3], R.fire[1], R.slate[4]], 26, { speed: 34, g: -40, life: 1.1, up: 20, spread: 30 })); this.quake(4, 0.8); break;
+      case 'sarabia': this.add(1, fall('xeo', all, 13)); this.quake(2, 0.7); break;
+      case 'estrelas': this.add(1.5, fall('estrela', all, 6)); for (const [ax, ay] of all) this.later(0.7, () => { this.add(0.4, star(ax, ay, 22, EDGE.sagrado)); this.burst(ax, ay, [R.fire[4], R.bronze[3]], 16, { speed: 40, g: -20, life: 0.9 }); }); break;
+      case 'faro': this.add(1, beam(AW - 50, 40)); for (const [ax, ay] of all) this.later(0.42, () => this.burst(ax, ay, [R.fire[4], R.bronze[3]], 18, { speed: 34, g: -30, life: 0.8, spread: 22 })); break;
+      case 'lumieira': this.add(0.95, orb(x, y, EDGE.sagrado, 36)); this.later(0.48, () => { this.glare(0.3, R.fire[4], 0.4); this.burst(x, y, [R.fire[4], R.bronze[3]], 44, { speed: 75, g: -20, life: 1 }); this.quake(4, 0.3); }); break;
+      case 'toxos': this.add(0.8, gorse(x, Math.min(GROUND, y + 24))); this.burst(x, y + 18, [R.bronze[3], R.moss[3], R.wood[2]], 24, { speed: 50, g: 150, up: 60, spread: 44 }); this.quake(4, 0.3); break;
+      default: return false;
+    }
+    return true;
   }
 
   draw(g: G): void {

@@ -3,6 +3,7 @@ import { C, cursor, hints, panel, text } from '../ui/draw';
 import { audio } from '../audio/audio';
 import type { Input } from '../ui/input';
 import { AW } from './backdrop';
+import { halo } from './light';
 import type { Scene } from './scene';
 import { Shore } from './stage';
 
@@ -45,6 +46,7 @@ export class TitleScene implements Scene {
   draw(g: CanvasRenderingContext2D): void {
     this.stage.back(g);
     this.stage.front(g);
+    halo(g);
     title(g, 'Brétema', AW / 2, this.box < 74 ? 30 : 56, { large: true });
     text(g, this.note, AW / 2, this.box < 74 ? 47 : 74, { align: 'center', outline: true });
     panel(g, 80, this.box, 160, this.shown * this.row + 12);

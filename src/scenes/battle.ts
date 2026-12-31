@@ -21,8 +21,9 @@ import { measure } from '../ui/pixelfont';
 import { AH, AW, GROUND } from './backdrop';
 import { CREATURE, creatureSheet } from './creatures';
 import { Fx } from './fx';
-import { bayer, blit, canvas, crop, density, dissolve, INK, Paint, R } from './pixels';
-import { cast, contact } from './light';
+import { bayer, blit, canvas, crop, density, dissolve, INK, like, Paint, R } from './pixels';
+import { at as posed, BEATS, foeWay, lastHit, moveOf, MOVES, SPELLS, type Move, type Way } from './moves';
+import { cast, contact, halo, mirror } from './light';
 import type { Report } from '../trophies';
 import type { Scene } from './scene';
 import { dress } from './people';
@@ -47,7 +48,7 @@ const STATUS: Record<StatusId, StatusLook> = {
 };
 const FALLEN_ICON = ['o.....o', '.o...#.', '..o.#..', '...o...', '..#.o..', '.#...o.', '#.....o'];
 
-interface View extends Omit<EnemyLook, 'anim'> { anim: EnemyLook['anim'] | 'parry' | 'dodge'; hp: number; shown: number; mp: number; status: Set<StatusId> }
+interface View extends Omit<EnemyLook, 'anim'> { anim: EnemyLook['anim'] | 'parry' | 'dodge' | 'move'; /** Ataque en marcha y dónde lo da. */ move?: Move; to?: [number, number]; hp: number; shown: number; mp: number; status: Set<StatusId> }
 /** Margen antes del impacto para parar y para esquivar, y el que se perdona después. En segundos. */
 const PARRY = 0.12, DODGE = 0.24, LATE = 0.05;
 /** Mientras se aprende hay más margen y la señal llega hasta el final. */
@@ -66,6 +67,8 @@ interface Threat {
   hits: number[];
   feints: number[];
   brace: boolean;
+  way: Way;
+  fx: string;
   marks: Reaction[];
   tried: boolean[];
   done: boolean[];
@@ -76,7 +79,7 @@ interface Threat {
 interface Special { action: Extract<Action, { type: 'skill' }>; unit: string; t: number; beats: number[]; marks: (boolean | null)[]; at: [number, number]; targets: string[] }
 /** Margen a cada lado del golpe, y píxeles por segundo que corren las marcas. */
 const BEAT = 0.085, RUN = 92;
-const SLAB = { x: 92, y: 53, w: 136, cup: 107 };
+const SLAB = { x: 92, y: 27, w: 136, cup: 107 };
 /** La marca de cada cual, en 7×7. */
 const GLYPH: Record<string, string[]> = {
   breixo: ['.......', '..ooo..', '.o###o.', 'o#...#.', '#..o.#.', '#...##.', '##.....'],
@@ -104,6 +107,10 @@ function paintSlab(): HTMLCanvasElement {
 
 /** Tiempos de una llamada: aparece, embiste y vuelve. */
 const CALL = { rise: 0.6, dash: 0.3, end: 1.5 };
+
+/** Vuelta a casa tras un ataque especial. */
+const HOME: Move = { frames: [{ t: 0, pose: 'guard', go: 1 }, { t: 0.12, pose: 'leap', go: 0.5, up: 14 }, { t: 0.24, pose: 'guard', go: 0 }], hits: [], end: 0.3 };
+const middle = (p: [number, number][]): [number, number] => [p.reduce((n, a) => n + a[0], 0) / p.length, p.reduce((n, a) => n + a[1], 0) / p.length];
 
 interface Popup { x: number; y: number; t: number; text: string; color: string; num: boolean }
 interface Hit { x: number; y: number; w: number; h: number; hover: () => void; click: () => void }
@@ -164,6 +171,9 @@ export class BattleScene implements Scene {
   private streak = 0;
   private luck: () => number;
   private special: Special | null = null;
+  /** Ataques corrientes que lleva dados cada uno: va turnando los suyos. */
+  private flipped = new Map<string, HTMLCanvasElement>();
+  private turns = new Map<string, number>();
   private tally = { parries: 0, threats: 0, hurt: 0, falls: 0, staggers: 0, perfect: 0 };
   private slab: HTMLCanvasElement | null = null;
   private gains: Gain[] = [];
@@ -301,7 +311,7 @@ export class BattleScene implements Scene {
     const { hits, feints = [] } = ways[from + Math.floor(this.luck() * (to - from))];
     this.threat = {
       feints,
-      action, unit: u.id, foes: this.b.defenders(action).map((d) => d.id), t: 0, hits, brace: !!s.brace,
+      action, unit: u.id, foes: this.b.defenders(action).map((d) => d.id), t: 0, hits, brace: !!s.brace, ...foeWay(action.skill),
       marks: hits.map(() => null), tried: hits.map(() => false), done: hits.map(() => false), cued: hits.map(() => false),
     };
     this.warned = false;
@@ -347,13 +357,16 @@ export class BattleScene implements Scene {
     const [x, y] = this.spot(th.foes[0]);
     // En un amago sale igual, pero se queda a medias.
     const fake = Math.max(0, ...th.feints.map((f) => { const u = f - th.t; return u > 0 ? 1 - u / 0.22 : 1 + u / 0.2; }));
-    foe.reach = { x, y: y + 12, k: Math.max(k * k, fake * fake * 0.55) };
+    const far = Math.max(k * k, fake * fake * 0.55), still = th.way === 'lanza' || th.way === 'dardo';
+    foe.reach = { x, y: y + 12, k: still ? far * 0.08 : far, up: th.way === 'salta' ? Math.sin(Math.PI * Math.min(1, Math.max(k, fake * 0.6))) * 30 : 0 };
 
     const mark = th.marks[i];
     if (left > (mark ? 0 : -LATE)) return;
     th.done[i] = true;
     for (const id of th.foes) {
       const [px, py] = this.spot(id);
+      // Un golpe a todo el grupo se ve llegue como llegue. La crecida ya trae su ola.
+      if (th.brace && SKILLS[th.action.skill].element !== 'agua') this.fx.play(th.fx, px, py);
       if (mark === 'parry' && !th.brace) {
         this.fx.play('parada', px - 8, py);
         audio.sfx('parry');
@@ -361,7 +374,7 @@ export class BattleScene implements Scene {
         this.freeze = 0.12;
       } else if (!mark) {
         this.view.get(id)!.flash = 1;
-        if (!th.brace) this.fx.play('slash', px, py);
+        if (!th.brace) this.fx.play(th.fx, px, py);
         audio.sfx('hurt');
         this.fx.quake(3, 0.15);
       }
@@ -383,9 +396,34 @@ export class BattleScene implements Scene {
   private drawThreat(g: CanvasRenderingContext2D): void {
     const th = this.threat;
     if (!th) return;
+    this.drawShot(g, th);
     // Los amagos traen la misma señal: se distinguen porque no suenan.
     th.hits.forEach((at, i) => { if (!th.done[i] && !th.tried[i]) this.drawTriskele(g, th, at - th.t); });
     if (!th.tried[th.done.indexOf(false)]) for (const at of th.feints) this.drawTriskele(g, th, at - th.t);
+  }
+
+  /** Lo que lanza quien no se acerca: se junta en su mano y sale justo a tiempo. En un amago se deshace a medio camino. */
+  private drawShot(g: CanvasRenderingContext2D, th: Threat): void {
+    if (th.way !== 'lanza' && th.way !== 'dardo') return;
+    const FLY = 0.24, el = SKILLS[th.action.skill].element, c = el === 'fuego' ? R.fire : el === 'agua' ? R.water.slice(1) : el === 'trueno' ? [...R.blue, R.iron[3]] : el === 'tierra' ? [...R.wood, R.cloth[3]] : el === 'sagrado' ? [...R.bronze, R.fire[4]] : R.seal;
+    const [ex, ey] = this.spot(th.unit), ball = (x: number, y: number, r: number) => {
+      for (let v = -r; v <= r; v++) for (let u = -r; u <= r; u++) {
+        const d = Math.hypot(u, v) + Math.sin(Math.atan2(v, u) * 5 + this.time * 14) * r * 0.12;
+        if (d > r) continue;
+        g.fillStyle = d < r * 0.4 ? c[4] : d < r * 0.72 ? c[3] : c[1];
+        g.fillRect(Math.round(x + u), Math.round(y + v), 1, 1);
+      }
+    };
+    for (const [i, when] of [...th.hits, ...th.feints].entries()) {
+      const feint = i >= th.hits.length, left = when - th.t;
+      if (left > 0.75 || left < (feint ? 0.09 : 0) || th.done[i]) continue;
+      const k = Math.max(0, 1 - left / FLY);
+      for (const id of th.brace && el === 'agua' ? [] : th.foes) {
+        const [hx, hy] = this.spot(id), x = ex + 12 + (hx - 6 - ex - 12) * k, y = ey - 6 + (hy - ey + 6) * k - (th.way === 'dardo' ? Math.sin(Math.PI * k) * 8 : 0);
+        if (th.way === 'lanza') ball(x, y, k ? 5 : 1 + (1 - left / 0.75) * 5);
+        else if (k) for (let d = 0; d < 15; d++) { g.fillStyle = d < 3 ? R.iron[3] : d > 12 ? R.cloth[4] : R.wood[3]; g.fillRect(Math.round(x - d), Math.round(y - ((hy - ey) / (hx - ex)) * d) - (d > 12 ? 1 : 0), 1, d > 12 ? 3 : 1); }
+      }
+    }
   }
 
   private drawTriskele(g: CanvasRenderingContext2D, th: Threat, left: number): void {
@@ -416,8 +454,10 @@ export class BattleScene implements Scene {
     const s = SKILLS[action.skill], targets = action.target && s.target === 'enemy' ? [action.target] : this.b.targets(s.target).map((u) => u.id);
     const spots = targets.map((id) => this.spot(id)), mid = (k: 0 | 1) => Math.round(spots.reduce((n, p) => n + p[k], 0) / spots.length);
     this.special = { action, unit: this.b.actor!.id, t: 0, beats, marks: beats.map(() => null), at: [mid(0), mid(1)], targets };
-    this.banner = { text: s.name, t: 1.2 };
-    this.animate(this.special.unit, 'cast');
+    // El nombre ya está abajo; arriba va la losa, que así no tapa a nadie.
+    this.banner.t = 0;
+    this.view.get(this.special.unit)!.to = this.reachOf(targets);
+    this.animate(this.special.unit, 'none');
     audio.sfx('charged');
   }
 
@@ -431,11 +471,11 @@ export class BattleScene implements Scene {
       if (Math.abs(left) <= BEAT) {
         sp.marks[i] = true;
         audio.sfx('beat');
-        this.animate(sp.unit, s.kind === 'physical' ? 'strike' : 'cast');
-        this.view.get(sp.unit)!.animT = IMPACT;
+        const own = BEATS[s.id], fx = own?.[i % own.length][1];
         for (const id of sp.targets) {
           if (s.kind !== 'heal') this.view.get(id)!.flash = 1;
-          this.fx.play(s.element ?? (s.kind === 'heal' ? 'heal' : 'slash'), ...this.spot(id));
+          this.fx.play(fx ?? (s.kind === 'heal' ? 'heal' : 'slash'), ...this.spot(id), s.element);
+          if (s.element === 'sagrado' && i === sp.beats.length - 1) this.fx.play('sagrado', ...this.spot(id));
         }
         if (s.kind !== 'heal') this.fx.quake(2, 0.1);
       } else if (left > 0 && left <= Math.min(0.35, gap / 2)) {
@@ -447,6 +487,8 @@ export class BattleScene implements Scene {
     sp.marks.forEach((m, i) => { if (m === null && sp.t > sp.beats[i] + BEAT) sp.marks[i] = false; });
     if (sp.t < sp.beats[sp.beats.length - 1] + 0.35) return;
     this.special = null;
+    const mine = this.view.get(sp.unit)!;
+    if (s.kind === 'physical') Object.assign(mine, { anim: 'move', animT: 0, move: HOME });
     const hit = sp.marks.filter(Boolean).length / sp.beats.length;
     if (hit === 1) {
       this.tally.perfect++;
@@ -504,6 +546,13 @@ export class BattleScene implements Scene {
     return [x, y - 12];
   }
 
+  /** Dónde se planta quien ataca a estos. Con varios, en medio y un paso atrás. */
+  private reachOf(ids: string[]): [number, number] {
+    const all = ids.map((id) => this.b.enemies.findIndex((u) => u.id === id)).filter((i) => i >= 0).map((i) => this.stage.before(i));
+    if (!all.length) return [240, 110];
+    return all.length > 1 ? [Math.max(...all.map((p) => p[0])) + 4, middle(all)[1]] : all[0];
+  }
+
   private popup(id: string, s: string, color: string, dy = 0, num = false): void {
     const [x, y] = this.spot(id);
     this.popups.push({ x: x + (id.includes('#') ? (Math.random() - 0.5) * 12 : 0), y: y + dy, t: 0, text: s, color, num });
@@ -523,8 +572,10 @@ export class BattleScene implements Scene {
         this.acting = e.unit;
         v(e.unit).mp = e.mp;
         if (e.skill && SKILLS[e.skill].beats) return 0.05;
-        const swing = e.skill && SKILLS[e.skill].kind === 'physical';
-        if (!e.echo) this.animate(e.unit, swing || e.skill === 'man' ? 'strike' : e.skill === 'defend' ? 'none' : 'cast');
+        const turn = e.skill === 'attack' ? (this.turns.set(e.unit, (this.turns.get(e.unit) ?? -1) + 1), this.turns.get(e.unit)!) : 0;
+        const m: Move = MOVES[moveOf(e.unit, e.skill, turn)];
+        if (e.skill === 'defend') this.animate(e.unit, 'none');
+        else if (!e.echo) Object.assign(v(e.unit), { anim: 'move', animT: 0, move: m, to: this.reachOf(e.targets) });
         if (e.skill !== 'attack') this.banner = { text: e.label, t: 1.3 };
         const s = e.skill ? SKILLS[e.skill] : undefined;
         if (s?.summon) {
@@ -535,12 +586,23 @@ export class BattleScene implements Scene {
           for (const id of e.targets) this.fx.later(hit / 1.2, () => this.fx.play(kind, ...this.spot(id)));
           return hit + 0.25;
         }
-        const offensive = s && (s.kind === 'physical' || s.kind === 'magic' || s.kind === 'steal');
-        const kind = s?.element ?? (offensive ? 'slash' : s?.kind === 'status' ? 'status' : 'heal');
-        // El efecto llega con el golpe, no al tomar impulso.
-        const delay = swing ? IMPACT : 0.12;
-        for (const id of e.targets) this.fx.later(delay, () => this.fx.play(kind, ...this.spot(id)));
-        return delay + (s?.element ? 0.4 : 0.08);
+        if (e.skill === 'defend') return 0.1;
+        const spots = e.targets.map((id) => this.spot(id)), end = lastHit(m), blow = s && (s.kind === 'physical' || s.kind === 'steal'), spell = s && SPELLS[s.id];
+        if (!spots.length) return 0.3;
+        // Cada golpe del movimiento, con el filo del color del elemento; el elemento estalla con el último. El tiempo del combate corre a 1,2.
+        for (const h of m.hits) if (h.fx) this.fx.later(h.t / 1.2, () => {
+          const wide = h.fx === 'onda' || h.fx === 'coitelos' || h.fx === 'xiro';
+          if (wide || h.fx === 'bruar') this.fx.play(h.fx, ...middle(spots), s?.element, spots);
+          else for (const p of spots) this.fx.play(h.fx, ...p, s?.element);
+          if (blow) for (const id of e.targets) if (h.t < end) v(id).flash = 0.7;
+        });
+        if (spell) {
+          this.fx.later(end / 1.2, () => { if (spell.once) this.fx.play(spell.fx, ...middle(spots), s.element, spots); else for (const p of spots) this.fx.play(spell.fx, ...p, s.element); });
+          return end + spell.land * 1.2;
+        }
+        const kind = s?.element ? (s.element === 'agua' ? 'chorro' : s.element) : blow ? null : s?.kind === 'status' ? 'status' : 'heal';
+        if (kind) this.fx.later(end / 1.2, () => { for (const p of spots) this.fx.play(kind, ...p); });
+        return end + (m === MOVES.coitelos ? 0.4 : blow ? 0.06 : s?.element ? 0.35 : 0.08);
       }
       case 'damage': {
         const x = v(e.target);
@@ -764,6 +826,7 @@ export class BattleScene implements Scene {
     this.drawThreat(g);
     this.fx.draw(g);
     this.stage.front(g);
+    halo(g);
     this.drawSpecial(g);
     g.restore();
     g.fillStyle = INK;
@@ -773,10 +836,22 @@ export class BattleScene implements Scene {
     else this.dialog.draw(g);
   }
 
+  /** Ataque en marcha: postura y sitio. */
+  private stance(id: string): ReturnType<typeof posed> {
+    const v = this.view.get(id), sp = this.special;
+    if (sp?.unit === id) {
+      const own = BEATS[sp.action.skill], near = SKILLS[sp.action.skill].kind === 'physical', go = near ? Math.min(1, Math.max(0, (sp.t - 0.2) / 0.3)) : 0;
+      const i = sp.marks.lastIndexOf(true), hit = i >= 0 && sp.t - sp.beats[i] < (sp.beats[i + 1] - sp.beats[i] || 1) * 0.65 + 0.04;
+      const pose: PoseId = hit && own ? own[i % own.length][0] : near ? (go < 1 ? 'low' : i % 2 ? 'low' : 'windup') : 'pray';
+      return { pose, go, up: hit && !near ? 3 : 0, flip: false, seen: 1 };
+    }
+    return v?.anim === 'move' && v.move ? posed(v.move, v.animT) : null;
+  }
+
   private pose(id: string, i: number): PoseId {
-    const v = this.view.get(id);
+    const v = this.view.get(id), now = this.stance(id);
+    if (now) return now.pose;
     if (v) {
-      if (v.anim === 'strike' && v.animT < 0.55) return v.animT < IMPACT ? 'windup' : 'strike';
       if (v.anim === 'cast' && v.animT < 0.65) return 'cast';
       if (v.anim === 'parry' && v.animT < 0.4) return 'guard';
       if (v.flash > 0) return 'hurt';
@@ -806,23 +881,43 @@ export class BattleScene implements Scene {
         else at(this.heroes[move.out].pose.idle0, x + move.t * 40, y, 1 - move.t);
         x += (1 - move.t) ** 2 * 60;
       }
-      contact(g, x, y, 11, 4);
-      if (v && v.hp <= 0) return this.drawFallen(g, id, x, y, 1);
-      const pose = this.pose(id, i);
+      if (v && v.hp <= 0) { contact(g, x, y, 11, 4); return this.drawFallen(g, id, x, y, 1); }
+      const pose = this.pose(id, i), now = this.stance(id);
       if (v && this.acting === id) x -= 7;
-      if (pose === 'windup') x += 3;
-      if (pose === 'strike') x -= 14;
+      let up = 0;
+      if (now && v?.to) {
+        x += (v.to[0] - x) * now.go;
+        y += (v.to[1] - y) * Math.min(1, now.go);
+        up = now.up;
+      }
       if (v?.anim === 'dodge' && v.animT < 0.4) {
         x += Math.round(Math.sin((v.animT / 0.4) * Math.PI) * 12);
         y -= Math.round(Math.sin((v.animT / 0.4) * Math.PI) * 5);
       }
       if (pose === 'hurt') x += Math.round(4 * (v?.flash ?? 0));
-      cast(g, sheet.pose[pose], x, y, FOOT.x, FOOT.y, -0.7, 0.3, 0.24);
-      at(v && v.flash > 0.7 ? sheet.white : sheet.pose[pose], x, y);
+      const img = now?.flip ? this.turned(id, pose) : sheet.pose[pose], seen = now?.seen ?? 1, foot = now?.flip ? img.width / density(img) - FOOT.x : FOOT.x;
+      if (this.stage.wet && !up) mirror(g, img, x, y, foot, FOOT.y, 0.36 * seen);
+      contact(g, x, y, up ? 8 : 11, up ? 3 : 4, seen);
+      cast(g, img, x, y, foot, FOOT.y, -0.7, 0.3, 0.24 * seen);
+      if (v && v.flash > 0.7) at(sheet.white, x, y);
+      else if (seen > 0) dissolve(g, img, Math.round(x) - foot, Math.round(y - up) - FOOT.y, seen);
       if (pointed.includes(id)) this.drawPointer(g, x, y - 41);
     });
     if (this.called && this.called.t < CALL.end) this.drawCalled(g);
     if (this.b) this.b.enemies.forEach((u, foe) => { if (pointed.includes(u.id)) this.drawPointer(g, this.stage.spot(foe)[0], this.stage.spot(foe)[1] - (u.enemy!.big ? 30 : 26)); });
+  }
+
+  /** La misma postura mirando al otro lado. */
+  private turned(id: string, pose: PoseId): HTMLCanvasElement {
+    const key = `${id} ${pose}`;
+    let c = this.flipped.get(key);
+    if (!c) {
+      const img = this.heroes[id].pose[pose], [made, g] = canvas(img.width, img.height);
+      g.scale(-1, 1);
+      g.drawImage(img, -img.width, 0);
+      this.flipped.set(key, (c = like(made, img)));
+    }
+    return c;
   }
 
   /** Sale de la néboa junto a quien la llama, embiste y se queda detrás a la espera de repetir. */

@@ -12,6 +12,8 @@ export class Input {
   keys: Key[] = [];
   /** Se ha pedido enseñar u ocultar el plano. */
   map = false;
+  /** Se ha pedido otra calidad gráfica. */
+  finer = false;
   /** Teclas pulsadas ahora mismo, para andar. */
   held = new Set<Key>();
   /** Correr: con Mayúsculas apretada, o fijado con R o con su botón. */
@@ -25,6 +27,7 @@ export class Input {
     addEventListener('keydown', (e) => {
       audio.unlock();
       if (e.code === 'KeyM' && !e.repeat) audio.toggle();
+      if (e.code === 'KeyG' && !e.repeat) this.finer = true;
       if (e.code === 'Tab') { e.preventDefault(); this.map ||= !e.repeat; }
       this.shift = e.shiftKey;
       if (e.code === 'KeyR' && !e.repeat) this.hurry = !this.hurry;
@@ -72,6 +75,6 @@ export class Input {
 
   endFrame(): void {
     this.keys = [];
-    this.map = this.mouse.moved = this.mouse.clicked = false;
+    this.map = this.finer = this.mouse.moved = this.mouse.clicked = false;
   }
 }
