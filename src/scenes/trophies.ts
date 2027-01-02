@@ -13,16 +13,27 @@ import type { Scene } from './scene';
 type G = CanvasRenderingContext2D;
 /** Un torque: el collar de los que se lo han ganado. */
 const TORQUE = ['...ooooo...', '..o#####o..', '.o##---##o.', 'o##-...-##o', 'o#-.....-#o', 'o#-.....-#o', '##-.....-##', '.##-...-##.', '.oo-...-oo.', 'o##o...o##o', '.oo.....oo.'];
-function torque(g: G, x: number, y: number, on: boolean): void {
-  const [lit, mid, low] = on ? [R.bronze[3], R.bronze[2], R.bronze[0]] : [R.slate[3], R.slate[2], R.slate[1]];
+function torque(g: G, x: number, y: number, on: boolean, best = false): void {
+  const [lit, mid, low] = on ? (best ? [R.iron[3], R.water[4], R.iron[0]] : [R.bronze[3], R.bronze[2], R.bronze[0]]) : [R.slate[3], R.slate[2], R.slate[1]];
   TORQUE.forEach((r, j) => [...r].forEach((c, i) => { if (c !== '.') { g.fillStyle = c === 'o' ? lit : c === '#' ? mid : low; g.fillRect(x + i, y + j, 1, 1); } }));
+}
+
+/** El de platino suelta un destello de cuando en cuando. */
+function gleam(g: G, x: number, y: number, t: number): void {
+  const k = (t * 0.7) % 3, i = Math.floor(k), d = k - i < 0.15 || k - i > 0.45 ? 1 : 2, [dx, dy] = [[2, 2], [9, 4], [5, 9]][i];
+  if (k - i > 0.6) return;
+  g.fillStyle = '#ffffff';
+  g.fillRect(x + dx - d, y + dy, d * 2 + 1, 1);
+  g.fillRect(x + dx, y + dy - d, 1, d * 2 + 1);
 }
 
 const ROWS = 5, ROW = 25;
 export class TrophyScene implements Scene {
   private first = 0;
+  private t = 0;
   constructor(private input: Input, private back: () => void) {}
-  update(): void {
+  update(dt: number): void {
+    this.t += dt;
     const { keys, mouse } = this.input, top = TROPHIES.length - ROWS, was = this.first;
     for (const k of keys) {
       if (k === 'back' || k === 'ok') { audio.sfx('back'); return this.back(); }
@@ -47,8 +58,9 @@ export class TrophyScene implements Scene {
     TROPHIES.slice(this.first, this.first + ROWS).forEach((t, i) => {
       const y = 34 + i * (ROW + 1), on = earned(t.id);
       panel(g, 10, y, AW - 26, ROW, on);
-      torque(g, 18, y + 7, on);
-      text(g, on || !t.secret ? t.name : '?', 38, y + 11, { color: on ? C.gold : C.dim });
+      torque(g, 18, y + 7, on, t.platinum);
+      if (on && t.platinum) gleam(g, 18, y + 7, this.t);
+      text(g, on || !t.secret ? t.name : '?', 38, y + 11, { color: !on ? C.dim : t.platinum ? R.iron[3] : C.gold });
       text(g, on || !t.secret ? t.desc : 'Un secreto. Ya aparecerá.', 38, y + 21, { color: on ? C.text : C.off });
     });
     const h = ROWS * (ROW + 1) - 1, k = h * (ROWS / TROPHIES.length);
@@ -70,10 +82,12 @@ export function toast(g: G, dt: number): void {
   }
   if (!now) return;
   t += dt;
-  const w = Math.max(measure(tr(now.name)), measure(tr('Trofeo'))) + 40, y = Math.round(-30 + 34 * Math.min(1, t * 4, Math.max(0, (3.6 - t) * 4))), x = Math.round((AW - w) / 2);
+  const stay = now.platinum ? 6 : 3.6, label = now.platinum ? 'Todos los trofeos' : 'Trofeo';
+  const w = Math.max(measure(tr(now.name)), measure(tr(label))) + 40, y = Math.round(-30 + 34 * Math.min(1, t * 4, Math.max(0, (stay - t) * 4))), x = Math.round((AW - w) / 2);
   panel(g, x, y, w, 26, true);
-  torque(g, x + 8, y + 7, true);
-  text(g, 'Trofeo', x + 27, y + 11, { color: C.dim });
-  text(g, now.name, x + 27, y + 21, { color: C.gold });
-  if (t > 3.6) now = null;
+  torque(g, x + 8, y + 7, true, now.platinum);
+  if (now.platinum) gleam(g, x + 8, y + 7, t);
+  text(g, label, x + 27, y + 11, { color: C.dim });
+  text(g, now.name, x + 27, y + 21, { color: now.platinum ? R.iron[3] : C.gold });
+  if (t > stay) now = null;
 }

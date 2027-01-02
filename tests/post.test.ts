@@ -17,7 +17,8 @@ import { FIGHTS } from '../src/map/fights';
 import { ROAM } from '../src/map/roam';
 import { RUN } from '../src/map/map';
 import { LEAK, TIDE } from '../src/map/post';
-import { members, newWorld, parse, part, recruit, visit, wear } from '../src/save';
+import { members, newWorld, parse, part, recruit, replay, wear } from '../src/save';
+import { chapter } from '../src/data/chapters';
 
 type P = { x: number; y: number };
 /** Pasos de 4 píxeles hasta cada punto alcanzable. */
@@ -113,8 +114,8 @@ describe('un año después', () => {
   });
   it('repetir el capítulo empieza otra vez por el emisario, y no toca la partida', () => {
     const own = { ...newWorld({ breixo: xpAt(44), sabela: xpAt(44) }), at: 'despois' as const, flags: ['post-aviso', 'post-eira', 'limia-feito', 'visto-post-aviso', 'n-camala', 'tumba'] };
-    const w = visit('aviso', 'aviso', own);
-    expect(w.flags).toEqual(['tumba']);
+    const w = replay(own, chapter('aviso')!);
+    expect(w.flags).toEqual(['post-eira', 'limia-feito', 'n-camala', 'tumba']);
     expect(own.flags).toHaveLength(6);
   });
   it('un encargo en cada sitio, y a todos se puede entrar', () => {

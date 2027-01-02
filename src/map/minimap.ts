@@ -1,10 +1,11 @@
 /** Plano de la esquina: un punto por casilla, y solo lo que ya se ha visto. */
 import { TILE, type MapDef } from '../data/village';
 import { canvas, INK, R } from '../scenes/pixels';
+import { questMark } from '../ui/draw';
 
 const VIEW_W = 52, VIEW_H = 36;
 const WALL = 'T%#~w';
-export interface Mark { x: number; y: number; color: string; blink?: boolean }
+export interface Mark { x: number; y: number; color: string; blink?: boolean; /** Alguien con un encargo: se ve siempre, aunque no se haya llegado. */ quest?: 'new' | 'open' }
 
 export class Minimap {
   private seen: Uint8Array;
@@ -69,7 +70,9 @@ export class Minimap {
       g.fillStyle = c;
       g.fillRect(x0 + dx - 0.5, top + dy - 0.5, 2, 2);
     };
-    for (const m of marks) if (this.knows(m.x, m.y) && (!m.blink || Math.floor(t * 3) % 3)) dot(m.x, m.y, m.color);
+    for (const m of marks) if (!m.quest && this.knows(m.x, m.y) && (!m.blink || Math.floor(t * 3) % 3)) dot(m.x, m.y, m.color);
+    // Si cae fuera del recorte, se queda en el borde, hacia su lado.
+    for (const m of marks) if (m.quest) questMark(g, x0 + Math.max(3, Math.min(vw - 4, Math.floor(m.x / TILE) - ox)), top + Math.max(4, Math.min(vh - 4, Math.floor(m.y / TILE) - oy)), m.quest === 'open', true);
     dot(me.x, me.y, Math.floor(t * 3) % 2 ? R.cloth[4] : R.red[3]);
   }
 }

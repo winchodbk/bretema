@@ -1,6 +1,6 @@
 /** Los encargos: uno por mazmorra. Se pueden hacer durante la historia o volviendo después desde el mapa. */
 import { audio } from '../audio/audio';
-import { AXUAR, CABALO, ESPERTAR, LANDRAS, quest, SABA, SOLTAS, VELA, VELLA, type QuestId } from '../data/quests';
+import { AXUAR, CABALO, ESPERTAR, LANDRAS, quest, QUESTS, SABA, SOLTAS, VELA, VELLA, type QuestId } from '../data/quests';
 import { MARCO_ORDER, PLANTS, SOLIS_MAP } from '../data/lands';
 import { FANAIS, HERBA, MARCOS } from '../data/solpor';
 import type { Line } from '../data/script';
@@ -451,9 +451,16 @@ const fanais: Errand = (k) => {
 };
 
 const HERE: Record<string, Errand> = { vakner: marcos, teixido: herba, solis: fanais, mamoa: axuar, furna: saba, monte: vela, fraga: landras, pico: vella, alxibe: cabalo, castro: espertar, alen: soltas };
+/** Quién da cada uno. Al tocón no lo mueve nadie. */
+const GIVER: Partial<Record<QuestId, string[]>> = { axuar: ['ambata'], saba: ['laberca'], vela: ['cativo'], vella: ['vella'], cabalo: ['eburia'], espertar: ESPERTAR.people.map((p) => p.id), soltas: ['guia'], marcos: ['carreteiro'], herba: ['tome'], fanais: ['erica'] };
 /** Pone en el mapa el encargo de ese sitio, si lo tiene. */
 export function errand(place: string, m: MapScene, fight: StartFight): void {
   const flags = m.world!.flags;
   HERE[place]?.({ m, battle: battleOn(m, fight), has: (f) => flags.includes(f), set: (f) => { if (!flags.includes(f)) flags.push(f); } });
+  if (!HERE[place] || m.world!.at === 'besta') return;
+  for (const q of QUESTS) if (q.where === place) {
+    if (q.id === 'landras') m.givers.push({ quest: q.id, who: { x: 300, y: 246 } });
+    for (const id of GIVER[q.id] ?? []) { const who = m.actors.get(id); if (who) m.givers.push({ quest: q.id, who }); }
+  }
 }
 export type { Actor };

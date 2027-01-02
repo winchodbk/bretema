@@ -77,6 +77,7 @@ const carregal: Visit = (m, h) => {
   for (const id of ['mesa', 'cea0', 'cea1', 'cea2', 'cea3', 'cea4', 'cea5']) m.touch.set(id, dinner);
   const man = m.add('amaro', 488, 52, 'up');
   m.fixed.add('amaro');
+  m.givers.push({ quest: 'cidade', who: man });
   m.doors.push({ x: 488, y: 100, r: 22, once: true, run: function* () {
     m.goal = '';
     m.look = { x: 488, y: 70 };
@@ -123,6 +124,7 @@ const xiabre: Visit = (m, h) => {
   }
   const minia = m.add('minia', 470, 650, 'down');
   m.touch.set('minia', d.chat(T.wait));
+  m.givers.push({ quest: 'setimo', who: minia });
   const got = () => CLOTHES.map((_, i) => i).filter((i) => flags.includes(`prenda${i}`)).length;
   const note = () => { m.goal = got() < 3 ? `Junta su ropa: ${got()} de 3` : 'Lleva la ropa a la hoguera'; };
   CLOTHES.forEach(([tx, ty], i) => {

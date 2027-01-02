@@ -15,6 +15,7 @@ type Kit = ReturnType<typeof director>;
 /** Lo que pide alguien en un sitio de estos: se ve en el plano hasta que se acepta. */
 function favour(m: MapScene, d: Kit, id: 'post-espello' | 'post-regar' | 'post-raio' | 'post-tose', who: { x: number; y: number }) {
   const { flags } = d, call = { x: who.x, y: who.y }, open = () => flags.includes(`encargo-${id}`), done = () => flags.includes(`feito-${id}`);
+  m.givers.push({ quest: id, who });
   if (!open() && !done()) m.calls.push(call);
   return { open, done, accept: () => { flags.push(`encargo-${id}`); m.calls = m.calls.filter((c) => c !== call); m.persist?.(); } };
 }

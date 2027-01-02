@@ -11,7 +11,9 @@ import { blit, crop, INK, R } from '../scenes/pixels';
 import { battler, dress, outfitKey, SIZE, walker, type PoseId } from '../scenes/people';
 import { HEADS } from '../scenes/sprites';
 import { bar, C, cursor, panel, text } from './draw';
+import { measure } from './pixelfont';
 import type { Input } from './input';
+import { coin, SavePage } from './saves';
 
 type G = CanvasRenderingContext2D;
 const drawn = new Map<string, HTMLCanvasElement>();
@@ -41,7 +43,11 @@ export class PartySheet {
   /** Hueco de equipo elegido; -1 mientras se elige personaje. */
   private slot = -1;
   private t = 0;
-  constructor(private w: World) {}
+  /** Página de guardar y salir: la última fila de la lista. */
+  private page: SavePage;
+  private inside = false;
+  constructor(private w: World, can: boolean) { this.page = new SavePage(w, can); }
+  private get last(): boolean { return this.index === this.ids.length; }
 
   private get ids(): string[] { return members(this.w); }
 
@@ -49,9 +55,21 @@ export class PartySheet {
   update(dt: number, { keys, mouse }: Input): boolean {
     this.t += dt;
     const n = this.ids.length;
+    if (this.inside && !(mouse.clicked && mouse.x < 96)) {
+      if (this.page.update({ keys, mouse } as Input)) this.inside = false;
+      return false;
+    }
+    if (mouse.clicked && this.last && mouse.x > 98) { this.inside = true; return false; }
+    if (mouse.clicked && mouse.x < 96 && mouse.y > 156 && mouse.y < 170) {
+      audio.sfx('ok');
+      this.index = n;
+      this.slot = -1;
+      this.inside = true;
+      return false;
+    }
     if (mouse.clicked) {
       const i = Math.floor((mouse.y - 13) / 24);
-      if (mouse.x < 96 && i >= 0 && i < n) { this.index = i; this.slot = -1; }
+      if (mouse.x < 96 && i >= 0 && i < n) { this.index = i; this.slot = -1; this.inside = false; }
       else if (mouse.x > 98 && mouse.y > 102 && mouse.y < 140) {
         const s = Math.min(3, Math.floor((mouse.y - 103) / 9));
         if (this.slot === s) this.cycle(1);
@@ -63,17 +81,18 @@ export class PartySheet {
       const d = k === 'up' || k === 'left' ? -1 : 1;
       if (this.slot < 0) {
         if (k === 'back') return true;
+        if (k === 'ok' && this.last) { this.inside = true; return false; }
         if (k === 'ok') this.slot = 0;
         else if (k === 'left' || k === 'right') {
           // Cambia el orden de combate.
           const o = this.ids, j = this.index + d;
-          if (o[j]) {
+          if (o[j] && !this.last) {
             [o[this.index], o[j]] = [o[j], o[this.index]];
             this.w.order = o;
             this.index = j;
           }
         }
-        else this.index = (this.index + d + n) % n;
+        else this.index = (this.index + d + n + 1) % (n + 1);
       } else if (k === 'back') this.slot = -1;
       else if (k === 'up' || k === 'down') this.slot = (this.slot + d + SLOTS.length) % SLOTS.length;
       else this.cycle(d);
@@ -89,7 +108,7 @@ export class PartySheet {
   }
 
   draw(g: G): void {
-    const p = this.w.xp, id = this.ids[this.index], def = CHARACTERS[id], lv = levelOf(p[id]), worn = this.w.worn[id] ?? {}, s = statsAt(def, lv, worn);
+    const p = this.w.xp, last = this.last, id = this.ids[last ? 0 : this.index], def = CHARACTERS[id], lv = levelOf(p[id]), worn = this.w.worn[id] ?? {}, s = statsAt(def, lv, worn);
     g.fillStyle = INK;
     g.fillRect(0, 0, 320, 180);
     panel(g, 4, 4, 92, 164);
@@ -104,15 +123,19 @@ export class PartySheet {
     if (this.ids.length < 5) {
       // De cuerpo entero; al mirar las armas, la enseña.
       g.fillStyle = R.slate[1];
-      g.fillRect(12, 112, 76, 48);
+      g.fillRect(12, 104, 76, 48);
       g.fillStyle = R.slate[2];
-      g.fillRect(12, 150, 76, 10);
+      g.fillRect(12, 142, 76, 10);
       const front = figure(id, 'front'), side = figure(id, this.slot === 0 ? (Math.floor(this.t * 1.4) % 2 ? 'strike' : 'windup') : 'idle0');
-      blit(g, front, 30 - SIZE.x, 154 - SIZE.y);
-      blit(g, side, 66 - SIZE.x, 154 - SIZE.y);
+      blit(g, front, 30 - SIZE.x, 146 - SIZE.y);
+      blit(g, side, 66 - SIZE.x, 146 - SIZE.y);
     }
 
-    text(g, `${this.w.coins} monedas`, 90, 163, { align: 'right', color: C.gold });
+    if (last) cursor(g, 9, 159);
+    text(g, 'Partida', 16, 163, { color: last ? C.gold : C.text });
+    text(g, `${this.w.coins}`, 90, 163, { align: 'right', color: C.gold });
+    coin(g, 82 - measure(`${this.w.coins}`), 157);
+    if (last) return this.page.draw(g, this.inside);
     panel(g, 98, 4, 218, 50);
     text(g, def.name, 107, 17, { color: C.gold });
     text(g, `${def.role}, nivel ${lv}`, 307, 17, { align: 'right', color: C.dim });

@@ -2,7 +2,7 @@
 import ts from 'typescript';
 import { readFileSync, readdirSync } from 'node:fs';
 
-const SKIP = /^(src\/data\/(gl|village|dungeons|wilds|afterlands)|src\/audio|src\/scenes\/(?!battle|title|atlas|trophies)|src\/map\/(scenery|souls|walkers|minimap)|src\/combat\/(rng|autoplay|unit)|src\/ui\/(pixelfont|capitals|input|pad))/;
+const SKIP = /^(src\/data\/(gl|village|dungeons|wilds|afterlands)|src\/audio|src\/scenes\/(?!battle|title|atlas|trophies|saves)|src\/map\/(scenery|souls|walkers|minimap)|src\/combat\/(rng|autoplay|unit)|src\/ui\/(pixelfont|capitals|input|pad))/;
 export function files(dir = 'src') { return readdirSync(dir, { withFileTypes: true }).flatMap((f) => (f.isDirectory() ? files(`${dir}/${f.name}`) : `${dir}/${f.name}`)).filter((f) => f.endsWith('.ts') && !SKIP.test(f)).sort(); }
 /** ¿Se lee? Con espacio, o palabra en mayúscula, o con signos del castellano. */
 const shown = (s) => /[a-záéíóúñ]/i.test(s) && (/^[^a-z#./<]/.test(s) || /[ ]/.test(s) || /[áéíóúñ¿¡…]/.test(s)) && !/^(#|[A-G][b#]?\d|\.|M\d)/.test(s) && !/^[\s.o#\-|_A-Z%~,=:]+$/.test(s) && !/(^| )(px|sans|2d|rgb)/.test(s);

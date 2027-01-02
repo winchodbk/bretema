@@ -137,3 +137,14 @@ export function wrap(s: string, width: number): string[] {
   }
   return [...lines, line];
 }
+
+/** Encargo: exclamación dorada si está por pedir, interrogación azul si está en marcha. Centrado en `x`, `y`. */
+const MARKS = { new: ['#', '#', '#', '.', '#'], open: ['##.', '..#', '.#.', '...', '.#.'] };
+export function questMark(g: G, x: number, y: number, open: boolean, small = false): void {
+  const ramp = open ? [R.blue[1], R.blue[3]] : [R.bronze[2], R.bronze[3]], rows = open ? MARKS.open : MARKS.new, e = small ? 2 : 3;
+  box(g, INK, x - e - 1, y - 3, e * 2 + 3, 7);
+  box(g, INK, x - e, y - 4, e * 2 + 1, 9);
+  box(g, ramp[1], x - e, y - 3, e * 2 + 1, 7);
+  box(g, ramp[0], x - e, y + 3, e * 2 + 1, 1);
+  rows.forEach((r, j) => [...r].forEach((c, i) => { if (c === '#') box(g, INK, x + i - (r.length >> 1), y - 2 + j, 1, 1); }));
+}

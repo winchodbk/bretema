@@ -1,5 +1,6 @@
 import '@fontsource/press-start-2p/latin-400.css';
 import { FURNAS, MAMOA } from './data/dungeons';
+import { chapterAt, chapter, CHAPTERS, finished, type Chapter as Replay } from './data/chapters';
 import * as L from './data/lands';
 import { award, levels, MAX_LEVEL, purse, STORY_LEVEL } from './data/progress';
 import { ahead, past, STORY, type RegionId } from './data/regions';
@@ -20,7 +21,7 @@ import { FIGHTS, type FightDef } from './map/fights';
 import { MapScene } from './map/map';
 import { startPrologue } from './map/prologue';
 import { startSalgadoiro } from './map/salgadoiro';
-import { BENCH, dismiss, load, fielded, members, newWorld, recruit, save, visit, type Checkpoint, type World } from './save';
+import { BENCH, dismiss, load, fielded, members, newWorld, reached, recruit, replay, save, SLOTS, visit, type Checkpoint, type World } from './save';
 import { AtlasScene } from './scenes/atlas';
 import { AH as H, AW as W } from './scenes/backdrop';
 import { BattleScene } from './scenes/battle';
@@ -30,11 +31,13 @@ import { nextQuality, pace, quality, setQuality, startQuality, type Quality } fr
 import type { Scene } from './scenes/scene';
 import { BridgeStage } from './scenes/stage';
 import { toast, TrophyScene } from './scenes/trophies';
+import { SavesScene } from './scenes/saves';
 import { TitleScene } from './scenes/title';
 import { battled, review } from './trophies';
 import { hints, NUMBER_FONT, panel, text } from './ui/draw';
 import { measure } from './ui/pixelfont';
 import { Input } from './ui/input';
+import { system } from './ui/saves';
 import { language, missing, setLang, startLang, tr } from './ui/lang';
 import { attachPad } from './ui/pad';
 
@@ -116,38 +119,56 @@ const LANDS: { def: MapDef; start: Chapter; at: Checkpoint[] }[] = [
 
 const GRADE: Record<Quality, string> = { baja: 'Gráficos: calidad baja', media: 'Gráficos: calidad media', alta: 'Gráficos: calidad alta' };
 
+/** La partida que se está jugando: su reloj corre mientras no se esté en el título. */
+let playing: World | null = null;
+/** Un aviso corto, arriba. */
+const notice = { text: '', left: 0 };
+const tell = (s: string, seconds = 3): void => { notice.text = s; notice.left = seconds; };
+
+function resume(w: World): void {
+  if (w.where) toRegion(w.where, w);
+  else toStory(w.at, w);
+}
 function toTitle(): void {
-  const w = load();
+  playing = null;
+  const w = load(), any = !!w || SLOTS.some((n) => load(n));
   go(() => new TitleScene(input, [
-    ...(w ? [{ label: 'Continuar', go: () => { const mine = load()!; if (mine.where) toRegion(mine.where, mine); else toStory(mine.at, mine); } }] : []),
-    { label: 'Nueva partida', go: toPrologue },
-    { label: 'Elegir capítulo', go: toChapters },
+    ...(w ? [{ label: 'Continuar', go: () => resume(load()!) }] : []),
+    { label: 'Nueva partida', go: w ? toOverwrite : () => toPrologue() },
+    ...(any ? [{ label: 'Cargar partida', go: () => go(() => new SavesScene(input, false, (_, s) => resume(s!), toTitle)) }] : []),
+    ...(w && CHAPTERS.some((c) => finished(w, c)) ? [{ label: 'Repetir capítulo', go: toChapters }] : []),
+    { label: 'Trofeos', go: () => go(() => new TrophyScene(input, toTitle)) },
+    { label: 'Opciones', go: toOptions },
+  ], { cover: { world: w } }));
+}
+function toOptions(): void {
+  go(() => new TitleScene(input, [
     { label: 'Idioma: castellano', go: () => setLang(language() === 'es' ? 'gl' : 'es') },
     { get label() { return GRADE[quality()]; }, go: nextQuality },
-    { label: 'Trofeos', go: () => go(() => new TrophyScene(input, toTitle)) },
-  ]));
+    { label: 'Volver', go: toTitle },
+  ], { back: toTitle }));
+}
+/** La partida nueva ocupa el guardado automático: antes se ofrece ponerla a salvo. */
+function toOverwrite(): void {
+  go(() => new TitleScene(input, [
+    { label: 'Guardar antes la que hay', go: () => go(() => new SavesScene(input, true, (slot) => { const ok = save(load()!, slot); tell(ok ? 'Partida guardada' : 'No se ha podido guardar.'); if (ok) toPrologue(); else toTitle(); }, toTitle)) },
+    { label: 'Empezar de nuevo', go: () => toPrologue() },
+    { label: 'Volver', go: toTitle },
+  ], { note: 'Pisará la partida automática', back: toTitle }));
 }
 
+/** Solo los acabados, con el nivel y el equipo de ahora. */
 function toChapters(): void {
-  const jump = (label: string, at: Checkpoint, stage: StageId) => ({ label, go: () => toStory(at, visit(at, stage, load())) });
+  playing = null;
+  const w = load();
+  if (!w) return toTitle();
+  const again = (c: Replay) => ({ label: c.name, go: () => resume(replay(w, c)) });
   go(() => new TitleScene(input, [
     { label: 'Prólogo: A sombra da barca', go: () => toPrologue(true) },
-    jump('O Salgadoiro', 'salgadoiro', 'salgadoiro'),
-    jump('O monte', 'monte', 'monte'),
-    jump('A ponte', 'ponte', 'ponte'),
-    jump('A fraga talada', 'fraga', 'fraga'),
-    jump('O Pico Sacro', 'pico', 'pico'),
-    jump('Castro Lupario', 'alxibe', 'castro'),
-    jump('O Vákner', 'vakner', 'vakner'),
-    jump('Teixido', 'teixido', 'vakner'),
-    jump('Ara Solis', 'solis', 'solis'),
-    jump('Libredón e o Alén', 'libredon', 'libredon'),
-    jump('Un ano despois', 'aviso', 'aviso'),
-    jump('O Limia', 'xuntar', 'limia'),
+    ...CHAPTERS.filter((c) => finished(w, c)).map(again),
     { label: 'Volver', go: toTitle },
-  ], load() ? 'Con tu grupo, si ya llegaste. No guardan partida' : 'Se juegan sueltos: no guardan partida'));
+  ], { note: 'Con tu nivel y tu equipo. Tu partida no cambia', back: toTitle }));
 }
-
 /** Combate de la historia: usa y gasta lo que lleva el grupo, y al ganar vuelve al mapa. */
 function storyFight(map: MapScene, w: World, id: Fight, won: () => void): void {
   const f: FightDef = FIGHTS[id], row = members(w);
@@ -168,10 +189,10 @@ function storyFight(map: MapScene, w: World, id: Fight, won: () => void): void {
     award: (ids, n, field) => {
       // Quien entra en plena pelea se une aquí, con su nivel.
       for (const x of ids) recruit(w, x);
-      return award(w.xp, ids, n, (x) => (field.includes(x) ? 1 : BENCH), past(w.at, 'aviso') ? MAX_LEVEL : STORY_LEVEL);
+      return award(w.xp, ids, n, (x) => (field.includes(x) ? 1 : BENCH), past(reached(w), 'aviso') ? MAX_LEVEL : STORY_LEVEL);
     },
     coins: purse(encounter),
-    report: (r) => { if (!w.trial) battled(r); },
+    report: (r) => { if (!w.trial || w.revisit) battled(r); },
     onWin: () => go(() => {
       w.coins += purse(encounter);
       won();
@@ -183,19 +204,33 @@ function storyFight(map: MapScene, w: World, id: Fight, won: () => void): void {
 
 /** Guarda sin mover el punto de la historia: al cambiar de equipo, comprar, abrir un cofre o ganar un combate. */
 const store = (w: World): void => { save(w); review(w); };
-const persist = (w: World) => (w.trial ? undefined : () => store(w));
-/** Guarda, salvo en los capítulos sueltos. */
+/** Una revisita no se guarda, pero sus trofeos cuentan: son de quien juega. */
+const persist = (w: World) => (w.revisit ? () => review(w) : w.trial ? undefined : () => store(w));
+/** Apunta hasta dónde se ha llegado. Revisitando, lo de fuera del capítulo no cuenta: la historia ya pasó por ahí. */
 const keep = (w: World) => (at: Checkpoint): void => {
+  const was = chapterAt(w.at), now = chapterAt(at);
+  if (w.revisit && !chapter(w.revisit.chapter)?.at?.includes(at)) return;
   w.at = at;
-  if (!w.trial) store(w);
+  if (w.revisit) review(w);
+  if (w.trial) return;
+  store(w);
+  if (was !== now) tell('Capítulo completado. Partida guardada');
 };
+Object.assign(system, {
+  save: (w: World, slot: number) => { store(w); return save(w, slot); },
+  leave: () => toChapters(),
+  quit: (w: World) => { if (!w.trial && game.scene !== prologue) store(w); toTitle(); },
+});
 
+/** Hasta acabarlo no hay nada que guardar. */
+let prologue: Scene | null = null;
 function toPrologue(trial = false): void {
   go(() => {
     const w = newWorld(), map = new MapScene(input, undefined, w, 'aldea');
     if (trial) w.trial = true;
-    startPrologue(map, (id, won) => storyFight(map, w, id, won), () => toStory('salgadoiro', w));
-    return map;
+    else playing = w;
+    startPrologue(map, (id, won) => storyFight(map, w, id, won), () => (trial ? toChapters() : toStory('salgadoiro', w)));
+    return (prologue = map);
   });
 }
 
@@ -203,7 +238,7 @@ function toPrologue(trial = false): void {
 const hooks = (map: MapScene, w: World, here: RegionId) => ({
   fight: (id: Fight, won: () => void) => storyFight(map, w, id, won),
   save: keep(w),
-  go: (next?: Checkpoint) => (next ? onward(here, next, w) : toTitle()),
+  go: (next?: Checkpoint) => (next ? onward(here, next, w) : w.revisit ? toChapters() : toTitle()),
   recruit: (id: string) => recruit(w, id),
   dismiss: (id: string) => dismiss(w, id),
   atlas: () => toAtlas(here, w),
@@ -212,17 +247,26 @@ const hooks = (map: MapScene, w: World, here: RegionId) => ({
 /** Escenas que siguen a la anterior sin pasar por el mapa. */
 const STRAIGHT: Checkpoint[] = ['enterro', 'besta', 'castro', 'alen', 'fin', 'casa', 'tumba', 'campo', 'despois'];
 function onward(from: RegionId, next: Checkpoint, w: World): void {
+  if (w.revisit) {
+    const c = chapter(w.revisit.chapter)!;
+    return !c.at?.includes(next) || (c.flag && w.flags.includes(c.flag)) ? toChapters() : toStory(next, w);
+  }
   if (STRAIGHT.includes(next)) return toStory(next, w);
   keep(w)(next);
   toAtlas(from, w);
 }
 function toAtlas(from: RegionId, w: World): void {
+  // Una revisita no sale al mapa: se acaba ahí.
+  if (w.revisit) return toChapters();
+  playing = w.trial ? null : w;
   go(() => new AtlasScene(input, w, from, { enter: (id) => toRegion(id, w), persist: persist(w) }));
 }
 /** Un sitio del mapa: la historia, si sigue ahí; si no, de paseo. */
 function toRegion(id: RegionId, w: World): void {
   const free = ROAM[id];
-  if (ahead(w.at)?.id === id || !free) return toStory(w.at, w);
+  if (!w.revisit && (ahead(w.at)?.id === id || !free)) return toStory(w.at, w);
+  if (!free) return toTitle();
+  playing = w.trial ? null : w;
   go(() => {
     const map = new MapScene(input, free.def, w, id);
     w.where = id;
@@ -237,6 +281,7 @@ function toRegion(id: RegionId, w: World): void {
 
 function toStory(at: Checkpoint, w: World): void {
   w.where = undefined;
+  playing = w.trial ? null : w;
   const land = LANDS.find((l) => l.at.includes(at));
   if (!land) return toSalgadoiro(at, w);
   go(() => {
@@ -294,13 +339,11 @@ function update(dt: number): void {
   if (change.t >= FADE * 2) change = null;
 }
 
-/** Lo que le queda al cartel que dice la calidad recién puesta. */
-let told = 0;
 function draw(dt: number): void {
   game.scene.draw(pixels);
   toast(pixels, dt);
-  if ((told -= dt) > 0) {
-    const s = tr(GRADE[quality()]), w = measure(s) + 16;
+  if ((notice.left -= dt) > 0) {
+    const s = tr(notice.text), w = measure(s) + 16;
     panel(pixels, (W - w) >> 1, 4, w, 18);
     text(pixels, s, W / 2, 16, { align: 'center', raw: true });
   }
@@ -311,15 +354,17 @@ function draw(dt: number): void {
 }
 
 // Para inspeccionar el juego desde la consola en desarrollo.
-if (import.meta.env.DEV) Object.assign(window, { missing, setLang, setQuality, game, input, step: update, toStory, toRegion, toAtlas, skipTo: (at: Checkpoint, stage: StageId) => visit(at, stage, null), STORY });
+if (import.meta.env.DEV) Object.assign(window, { missing, setLang, setQuality, game, input, step: update, toStory, toRegion, toAtlas, skipTo: (at: Checkpoint, stage: StageId) => visit(at, stage), replay: (id: string) => { resume(replay(load()!, chapter(id)!)); }, save, load, STORY });
 
 let last = 0;
 function frame(now: number): void {
   // El primer fotograma puede traer una marca anterior a `last`.
-  const dt = Math.max(0, Math.min(0.05, (now - last) / 1000));
+  const gone = Math.max(0, (now - last) / 1000), dt = Math.min(0.05, gone);
+  // Si la pestaña ha estado escondida, ese rato no es de juego.
+  if (playing && gone < 1) playing.time += gone;
   last = now;
   pace(dt);
-  if (input.finer) { nextQuality(); told = 1.6; }
+  if (input.finer) { nextQuality(); tell(GRADE[quality()], 1.6); }
   update(dt);
   padFor(!!game.scene.walking);
   input.endFrame();

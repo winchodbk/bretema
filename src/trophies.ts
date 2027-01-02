@@ -21,6 +21,8 @@ export interface Trophy {
   id: string; name: string; desc: string;
   /** No cuenta de qué va hasta tenerlo. */
   secret?: boolean;
+  /** El de tenerlos todos: no mira la partida, sino los demás. */
+  platinum?: boolean;
   world?: (w: World) => boolean;
   fight?: (r: Report, n: Counts) => boolean;
 }
@@ -28,6 +30,7 @@ const at = (point: World['at']) => (w: World) => w.at !== point && past(w.at, po
 const done = (w: World) => QUESTS.filter((q) => w.flags.includes(`feito-${q.id}`)).length;
 
 export const TROPHIES: Trophy[] = [
+  { id: 'platino', name: 'Torque de platino', desc: 'Consigue todos los demás trofeos.', platinum: true },
   { id: 'sal', name: 'Sala', desc: 'Vence a Caturo en las salazones.', world: at('caturo') },
   { id: 'ponte', name: 'El pilar aguanta', desc: 'Acaba con lo que sostenía el puente.', world: at('sello') },
   { id: 'serpe', name: 'Nadie', desc: 'Despierta a la sierpe del Pico Sacro. Y vuelve.', world: at('serpe') },
@@ -78,7 +81,9 @@ export const fresh: Trophy[] = [];
 
 function win(test: (t: Trophy) => boolean): void {
   const s = read();
-  for (const t of TROPHIES) if (!s.got.includes(t.id) && test(t)) { s.got.push(t.id); fresh.push(t); }
+  const give = (t: Trophy) => { s.got.push(t.id); fresh.push(t); };
+  for (const t of TROPHIES) if (!t.platinum && !s.got.includes(t.id) && test(t)) give(t);
+  for (const t of TROPHIES) if (t.platinum && !s.got.includes(t.id) && TROPHIES.every((o) => o.platinum || s.got.includes(o.id))) give(t);
   write();
 }
 export const review = (w: World): void => win((t) => !!t.world?.(w));

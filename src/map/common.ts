@@ -94,7 +94,7 @@ export function director(m: MapScene, h: Hooks) {
     },
   };
   if (h.atlas) m.touch.set('milladoiro', function* () {
-    yield m.ask('Un milladoiro: cada caminante deja una piedra.', 'Abrir el mapa', 'Seguir aquí');
+    yield m.ask('Un milladoiro: cada caminante deja una piedra.', m.world!.revisit ? 'Dejar el capítulo' : 'Abrir el mapa', 'Seguir aquí');
     if (m.answer) return;
     audio.sfx('pedra');
     h.atlas!();

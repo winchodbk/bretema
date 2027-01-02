@@ -2,7 +2,7 @@
 
 JRPG por turnos en la Gallaecia de hacia el 44 d.C. La leyenda del desembarco del Apóstol es el fondo; el juego cuenta quién hizo posibles los "milagros".
 
-**Estado:** la historia es jugable de principio a fin, del prólogo al campo de estrellas. Desde el título, *Elegir capítulo* entra en cualquiera de los once capítulos sin tocar la partida guardada. Los valores de `src/data/` mandan sobre este documento si difieren.
+**Estado:** la historia es jugable de principio a fin, del prólogo al campo de estrellas. Desde el título, *Repetir capítulo* deja revisitar los que ya se han acabado, sin tocar la partida guardada. Los valores de `src/data/` mandan sobre este documento si difieren.
 
 ## 1. Premisa
 
@@ -76,7 +76,7 @@ Inspirada en *Clair Obscur: Expedition 33*. Los ataques enemigos se ven llegar y
 - Es una ventaja, no una obligación: el equilibrio base se calcula sin parar nada.
 
 ### Experiencia y niveles
-- **Cada personaje tiene su experiencia y sus técnicas.** Quien pelea cobra la cantidad entera, también si cae; la reserva, el 80 %. Cambiar de capítulo no toca el nivel de nadie, y «Elegir capítulo» usa el grupo propio si la partida ya llegó hasta ahí.
+- **Cada personaje tiene su experiencia y sus técnicas.** Quien pelea cobra la cantidad entera, también si cae; la reserva, el 80 %. Cambiar de capítulo no toca el nivel de nadie, y «Repetir capítulo» entra con el nivel y el equipo que se tienen ahora.
 - Para el nivel *n* hacen falta `10 · n · (n − 1)` puntos en total: 20, 60, 120, 200, 300…
 - **Nivel máximo 30 en la historia y 50 en el postgame.** Peleando con quien sale al paso, sin repetir zonas, se llega a O Vákner hacia el 22, a Ara Solis hacia el 25 y se acaba hacia el 28. Un test lo comprueba. Los encargos y las mazmorras opcionales suman uno o dos niveles más.
 - Lo que da cada combate se mide en partes de nivel (`gain` en `encounters.ts`), no por enemigo: así cada zona rinde lo previsto.
@@ -123,7 +123,7 @@ Inspirada en *Clair Obscur: Expedition 33*. Los ataques enemigos se ven llegar y
 - **Quien se une llega espaciado**, con camino o mazmorra entre medias: Cernu, *mámoa*, Eira, *gruta*, Sabela, *monte*, Xabarín, *puente y fraga*, Pincheroto, *Pico Sacro*, Artai, *aljibe*.
 - Cada lugar tiene una idea propia: antorchas en la mámoa, compuertas de marea en la gruta, la Estadea que hay que evitar en el monte, la piedra que pide la verdad en el Pico, dos hilos que cortar en el castro, una bestia que sigue vuestro rastro en el monte del Vákner, almas que no se pueden pisar en Teixido, la luz del sol llevada con discos en Ara Solis y tres luces con dueño en el Alén.
 - **Cofres** a la vista y **destellos** de un píxel, un instante cada pocos segundos, para quien mira despacio.
-- **Plano** en la esquina, que se descubre andando y se guarda. Marca el puesto del Afiador, los cofres y las bocas. **Tab** lo oculta.
+- **Plano** en la esquina, que se descubre andando y se guarda. Marca el puesto del Afiador, los cofres y las bocas. Quien da un encargo sale desde el principio, aunque no se haya llegado a él: exclamación dorada si está por pedir, interrogación azul si está en marcha; si queda fuera del recorte, en el borde, hacia su lado. Los mismos signos salen sobre su cabeza y en el mapa de Iria. **Tab** lo oculta.
 - **Nadie choca con un muro invisible:** donde no se debe pasar, alguien del grupo o Aunia lo dice (`bars` en los guiones). A los discípulos no se les acerca nadie.
 - Los enemigos rondan por el mapa y persiguen si ven al grupo. Reaparecen solo al volver a un sitio desde el mapa.
 
@@ -231,10 +231,17 @@ Cuatro huecos: **arma, ropa, sombrero y accesorio**. Los tres primeros son de un
 Vendedor ambulante con carro, toldo a rayas rojas y crema, farol y rueda que echa chispas. Se le oye el chifre antes de verlo. Está en las salazones, el monte, el puente, la fraga, el Pico, el castro, los tres mapas del Acto III, Libredón y el Alén («Yo voy a todas partes»), y cada puesto añade género al anterior. Compra a mitad de precio. Las monedas salen de los combates.
 
 ### Guardado
-La historia avanza por puntos (`CHECKPOINTS`). Entre ellos se guarda solo al cambiar de equipo, comprar, abrir un cofre o ganar un combate. Los capítulos sueltos no guardan.
+La historia avanza por puntos (`CHECKPOINTS`). Hay una partida **automática** y **tres huecos**.
+- **Automática:** al acabar cada capítulo, con un aviso, y también al pasar de punto, cambiar de equipo, comprar, abrir un cofre o ganar un combate. Es la que abre *Continuar*.
+- **Huecos:** desde la ficha del grupo (**Esc**), última fila, *Partida*. Pisar uno ocupado pide confirmarlo. Desde ahí también se vuelve al título.
+- Cada partida enseña dónde va, **tiempo jugado**, grupo, nivel y monedas. Guarda niveles, equipo, zurrón y todo lo hecho. Se retoma al principio del tramo, no en el punto exacto.
+- *Nueva partida* ofrece antes poner a salvo la automática. Durante el prólogo no se puede guardar.
+
+### Repetir capítulos
+Los acabados, y las mazmorras opcionales, se pueden revisitar desde el título (`src/data/chapters.ts`). Se entra con el nivel, el equipo y el zurrón de ahora, y **nada de lo que pase cambia la partida guardada**, ni el reloj. Los cofres y encargos ya hechos siguen hechos, salvo los cofres del rey Cintolo, que vuelven a estar cerrados. Quien ya no viaja con el grupo vuelve para la ocasión. El Limia se puede repetir también solo con Sabela. Los trofeos sí cuentan: sin repetir no se pueden juntar todos, porque hay dos que se excluyen.
 
 ### Trofeos
-Veintiocho, en `src/trophies.ts`. Se guardan aparte de la partida, así que una nueva no los borra. Los capítulos sueltos no dan ninguno. Los secretos salen con un interrogante hasta que se ganan.
+Veintinueve, en `src/trophies.ts`. Se guardan aparte de la partida, así que una nueva no los borra. Los secretos salen con un interrogante hasta que se ganan. El último, el **torque de platino**, llega solo al tener los otros veintiocho, y pone en plata el nombre del juego en la portada.
 
 ### En el móvil
 Con pantalla táctil aparecen los mandos: **palanca al andar, y cuatro flechas separadas en menús y combates**, además de A, B y correr. Los avisos dejan de nombrar teclas. De pie, el juego ocupa el ancho y los mandos van debajo; tumbado, en dos columnas a los lados, y el juego se ajusta al hueco para que ningún botón tape diálogos ni menús. También se puede tocar directamente cualquier opción. Con teclado, los mandos desaparecen.
@@ -569,12 +576,13 @@ Pixel art estricto, al estilo de los 16 bits.
 - **Luz:** fría desde arriba a la izquierda; canto cálido a la derecha por la antorcha. Contorno oscuro.
 - **Personajes:** cabezones y de cuerpo pequeño, unas dos cabezas y media de alto y unos 60 px propios (30 del escenario), con pliegues, correajes y seis tonos por material. La cara son los ojos, separados por el ancho de uno: sin nariz ni boca. Cada uno tiene su peinado: cinta y pelo corto Breixo, trenza Eira, pano de liño Sabela, trenza en la sien Artai. Las piezas se funden entre sí con trama de 4×4 y contornos interiores suaves; solo la silueta es oscura. Al andar, los brazos van enteros adelante y atrás; de frente y de espaldas se ven siempre los dos, y el que se aleja se acorta sin doblarse. Una ficha por personaje (`LOOKS` en `src/scenes/people.ts`) se viste sobre un esqueleto común; las piezas se modelan con `sculpt.ts`. En combate hay quince posturas y el arma está siempre en la mano; en el mapa cuelga del cinturón. Andan en ocho pasos y todo el grupo va en fila detrás de quien se maneja, reserva incluida. Tienen rampas propias (`H` en `pixels.ts`); los escenarios siguen con `R`.
 - **Ataques:** cada personaje turna dos o tres ataques corrientes propios y cada técnica tiene su movimiento: carrera, salto, giro, embestida, sombra, lluvia de puñales. Corre hasta el blanco, golpea y vuelve. El filo toma el color del elemento. Los enemigos corren, saltan, lanzan magia o tiran a distancia, siempre con el impacto en el mismo instante, para que la parada no cambie. Todo está en `src/scenes/moves.ts` (coreografía) y `strikes.ts` (dibujo); el daño no depende de ello.
-- **Calidad gráfica:** tres niveles, en el título o con **G**, y se recuerda. *Baja* quita sombras proyectadas, nubes, resplandores y viñeta, y deja menos lluvia y chispas. *Media* es la de siempre. *Alta* añade halo, rayos de luz, reflejos en el suelo mojado y más partículas. La primera vez sale alta en el ordenador y media en el móvil; si nadie ha elegido y el equipo no llega, baja sola a media (`src/scenes/quality.ts`).
+- **Portada** (`cover.ts`): una ría de noche, la luna y la barca de piedra; por el monte cruza la Estadea con sus velas. En la orilla espera, de espaldas, el grupo de la partida, vestido como va. El nombre sale de la niebla al abrir el juego.
+- **Calidad gráfica:** tres niveles, en *Opciones* o con **G**, y se recuerda. *Baja* quita sombras proyectadas, nubes, resplandores y viñeta, y deja menos lluvia y chispas. *Media* es la de siempre. *Alta* añade halo, rayos de luz, reflejos en el suelo mojado y más partículas. La primera vez sale alta en el ordenador y media en el móvil; si nadie ha elegido y el equipo no llega, baja sola a media (`src/scenes/quality.ts`).
 - **Paisaje:** `src/scenes/nature.ts` reúne ruido, follaje, hierba, nubes y suelos, comunes a mapas y combates. Hay hojas, luciérnagas, polvo o chispas en el aire según el sitio, salpicaduras de lluvia, humo en las casas y charcos en los caminos.
 - **Enemigos:** a la escala del grupo; las bestias, en `beasts.ts`. Solo son enormes los guardianes de los sellos y O Que Bebe.
 - **Rótulos:** mayúsculas de inscripción romana con interpuntos (`src/ui/capitals.ts`).
 - **El Alén** usa los tonos del sello: suelo claro, roca negra y un canto de luz donde acaba el camino. Se tiñe una sola vez al cargar (`src/map/souls.ts`). Solo tienen color los vivos, Cernu y el Afiador.
-- **Idioma:** castellano y gallego, a elegir en el título; se recuerda. El juego se escribe en castellano y cada frase se busca en `src/data/gl/` al pintarla (`src/ui/lang.ts`). Un test avisa si falta alguna. En castellano quedan en gallego los nombres propios, los títulos de capítulo, las técnicas y las criaturas.
+- **Idioma:** castellano y gallego, en *Opciones*; se recuerda. El juego se escribe en castellano y cada frase se busca en `src/data/gl/` al pintarla (`src/ui/lang.ts`). Un test avisa si falta alguna. En castellano quedan en gallego los nombres propios, los títulos de capítulo, las técnicas y las criaturas.
 - **Letra propia de 5×7** en `src/ui/pixelfont.ts`. Un test avisa si un texto usa un carácter sin dibujar.
 
 ## 9. Sonido
@@ -600,7 +608,8 @@ TypeScript, Vite y Canvas 2D. El motor (`src/combat/`) no conoce el dibujo: devu
 | `src/data/gl/`, `src/ui/lang.ts` | Traducción al gallego |
 | `src/trophies.ts` | Trofeos |
 | `src/audio/` | Efectos, canciones y mezcla |
-| `src/save.ts`, `src/data/progress.ts` | Guardado y experiencia |
+| `src/save.ts`, `src/data/progress.ts` | Guardado, revisitas y experiencia |
+| `src/data/chapters.ts`, `src/ui/saves.ts`, `src/scenes/saves.ts` | Capítulos que se repiten, página de guardar y pantalla de cargar |
 | `src/ui/` | Menús, entrada y dibujo de interfaz |
 | `tests/`, `tools/sim.ts`, `tools/tune.ts`, `tools/texts.mjs` | Tests, simulador, ajuste de los capítulos nuevos y lista de textos por traducir |
 

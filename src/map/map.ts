@@ -10,12 +10,13 @@ import { drawFog, drawSplashes, Motes, Rain } from '../scenes/weather';
 import { heroSheet } from '../scenes/sprites';
 import { WOLF, wolfSheet } from '../scenes/wolf';
 import { Dialog } from '../ui/dialog';
-import { C, cursor, panel, text } from '../ui/draw';
+import { C, cursor, panel, questMark, text } from '../ui/draw';
 import { title } from '../ui/capitals';
 import { audio } from '../audio/audio';
 import type { SongId } from '../audio/songs';
 import type { SoundId } from '../audio/sounds';
 import { GEAR } from '../data/gear';
+import { progress, type QuestId } from '../data/quests';
 import { past } from '../data/regions';
 import { ITEMS } from '../data/items';
 import { members, type World } from '../save';
@@ -93,6 +94,8 @@ export class MapScene implements Scene {
   errand = '';
   /** Quien tiene algo que pedir: se ve en el plano y con una marca encima. */
   calls: { x: number; y: number }[] = [];
+  /** Quien da un encargo. Sale en el plano desde que se llega, y hasta que se acaba. */
+  givers: { quest: QuestId; who: { x: number; y: number; hidden?: boolean } }[] = [];
   /** Lo que pasa mientras se pasea. */
   ticks: ((dt: number) => void)[] = [];
   /** Salidas y sitios donde pasa algo al pisarlos. `r`: a qué distancia. `once`: solo la primera vez. */
@@ -299,7 +302,7 @@ export class MapScene implements Scene {
     if (gear && !w.owned.includes(gear)) {
       w.owned.push(gear);
       lines.push({ text: `Encuentras ${GEAR[gear].name}. ${GEAR[gear].desc}` }, { text: 'Puedes ponértelo desde la ficha del grupo.' });
-    }
+    } else if (gear) lines.push({ text: `Encuentras ${GEAR[gear].name}. Ya tenías uno igual, así que lo dejas.` });
     audio.sfx('found');
     return this.say(lines);
   }
@@ -542,7 +545,7 @@ export class MapScene implements Scene {
     const { held, mouse, keys } = this.input, p = this.player;
     if (this.world && keys.includes('back')) {
       p.walk = 0;
-      this.sheet = new PartySheet(this.world);
+      this.sheet = new PartySheet(this.world, !!this.persist && !this.world.trial);
       audio.sfx('ok');
       return;
     }
@@ -704,7 +707,10 @@ export class MapScene implements Scene {
     if (this.motes.glows) this.motes.draw(g, ox, oy);
     this.orbs.forEach((o, i) => this.drawOrb(g, o, i, ox, oy));
     for (const b of this.bolts) this.drawBolt(g, b, ox, oy);
-    if (!this.task) for (const c of this.calls) this.drawCall(g, Math.round(c.x) - ox, Math.round(c.y) - oy);
+    if (!this.task) {
+      for (const c of this.calls) this.drawCall(g, Math.round(c.x) - ox, Math.round(c.y) - oy);
+      for (const c of this.asking()) if (c.open) this.drawCall(g, Math.round(c.x) - ox, Math.round(c.y) - oy, true);
+    }
     const near = !this.task && this.target();
     if (near && near.loot?.kind !== 'glint') this.drawPrompt(g, Math.round(this.player.x) - ox, Math.round(this.player.y) - 36 - oy);
 
@@ -744,7 +750,13 @@ export class MapScene implements Scene {
     return c;
   }
 
-  /** Lo que se señala en el plano: el puesto, los cofres y las salidas. */
+  /** Encargos sin acabar de este sitio, y dónde está quien los da. */
+  private asking(): { x: number; y: number; open: boolean }[] {
+    const flags = this.world?.flags ?? [];
+    return this.givers.map(({ quest, who }) => ({ x: who.x, y: who.y, hidden: who.hidden, how: progress(flags, quest) })).filter((c) => !c.hidden && c.how !== 'done').map((c) => ({ x: c.x, y: c.y, open: c.how === 'open' }));
+  }
+
+  /** Lo que se señala en el plano: el puesto, los cofres, las salidas y quien da un encargo. */
   private marks(): Mark[] {
     return [
       ...this.loot.filter((l) => l.kind === 'chest').map((l) => ({ x: l.x, y: l.y, color: R.bronze[2] })),
@@ -752,6 +764,7 @@ export class MapScene implements Scene {
       ...this.calls.map((c) => ({ x: c.x, y: c.y, color: R.bronze[3], blink: true })),
       ...(this.def.way ? [{ x: this.def.way.x, y: this.def.way.y, color: R.red[3] }] : []),
       ...(this.def.stall ? [{ x: this.def.stall.x, y: this.def.stall.y, color: R.fire[3], blink: true }] : []),
+      ...this.asking().map((c) => ({ x: c.x, y: c.y, color: '', quest: c.open ? 'open' as const : 'new' as const })),
     ];
   }
 
@@ -967,14 +980,8 @@ export class MapScene implements Scene {
   }
 
   /** Alguien tiene algo que pedir: una hoja doblada que flota sobre su cabeza. */
-  private drawCall(g: G, x: number, y: number): void {
-    const py = y - 40 + Math.round(Math.sin(this.t * 3) * 1.5), r = (c: string, dx: number, dy: number, w: number, h: number) => { g.fillStyle = c; g.fillRect(x + dx, py + dy, w, h); };
-    r(INK, -4, -5, 9, 9);
-    r(R.bronze[3], -3, -4, 7, 7);
-    r(R.bronze[2], -3, 2, 7, 1);
-    r(INK, 0, -3, 1, 3);
-    r(INK, 0, 1, 1, 1);
-  }
+  /** Exclamación: pide algo. Interrogación azul: espera a que vuelvas. */
+  private drawCall(g: G, x: number, y: number, open = false): void { questMark(g, x, y - 40 + Math.round(Math.sin(this.t * 3) * 1.5), open); }
 
   private drawPrompt(g: G, x: number, y: number): void {
     const py = y - 8 + (Math.floor(this.t * 3) % 2);

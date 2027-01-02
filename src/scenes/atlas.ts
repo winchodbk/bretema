@@ -6,7 +6,7 @@ import type { World } from '../save';
 import { ROAM } from '../map/roam';
 import { WALK, walkSheet } from '../map/walkers';
 import { Dialog } from '../ui/dialog';
-import { C, cursor, hints, panel, text } from '../ui/draw';
+import { C, cursor, hints, panel, questMark, text } from '../ui/draw';
 import type { Input } from '../ui/input';
 import { PartySheet } from '../ui/party';
 import { AW, makeFog } from './backdrop';
@@ -174,7 +174,7 @@ export class AtlasScene implements Scene {
     const was = this.index;
     if (over >= 0 && (mouse.moved || mouse.clicked)) this.index = over;
     for (const k of keys) {
-      if (k === 'back') { audio.sfx('ok'); this.sheet = new PartySheet(this.world); return; }
+      if (k === 'back') { audio.sfx('ok'); this.sheet = new PartySheet(this.world, !this.world.trial); return; }
       if (k === 'ok') return this.set();
       this.turn(k);
     }
@@ -260,8 +260,9 @@ export class AtlasScene implements Scene {
       g.fillStyle = c === 'o' ? ramp[Math.min(ramp.length - 1, 3)] : c === '#' ? ramp[Math.min(ramp.length - 1, 2)] : ramp[0];
       g.fillRect(x0 + i, y0 + j, 1, 1);
     }));
-    // Un encargo sin acabar lleva su hoja.
-    if (this.errands(r).some((q) => progress(this.world.flags, q.id) !== 'done')) { g.fillStyle = INK; g.fillRect(x0 + 8, y0 - 5, 6, 6); g.fillStyle = R.bronze[3]; g.fillRect(x0 + 9, y0 - 4, 4, 4); g.fillStyle = INK; g.fillRect(x0 + 10, y0 - 3, 2, 1); }
+    // Un encargo sin acabar lleva su señal: por pedir, o en marcha.
+    const how = this.errands(r).map((q) => progress(this.world.flags, q.id)).filter((x) => x !== 'done');
+    if (how.length) questMark(g, x0 + 11, y0 - 2, !how.includes('new'), true);
   }
 
   private errands(r: Region) { return QUESTS.filter((q) => q.where === r.id || (q.where === 'alen' && r.id === 'libredon')); }

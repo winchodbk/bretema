@@ -11,7 +11,8 @@ import { ahead, known, PATHS, REGIONS, route, STORY } from '../src/data/regions'
 import { QUESTS } from '../src/data/quests';
 import { GEAR } from '../src/data/gear';
 import { award, levelOf, xpAt } from '../src/data/progress';
-import { BENCH, CHECKPOINTS, newWorld, recruit, visit } from '../src/save';
+import { BENCH, CHECKPOINTS, newWorld, recruit, replay, visit } from '../src/save';
+import { chapter } from '../src/data/chapters';
 import { dressed, STAGES } from '../src/data/stages';
 import { SKILLS } from '../src/data/skills';
 import { CHARACTERS } from '../src/data/characters';
@@ -110,13 +111,13 @@ describe('niveles', () => {
     const before = { ...own.xp };
     for (const id of Object.keys(before)) recruit(own, id);
     expect(own.xp).toEqual(before);
-    const w = visit('fraga', 'fraga', own);
+    const w = replay(own, chapter('fraga')!);
     for (const id of Object.keys(before)) expect(w.xp[id], id).toBe(before[id]);
     expect(w.trial).toBe(true);
     expect(own.xp).toEqual(before);
   });
   it('sin partida, un capítulo suelto no iguala a todos', () => {
-    const w = visit('castro', 'castro', null);
+    const w = visit('castro', 'castro');
     expect(new Set(Object.values(w.xp).map(levelOf)).size).toBeGreaterThan(1);
   });
   it('la reserva aprende algo menos que quien pelea', () => {
